@@ -1,7 +1,6 @@
 // Original code, not ported from D3: flutter_d3_array_port interactive demo.
 
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_d3_array_port/flutter_d3_array_port.dart' as d3;
@@ -96,11 +95,10 @@ class _ArrayDemoPageState() extends State<ArrayDemoPage> {
   late _TickView _tickView = _computeTicks();
   late _BlurView _blurView = _computeBlur();
 
-  // The laid-out labels of the painters, and the 2D blur image.
+  // The laid-out labels of the painters.
   _Labels? _histogramLabels;
   _Labels? _boxPlotLabels;
   _Labels? _tickLabels;
-  final _CellImage _blur2Image = _CellImage();
 
   // A web font that loads late changes the metrics: the labels lay out again.
   void _onSystemFontsChange() {
@@ -126,7 +124,6 @@ class _ArrayDemoPageState() extends State<ArrayDemoPage> {
     _histogramLabels?.dispose();
     _boxPlotLabels?.dispose();
     _tickLabels?.dispose();
-    _blur2Image.dispose();
     super.dispose();
   }
 
@@ -773,13 +770,9 @@ class _ArrayDemoPageState() extends State<ArrayDemoPage> {
                       child: _blur2d
                           ? CustomPaint(
                               painter: _Blur2Painter(
-                                image: _blur2Image,
                                 cells: _blurView.cells2d,
                                 width: _gridW,
                                 height: _gridH,
-                                pixelRatio: MediaQuery.devicePixelRatioOf(
-                                  context,
-                                ),
                               ),
                             )
                           : CustomPaint(
@@ -1132,33 +1125,13 @@ class _Blur1Painter({
       oldDelegate.smoothColor != smoothColor;
 }
 
-/// The 2D blur cells as an image at device resolution.
-///
-/// The grid has 384 cells: it is drawn once for each set of colors, size and
-/// pixel ratio, and each paint (each scroll frame) draws one image. The cells
-/// reach 0.5 px past the box, as the direct drawing did, so the image does
-/// too.
-class _CellImage() {
-  static const _overhang = 0.5;
-
-  Object? _key;
-  ui.Image? _image;
-
-  ui.Image imageFor(
-    List<Color> cells,
-    int width,
-    int height,
-    Size size,
-    double pixelRatio,
-  ) {
-    final key = (cells, width, height, size, pixelRatio);
-    final cached = _image;
-    if (cached != null && key == _key) return cached;
-    cached?.dispose();
-    _key = key;
-
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder)..scale(pixelRatio);
+class _Blur2Painter({
+  required final List<Color> cells,
+  required final int width,
+  required final int height,
+}) extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
     final cellW = size.width / width;
     final cellH = size.height / height;
     final paint = Paint();
@@ -1171,48 +1144,11 @@ class _CellImage() {
         );
       }
     }
-    final picture = recorder.endRecording();
-    final image = picture.toImageSync(
-      ((size.width + _overhang) * pixelRatio).ceil(),
-      ((size.height + _overhang) * pixelRatio).ceil(),
-    );
-    picture.dispose();
-    return _image = image;
-  }
-
-  void dispose() {
-    _image?.dispose();
-    _image = null;
-  }
-}
-
-class _Blur2Painter({
-  required final _CellImage image,
-  required final List<Color> cells,
-  required final int width,
-  required final int height,
-  required final double pixelRatio,
-}) extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final cellImage = image.imageFor(cells, width, height, size, pixelRatio);
-    final drawn = Size(
-      size.width + _CellImage._overhang,
-      size.height + _CellImage._overhang,
-    );
-    canvas.drawImageRect(
-      cellImage,
-      Offset.zero & (drawn * pixelRatio),
-      Offset.zero & drawn,
-      Paint(),
-    );
   }
 
   @override
   bool shouldRepaint(covariant _Blur2Painter oldDelegate) =>
-      oldDelegate.image != image ||
       oldDelegate.cells != cells ||
       oldDelegate.width != width ||
-      oldDelegate.height != height ||
-      oldDelegate.pixelRatio != pixelRatio;
+      oldDelegate.height != height;
 }
