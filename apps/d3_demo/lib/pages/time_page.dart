@@ -1,5 +1,8 @@
 // Original code, not ported from D3: flutter_d3_time_port interactive demo.
 
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter_d3_time_port/d3_time.dart' as d3;
 import 'package:material_ui/material_ui.dart';
 
@@ -186,10 +189,12 @@ class _TimeDemoPageState() extends State<TimeDemoPage> {
     });
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
+  /// The ticks of the current range, computed again only when the range or
+  /// the tick count changes, so a stepper change keeps the ruler picture.
+  _RulerTicks get _rulerTicks {
+    final key = (_isUtc, _preset, _targetTicks);
+    final cached = _cachedTicks;
+    if (cached != null && _ticksKey == key) return cached;
     final (start, stop) = _preset.bounds(isUtc: _isUtc);
     final ticks = _isUtc
         ? d3.utcTicks(start, stop, _targetTicks)
@@ -197,7 +202,26 @@ class _TimeDemoPageState() extends State<TimeDemoPage> {
     final chosen = _isUtc
         ? d3.utcTickInterval(start, stop, _targetTicks)
         : d3.timeTickInterval(start, stop, _targetTicks);
-    final intervalLabel = _describeTickInterval(chosen, start, stop, _isUtc);
+    final span = stop.difference(start);
+    _ticksKey = key;
+    return _cachedTicks = (
+      start: start,
+      stop: stop,
+      ticks: ticks,
+      labels: [for (final t in ticks) _shortTickLabel(t, span)],
+      intervalLabel: _describeTickInterval(chosen, start, stop, _isUtc),
+    );
+  }
+
+  (bool, _SpanPreset, int)? _ticksKey;
+  _RulerTicks? _cachedTicks;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final ruler = _rulerTicks;
+    final (:start, :stop, :ticks, labels: _, :intervalLabel) = ruler;
     final span = stop.difference(start);
 
     final showTime = span.inDays < 7;
@@ -363,10 +387,7 @@ class _TimeDemoPageState() extends State<TimeDemoPage> {
                             child: RepaintBoundary(
                               child: CustomPaint(
                                 painter: _TimelineRulerPainter(
-                                  start: start,
-                                  stop: stop,
-                                  ticks: ticks,
-                                  labelFor: (d) => _shortTickLabel(d, span),
+                                  ruler: ruler,
                                   accent: cs.primary,
                                   axisColor: cs.outline,
                                   labelColor: cs.onSurface,
@@ -635,15 +656,38 @@ class const _ResultTile({
   }
 }
 
+/// The ticks of one range, with their ruler labels and interval name.
+typedef _RulerTicks = ({
+  DateTime start,
+  DateTime stop,
+  List<DateTime> ticks,
+  List<String> labels,
+  String intervalLabel,
+});
+
 class _TimelineRulerPainter({
-  required final DateTime start,
-  required final DateTime stop,
-  required final List<DateTime> ticks,
-  required final String Function(DateTime) labelFor,
+  required final _RulerTicks ruler,
   required final Color accent,
   required final Color axisColor,
   required final Color labelColor,
 }) extends CustomPainter {
+  // The labels do not depend on the size: they are laid out once for each
+  // painter, at its first paint, not again at each paint.
+  late final List<TextPainter> _labels = [
+    for (final label in ruler.labels)
+      TextPainter(
+        text: TextSpan(
+          text: label,
+          style: TextStyle(
+            color: labelColor,
+            fontSize: 11,
+            fontFamily: 'monospace',
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout(),
+  ];
+
   @override
   void paint(Canvas canvas, Size size) {
     const padX = 28.0;
@@ -659,8 +703,8 @@ class _TimelineRulerPainter({
       axisPaint,
     );
 
-    final startMs = start.millisecondsSinceEpoch;
-    final spanMs = (stop.millisecondsSinceEpoch - startMs).toDouble();
+    final startMs = ruler.start.millisecondsSinceEpoch;
+    final spanMs = (ruler.stop.millisecondsSinceEpoch - startMs).toDouble();
     if (spanMs == 0) return;
 
     final tickPaint = Paint()
@@ -668,29 +712,32 @@ class _TimelineRulerPainter({
       ..strokeWidth = 2.0;
     final dotPaint = Paint()..color = accent;
 
-    double? lastLabelRight;
-    for (final tick in ticks) {
-      final t = ((tick.millisecondsSinceEpoch - startMs) / spanMs).clamp(
-        0.0,
-        1.0,
-      );
-      final x = padX + t * usableW;
-      canvas
-        ..drawLine(Offset(x, axisY - 12), Offset(x, axisY + 12), tickPaint)
-        ..drawCircle(Offset(x, axisY), 4, dotPaint);
+    final ticks = ruler.ticks;
+    final xs = [
+      for (final tick in ticks)
+        padX +
+            ((tick.millisecondsSinceEpoch - startMs) / spanMs).clamp(0.0, 1.0) *
+                usableW,
+    ];
+    // The tick lines do not overlap: one call draws them all, each as its own
+    // segment, as drawLine does.
+    final tickLines = Float32List(xs.length * 4);
+    for (var i = 0; i < xs.length; ++i) {
+      tickLines
+        ..[i * 4] = xs[i]
+        ..[i * 4 + 1] = axisY - 12
+        ..[i * 4 + 2] = xs[i]
+        ..[i * 4 + 3] = axisY + 12;
+    }
+    canvas.drawRawPoints(ui.PointMode.lines, tickLines, tickPaint);
+    for (final x in xs) {
+      canvas.drawCircle(Offset(x, axisY), 4, dotPaint);
+    }
 
-      final tp = TextPainter(
-        text: TextSpan(
-          text: labelFor(tick),
-          style: TextStyle(
-            color: labelColor,
-            fontSize: 11,
-            fontFamily: 'monospace',
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      final left = x - tp.width / 2;
+    double? lastLabelRight;
+    for (var i = 0; i < xs.length; ++i) {
+      final tp = _labels[i];
+      final left = xs[i] - tp.width / 2;
       if (lastLabelRight == null || left > lastLabelRight + 8) {
         tp.paint(
           canvas,
@@ -703,8 +750,8 @@ class _TimelineRulerPainter({
 
   @override
   bool shouldRepaint(covariant _TimelineRulerPainter oldDelegate) =>
-      oldDelegate.start != start ||
-      oldDelegate.stop != stop ||
-      oldDelegate.ticks != ticks ||
-      oldDelegate.accent != accent;
+      !identical(oldDelegate.ruler, ruler) ||
+      oldDelegate.accent != accent ||
+      oldDelegate.axisColor != axisColor ||
+      oldDelegate.labelColor != labelColor;
 }
