@@ -386,8 +386,23 @@ class _GeoDemoPageState()
   // The laid-out city labels, by city name and brightness.
   final Map<(String, bool), TextPainter> _labels = {};
 
+  // A web font that loads late changes the metrics: the labels lay out again.
+  void _onSystemFontsChange() {
+    for (final label in _labels.values) {
+      label.dispose();
+    }
+    setState(_labels.clear);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    PaintingBinding.instance.systemFonts.addListener(_onSystemFontsChange);
+  }
+
   @override
   void dispose() {
+    PaintingBinding.instance.systemFonts.removeListener(_onSystemFontsChange);
     _spinController.dispose();
     _rotation.dispose();
     for (final label in _labels.values) {

@@ -87,8 +87,21 @@ class _TimeFormatDemoPageState() extends State<TimeFormatDemoPage> {
   _TickScale _tickScale = _TickScale.year;
   int _targetTicks = 8;
 
+  // Counts the font changes: a web font that loads late changes the metrics,
+  // so the axis painter repaints and lays out its labels again.
+  int _fontGeneration = 0;
+
+  void _onSystemFontsChange() => setState(() => _fontGeneration++);
+
+  @override
+  void initState() {
+    super.initState();
+    PaintingBinding.instance.systemFonts.addListener(_onSystemFontsChange);
+  }
+
   @override
   void dispose() {
+    PaintingBinding.instance.systemFonts.removeListener(_onSystemFontsChange);
     _specController.dispose();
     super.dispose();
   }
@@ -572,6 +585,7 @@ class _TimeFormatDemoPageState() extends State<TimeFormatDemoPage> {
                             child: RepaintBoundary(
                               child: CustomPaint(
                                 painter: _TickAxisPainter(
+                                  fontGeneration: _fontGeneration,
                                   axis: axisTicks,
                                   axisColor: cs.outline,
                                   tickColor: cs.primary,
@@ -703,6 +717,7 @@ typedef _AxisTicks = ({
 });
 
 final class _TickAxisPainter({
+  required final int fontGeneration,
   required final _AxisTicks axis,
   required final Color axisColor,
   required final Color tickColor,
@@ -781,6 +796,7 @@ final class _TickAxisPainter({
 
   @override
   bool shouldRepaint(covariant _TickAxisPainter old) =>
+      old.fontGeneration != fontGeneration ||
       !identical(old.axis, axis) ||
       old.axisColor != axisColor ||
       old.tickColor != tickColor ||

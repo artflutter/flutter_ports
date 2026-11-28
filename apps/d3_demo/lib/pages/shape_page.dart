@@ -99,11 +99,30 @@ class _ShapeDemoPageState() extends State<ShapeDemoPage> {
   final List<Color> _palette = [
     for (final c in d3sc.schemeTableau10) c.toUiColor(),
   ];
-  final _LabelCache _pieLabels = _LabelCache();
-  final _SymbolsCache _symbols = _SymbolsCache();
+  // A font change gives new caches: the painters repaint and the labels lay
+  // out again.
+  _LabelCache _pieLabels = _LabelCache();
+  _SymbolsCache _symbols = _SymbolsCache();
+
+  // A web font that loads late changes the metrics of the labels.
+  void _onSystemFontsChange() {
+    _pieLabels.dispose();
+    _symbols.dispose();
+    setState(() {
+      _pieLabels = _LabelCache();
+      _symbols = _SymbolsCache();
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    PaintingBinding.instance.systemFonts.addListener(_onSystemFontsChange);
+  }
 
   @override
   void dispose() {
+    PaintingBinding.instance.systemFonts.removeListener(_onSystemFontsChange);
     _pieLabels.dispose();
     _symbols.dispose();
     super.dispose();

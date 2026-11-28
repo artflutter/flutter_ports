@@ -102,8 +102,27 @@ class _ArrayDemoPageState() extends State<ArrayDemoPage> {
   _Labels? _tickLabels;
   final _CellImage _blur2Image = _CellImage();
 
+  // A web font that loads late changes the metrics: the labels lay out again.
+  void _onSystemFontsChange() {
+    _histogramLabels?.dispose();
+    _boxPlotLabels?.dispose();
+    _tickLabels?.dispose();
+    setState(() {
+      _histogramLabels = null;
+      _boxPlotLabels = null;
+      _tickLabels = null;
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    PaintingBinding.instance.systemFonts.addListener(_onSystemFontsChange);
+  }
+
   @override
   void dispose() {
+    PaintingBinding.instance.systemFonts.removeListener(_onSystemFontsChange);
     _histogramLabels?.dispose();
     _boxPlotLabels?.dispose();
     _tickLabels?.dispose();

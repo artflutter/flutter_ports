@@ -92,6 +92,24 @@ class _TimeDemoPageState() extends State<TimeDemoPage> {
   int _offsetStep = 1;
   DateTime _anchorUtc = DateTime.utc(2024, 6, 15, 14, 37, 22);
 
+  // Counts the font changes: a web font that loads late changes the metrics,
+  // so the ruler painter repaints and lays out its labels again.
+  int _fontGeneration = 0;
+
+  void _onSystemFontsChange() => setState(() => _fontGeneration++);
+
+  @override
+  void initState() {
+    super.initState();
+    PaintingBinding.instance.systemFonts.addListener(_onSystemFontsChange);
+  }
+
+  @override
+  void dispose() {
+    PaintingBinding.instance.systemFonts.removeListener(_onSystemFontsChange);
+    super.dispose();
+  }
+
   DateTime get _anchor => _isUtc ? _anchorUtc : _anchorUtc.toLocal();
 
   String _formatDate(DateTime d, {bool includeTime = true}) {
@@ -387,6 +405,7 @@ class _TimeDemoPageState() extends State<TimeDemoPage> {
                             child: RepaintBoundary(
                               child: CustomPaint(
                                 painter: _TimelineRulerPainter(
+                                  fontGeneration: _fontGeneration,
                                   ruler: ruler,
                                   accent: cs.primary,
                                   axisColor: cs.outline,
@@ -666,6 +685,7 @@ typedef _RulerTicks = ({
 });
 
 class _TimelineRulerPainter({
+  required final int fontGeneration,
   required final _RulerTicks ruler,
   required final Color accent,
   required final Color axisColor,
@@ -750,6 +770,7 @@ class _TimelineRulerPainter({
 
   @override
   bool shouldRepaint(covariant _TimelineRulerPainter oldDelegate) =>
+      oldDelegate.fontGeneration != fontGeneration ||
       !identical(oldDelegate.ruler, ruler) ||
       oldDelegate.accent != accent ||
       oldDelegate.axisColor != axisColor ||

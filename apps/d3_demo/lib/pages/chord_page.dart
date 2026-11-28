@@ -151,8 +151,24 @@ class _ChordDemoPageState() extends State<ChordDemoPage> {
   // across paints and rebuilds.
   final _ChordPaintCache _paintCache = _ChordPaintCache();
 
+  // Counts the font changes: a web font that loads late changes the metrics,
+  // so the labels lay out again and the painter repaints.
+  int _fontGeneration = 0;
+
+  void _onSystemFontsChange() {
+    _paintCache.dispose();
+    setState(() => _fontGeneration++);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    PaintingBinding.instance.systemFonts.addListener(_onSystemFontsChange);
+  }
+
   @override
   void dispose() {
+    PaintingBinding.instance.systemFonts.removeListener(_onSystemFontsChange);
     _paintCache.dispose();
     super.dispose();
   }
@@ -569,6 +585,7 @@ class _ChordDemoPageState() extends State<ChordDemoPage> {
                                 size: canvasSize,
                                 painter: _ChordDiagramPainter(
                                   cache: _paintCache,
+                                  fontGeneration: _fontGeneration,
                                   chords: chords,
                                   labels: data.labels,
                                   colors: colors,
@@ -712,6 +729,7 @@ final class _ChordPaintCache() {
 
 final class _ChordDiagramPainter({
   required final _ChordPaintCache cache,
+  required final int fontGeneration,
   required final d3.Chords chords,
   required final List<String> labels,
   required final List<Color> colors,
@@ -811,6 +829,7 @@ final class _ChordDiagramPainter({
 
   @override
   bool shouldRepaint(covariant _ChordDiagramPainter oldDelegate) =>
+      oldDelegate.fontGeneration != fontGeneration ||
       oldDelegate.chords != chords ||
       oldDelegate.labels != labels ||
       oldDelegate.directed != directed ||

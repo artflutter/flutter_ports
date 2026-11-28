@@ -77,6 +77,24 @@ class _RandomDemoPageState() extends State<RandomDemoPage> {
   int _sampleCount = 4000;
   double _seed = 0.42;
 
+  // Counts the font changes: a web font that loads late changes the metrics,
+  // so the histogram painter repaints and lays out its labels again.
+  int _fontGeneration = 0;
+
+  void _onSystemFontsChange() => setState(() => _fontGeneration++);
+
+  @override
+  void initState() {
+    super.initState();
+    PaintingBinding.instance.systemFonts.addListener(_onSystemFontsChange);
+  }
+
+  @override
+  void dispose() {
+    PaintingBinding.instance.systemFonts.removeListener(_onSystemFontsChange);
+    super.dispose();
+  }
+
   void _selectDist(_DistKind kind) {
     setState(() {
       _dist = kind;
@@ -414,6 +432,7 @@ class _RandomDemoPageState() extends State<RandomDemoPage> {
                           child: RepaintBoundary(
                             child: CustomPaint(
                               painter: _HistogramPainter(
+                                fontGeneration: _fontGeneration,
                                 histogram: hist,
                                 barColor: cs.primary,
                                 meanColor: cs.tertiary,
@@ -537,6 +556,7 @@ final class _Histogram({
 });
 
 class _HistogramPainter({
+  required final int fontGeneration,
   required final _Histogram histogram,
   required final Color barColor,
   required final Color meanColor,
@@ -644,6 +664,7 @@ class _HistogramPainter({
 
   @override
   bool shouldRepaint(covariant _HistogramPainter oldDelegate) =>
+      oldDelegate.fontGeneration != fontGeneration ||
       !identical(oldDelegate.histogram, histogram) ||
       oldDelegate.barColor != barColor ||
       oldDelegate.meanColor != meanColor ||

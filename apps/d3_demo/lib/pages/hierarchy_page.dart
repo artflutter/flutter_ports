@@ -214,11 +214,13 @@ class _HierarchyDemoPageState() extends State<HierarchyDemoPage> {
   ];
 
   // The layout and the text of each chart, built again only when an input
-  // changes (a slider, a chip, the size or the theme), not at each paint.
-  final _treemapCache = _SceneCache<_TreemapScene>();
-  final _sunburstCache = _SceneCache<_SunburstScene>();
-  final _packCache = _SceneCache<_PackScene>();
-  final _treeCache = _SceneCache<_TreeScene>();
+  // changes (a slider, a chip, the size or the theme), not at each paint. A
+  // font change gives new caches: the painters repaint and the labels lay out
+  // again.
+  var _treemapCache = _SceneCache<_TreemapScene>();
+  var _sunburstCache = _SceneCache<_SunburstScene>();
+  var _packCache = _SceneCache<_PackScene>();
+  var _treeCache = _SceneCache<_TreeScene>();
 
   // The packed layout of the last diameter and padding, with its nodes by
   // path.
@@ -244,8 +246,29 @@ class _HierarchyDemoPageState() extends State<HierarchyDemoPage> {
     return _packed;
   }
 
+  // A web font that loads late changes the metrics of the labels.
+  void _onSystemFontsChange() {
+    _treemapCache.dispose();
+    _sunburstCache.dispose();
+    _packCache.dispose();
+    _treeCache.dispose();
+    setState(() {
+      _treemapCache = _SceneCache<_TreemapScene>();
+      _sunburstCache = _SceneCache<_SunburstScene>();
+      _packCache = _SceneCache<_PackScene>();
+      _treeCache = _SceneCache<_TreeScene>();
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    PaintingBinding.instance.systemFonts.addListener(_onSystemFontsChange);
+  }
+
   @override
   void dispose() {
+    PaintingBinding.instance.systemFonts.removeListener(_onSystemFontsChange);
     _treemapCache.dispose();
     _sunburstCache.dispose();
     _packCache.dispose();
