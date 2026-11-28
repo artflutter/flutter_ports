@@ -34,9 +34,6 @@ class _QuadtreeDemoPageState() extends State<QuadtreeDemoPage> {
   bool _unboundedRadius = false;
   bool _showGrid = true;
 
-  // Query state in world coordinates [0..1000].
-  (double, double) _cursor = (510, 480);
-  Rect _selection = const Rect.fromLTRB(260, 260, 620, 580);
   Offset? _dragStart;
 
   late List<(double, double)> _points = _generatePoints(
@@ -46,6 +43,91 @@ class _QuadtreeDemoPageState() extends State<QuadtreeDemoPage> {
   );
   late d3.Quadtree<(double, double)> _tree = _buildTree(_points);
   late _TreeSummary _summary = _summarizeTree(_tree);
+
+  // Query state in world coordinates [0..1000]. A hover or a drag changes
+  // these notifiers only: the page does not rebuild, and only the painters
+  // and the stat pills that read them repaint.
+  late final ValueNotifier<_CursorQuery> _cursorQuery = ValueNotifier(
+    _queryNearest((510, 480)),
+  );
+  late final ValueNotifier<_RangeQuery> _rangeQuery = ValueNotifier(
+    _queryRange(const Rect.fromLTRB(260, 260, 620, 580)),
+  );
+
+  @override
+  void dispose() {
+    _cursorQuery.dispose();
+    _rangeQuery.dispose();
+    super.dispose();
+  }
+
+  /// Nearest-neighbor query via quadtree.find.
+  _CursorQuery _queryNearest((double, double) cursor) {
+    final radius = _unboundedRadius ? null : _searchRadius;
+    final nearest = _tree.find(cursor.$1, cursor.$2, radius);
+    final distance = nearest == null
+        ? null
+        : math.sqrt(
+            math.pow(nearest.$1 - cursor.$1, 2) +
+                math.pow(nearest.$2 - cursor.$2, 2),
+          );
+    return (cursor: cursor, nearest: nearest, distance: distance);
+  }
+
+  /// Rectangular range query via quadtree.visit with pruning telemetry.
+  _RangeQuery _queryRange(Rect selection) {
+    final rx0 = selection.left;
+    final ry0 = selection.top;
+    final rx1 = selection.right;
+    final ry1 = selection.bottom;
+    final selectedPoints = <(double, double)>[];
+    final visitedQuads = <Rect>[];
+    final prunedQuads = <Rect>[];
+
+    _tree.visit((node, x0, y0, x1, y1) {
+      final outside = x0 >= rx1 || y0 >= ry1 || x1 < rx0 || y1 < ry0;
+      if (outside) {
+        prunedQuads.add(Rect.fromLTRB(x0, y0, x1, y1));
+        return true;
+      }
+      visitedQuads.add(Rect.fromLTRB(x0, y0, x1, y1));
+      if (node is d3.QuadtreeLeafNode<(double, double)>) {
+        d3.QuadtreeLeafNode<(double, double)>? leaf = node;
+        while (leaf != null) {
+          final (px, py) = leaf.data;
+          if (px >= rx0 && px < rx1 && py >= ry0 && py < ry1) {
+            selectedPoints.add(leaf.data);
+          }
+          leaf = leaf.next;
+        }
+      }
+      return false;
+    });
+    return (
+      selection: selection,
+      selectedPoints: selectedPoints,
+      visitedQuads: visitedQuads,
+      prunedQuads: prunedQuads,
+    );
+  }
+
+  void _moveCursor((double, double) cursor) {
+    if (cursor == _cursorQuery.value.cursor) return;
+    _cursorQuery.value = _queryNearest(cursor);
+  }
+
+  void _moveSelection(Rect selection) {
+    if (selection == _rangeQuery.value.selection) return;
+    _rangeQuery.value = _queryRange(selection);
+  }
+
+  void _setRadius({double? radius, bool? unbounded}) {
+    setState(() {
+      if (radius != null) _searchRadius = radius;
+      if (unbounded != null) _unboundedRadius = unbounded;
+    });
+    _cursorQuery.value = _queryNearest(_cursorQuery.value.cursor);
+  }
 
   static List<(double, double)> _generatePoints(
     _PointDistribution dist,
@@ -139,6 +221,8 @@ class _QuadtreeDemoPageState() extends State<QuadtreeDemoPage> {
       _tree = _buildTree(_points);
       _summary = _summarizeTree(_tree);
     });
+    _cursorQuery.value = _queryNearest(_cursorQuery.value.cursor);
+    _rangeQuery.value = _queryRange(_rangeQuery.value.selection);
   }
 
   (double, double) _toWorld(Offset local, Size size) => (
@@ -150,50 +234,8 @@ class _QuadtreeDemoPageState() extends State<QuadtreeDemoPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-
-    // Nearest-neighbor query via quadtree.find.
     final radius = _unboundedRadius ? null : _searchRadius;
-    final nearest = _tree.find(_cursor.$1, _cursor.$2, radius);
-    final nearestDist = nearest == null
-        ? null
-        : math.sqrt(
-            math.pow(nearest.$1 - _cursor.$1, 2) +
-                math.pow(nearest.$2 - _cursor.$2, 2),
-          );
-
-    // Rectangular range query via quadtree.visit with pruning telemetry.
-    final rx0 = _selection.left;
-    final ry0 = _selection.top;
-    final rx1 = _selection.right;
-    final ry1 = _selection.bottom;
-    final selectedPoints = <(double, double)>[];
-    final visitedQuads = <Rect>[];
-    final prunedQuads = <Rect>[];
-
-    _tree.visit((node, x0, y0, x1, y1) {
-      final outside = x0 >= rx1 || y0 >= ry1 || x1 < rx0 || y1 < ry0;
-      if (outside) {
-        prunedQuads.add(Rect.fromLTRB(x0, y0, x1, y1));
-        return true;
-      }
-      visitedQuads.add(Rect.fromLTRB(x0, y0, x1, y1));
-      if (node is d3.QuadtreeLeafNode<(double, double)>) {
-        d3.QuadtreeLeafNode<(double, double)>? leaf = node;
-        while (leaf != null) {
-          final (px, py) = leaf.data;
-          if (px >= rx0 && px < rx1 && py >= ry0 && py < ry1) {
-            selectedPoints.add(leaf.data);
-          }
-          leaf = leaf.next;
-        }
-      }
-      return false;
-    });
-
     final totalNodes = _summary.totalNodes;
-    final visitedTotal = visitedQuads.length + prunedQuads.length;
-    final skippedNodes = math.max(0, totalNodes - visitedTotal);
-    final skippedPct = totalNodes > 0 ? skippedNodes * 100.0 / totalNodes : 0.0;
 
     return ListView(
       padding: const EdgeInsets.all(20),
@@ -291,7 +333,7 @@ class _QuadtreeDemoPageState() extends State<QuadtreeDemoPage> {
                                 label: '${_searchRadius.round()}',
                                 onChanged: _unboundedRadius
                                     ? null
-                                    : (v) => setState(() => _searchRadius = v),
+                                    : (v) => _setRadius(radius: v),
                               ),
                             ),
                           ],
@@ -300,7 +342,7 @@ class _QuadtreeDemoPageState() extends State<QuadtreeDemoPage> {
                       FilterChip(
                         label: const Text('Unbounded radius'),
                         selected: _unboundedRadius,
-                        onSelected: (v) => setState(() => _unboundedRadius = v),
+                        onSelected: (v) => _setRadius(unbounded: v),
                       ),
                       FilterChip(
                         label: const Text('Subdivision grid'),
@@ -333,33 +375,21 @@ class _QuadtreeDemoPageState() extends State<QuadtreeDemoPage> {
                     final canvasSize = Size(canvasWidth, canvasHeight);
                     return MouseRegion(
                       cursor: SystemMouseCursors.precise,
-                      onHover: (event) {
-                        setState(() {
-                          _cursor = _toWorld(event.localPosition, canvasSize);
-                        });
-                      },
+                      onHover: (event) => _moveCursor(
+                        _toWorld(event.localPosition, canvasSize),
+                      ),
                       child: GestureDetector(
-                        onTapDown: (details) {
-                          setState(() {
-                            _cursor = _toWorld(
-                              details.localPosition,
-                              canvasSize,
-                            );
-                          });
-                        },
+                        onTapDown: (details) => _moveCursor(
+                          _toWorld(details.localPosition, canvasSize),
+                        ),
                         onPanStart: (details) {
                           final (wx, wy) = _toWorld(
                             details.localPosition,
                             canvasSize,
                           );
-                          setState(() {
-                            _dragStart = Offset(wx, wy);
-                            _cursor = (wx, wy);
-                            _selection = Rect.fromPoints(
-                              _dragStart!,
-                              _dragStart!,
-                            );
-                          });
+                          final start = _dragStart = Offset(wx, wy);
+                          _moveCursor((wx, wy));
+                          _moveSelection(Rect.fromPoints(start, start));
                         },
                         onPanUpdate: (details) {
                           final (wx, wy) = _toWorld(
@@ -367,32 +397,55 @@ class _QuadtreeDemoPageState() extends State<QuadtreeDemoPage> {
                             canvasSize,
                           );
                           final start = _dragStart ?? Offset(wx, wy);
-                          setState(() {
-                            _cursor = (wx, wy);
-                            _selection = Rect.fromPoints(start, Offset(wx, wy));
-                          });
+                          _moveCursor((wx, wy));
+                          _moveSelection(
+                            Rect.fromPoints(start, Offset(wx, wy)),
+                          );
                         },
                         onPanEnd: (_) => _dragStart = null,
+                        // Three layers, each with its own picture: the range
+                        // query shading under the grid, the static grid and
+                        // points, and the cursor overlay. A hover records
+                        // only the overlay; a scroll records none.
                         child: SizedBox(
                           width: canvasWidth,
                           height: canvasHeight,
-                          child: RepaintBoundary(
-                            child: CustomPaint(
-                              painter: _QuadtreePainter(
-                                worldSize: _worldSize,
-                                points: _points,
-                                allQuads: _summary.allRects,
-                                visitedQuads: visitedQuads,
-                                prunedQuads: prunedQuads,
-                                selectedPoints: selectedPoints,
-                                selection: _selection,
-                                cursor: _cursor,
-                                nearest: nearest,
-                                radius: radius,
-                                showGrid: _showGrid,
-                                colorScheme: cs,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              RepaintBoundary(
+                                child: CustomPaint(
+                                  painter: _QuadRangePainter(
+                                    worldSize: _worldSize,
+                                    range: _rangeQuery,
+                                    colorScheme: cs,
+                                  ),
+                                ),
                               ),
-                            ),
+                              RepaintBoundary(
+                                child: CustomPaint(
+                                  painter: _QuadtreePainter(
+                                    worldSize: _worldSize,
+                                    points: _points,
+                                    allQuads: _summary.allRects,
+                                    showGrid: _showGrid,
+                                    colorScheme: cs,
+                                  ),
+                                ),
+                              ),
+                              RepaintBoundary(
+                                child: CustomPaint(
+                                  painter: _QuadQueryPainter(
+                                    worldSize: _worldSize,
+                                    dotRadius: _dotRadius(_points.length),
+                                    cursor: _cursorQuery,
+                                    range: _rangeQuery,
+                                    radius: radius,
+                                    colorScheme: cs,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -412,21 +465,43 @@ class _QuadtreeDemoPageState() extends State<QuadtreeDemoPage> {
                             '$totalNodes (${_summary.internalNodes} branch, '
                             '${_summary.leafNodes} leaf)',
                       ),
-                      _StatPill(
-                        label: 'Nearest find',
-                        value: nearest == null
-                            ? 'none within radius ${_searchRadius.round()}'
-                            : '(${nearest.$1.toStringAsFixed(1)}, '
-                                  '${nearest.$2.toStringAsFixed(1)}) · '
-                                  'd = ${nearestDist!.toStringAsFixed(1)}',
+                      ValueListenableBuilder(
+                        valueListenable: _cursorQuery,
+                        builder: (context, query, _) {
+                          final nearest = query.nearest;
+                          final distance = query.distance;
+                          return _StatPill(
+                            label: 'Nearest find',
+                            value: nearest == null
+                                ? 'none within radius ${_searchRadius.round()}'
+                                : '(${nearest.$1.toStringAsFixed(1)}, '
+                                      '${nearest.$2.toStringAsFixed(1)}) · '
+                                      'd = ${distance!.toStringAsFixed(1)}',
+                          );
+                        },
                       ),
-                      _StatPill(
-                        label: 'Range visit',
-                        value:
-                            '${selectedPoints.length} pts · '
-                            '${visitedQuads.length} visited · '
-                            '${prunedQuads.length} pruned '
-                            '(${skippedPct.toStringAsFixed(1)}% tree skipped)',
+                      ValueListenableBuilder(
+                        valueListenable: _rangeQuery,
+                        builder: (context, query, _) {
+                          final visited = query.visitedQuads.length;
+                          final pruned = query.prunedQuads.length;
+                          final skippedNodes = math.max(
+                            0,
+                            totalNodes - (visited + pruned),
+                          );
+                          final skippedPct = totalNodes > 0
+                              ? skippedNodes * 100.0 / totalNodes
+                              : 0.0;
+                          return _StatPill(
+                            label: 'Range visit',
+                            value:
+                                '${query.selectedPoints.length} pts · '
+                                '$visited visited · '
+                                '$pruned pruned '
+                                '(${skippedPct.toStringAsFixed(1)}% tree '
+                                'skipped)',
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -475,26 +550,39 @@ class const _StatPill({
   }
 }
 
-class _QuadtreePainter({
+/// The result of the nearest-neighbor query at the cursor.
+typedef _CursorQuery = ({
+  (double, double) cursor,
+  (double, double)? nearest,
+  double? distance,
+});
+
+/// The result of the range query of the selection box.
+typedef _RangeQuery = ({
+  Rect selection,
+  List<(double, double)> selectedPoints,
+  List<Rect> visitedQuads,
+  List<Rect> prunedQuads,
+});
+
+double _dotRadius(int pointCount) => pointCount > 2500 ? 1.8 : 2.4;
+
+/// Paints the background and the quadrants of the range query (layer 1).
+class _QuadRangePainter({
   required final double worldSize,
-  required final List<(double, double)> points,
-  required final List<Rect> allQuads,
-  required final List<Rect> visitedQuads,
-  required final List<Rect> prunedQuads,
-  required final List<(double, double)> selectedPoints,
-  required final Rect selection,
-  required final (double, double) cursor,
-  required final (double, double)? nearest,
-  required final double? radius,
-  required final bool showGrid,
+  required final ValueNotifier<_RangeQuery> range,
   required final ColorScheme colorScheme,
 }) extends CustomPainter {
+  this : super(repaint: range);
+
   @override
   void paint(Canvas canvas, Size size) {
     final sx = size.width / worldSize;
     final sy = size.height / worldSize;
     Rect mapRect(Rect r) =>
         Rect.fromLTRB(r.left * sx, r.top * sy, r.right * sx, r.bottom * sy);
+    final query = range.value;
+    final selection = query.selection;
 
     // 1. Background
     canvas.drawRect(
@@ -511,7 +599,7 @@ class _QuadtreePainter({
         ..color = colorScheme.error.withValues(alpha: 0.24)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 0.8;
-      for (final r in prunedQuads) {
+      for (final r in query.prunedQuads) {
         final mr = mapRect(r);
         canvas
           ..drawRect(mr, prunedFill)
@@ -522,10 +610,32 @@ class _QuadtreePainter({
       final visitedFill = Paint()
         ..color = colorScheme.primary.withValues(alpha: 0.05)
         ..style = PaintingStyle.fill;
-      for (final r in visitedQuads) {
+      for (final r in query.visitedQuads) {
         canvas.drawRect(mapRect(r), visitedFill);
       }
     }
+  }
+
+  @override
+  bool shouldRepaint(covariant _QuadRangePainter oldDelegate) =>
+      oldDelegate.worldSize != worldSize ||
+      !identical(oldDelegate.range, range) ||
+      oldDelegate.colorScheme != colorScheme;
+}
+
+/// Paints the subdivision grid and all points (layer 2). Its inputs change
+/// only with the tree, the grid toggle and the theme.
+class _QuadtreePainter({
+  required final double worldSize,
+  required final List<(double, double)> points,
+  required final List<Rect> allQuads,
+  required final bool showGrid,
+  required final ColorScheme colorScheme,
+}) extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final sx = size.width / worldSize;
+    final sy = size.height / worldSize;
 
     // 4. Full subdivision grid overlay.
     if (showGrid) {
@@ -534,26 +644,65 @@ class _QuadtreePainter({
         ..style = PaintingStyle.stroke
         ..strokeWidth = 0.7;
       for (final r in allQuads) {
-        canvas.drawRect(mapRect(r), gridPaint);
+        canvas.drawRect(
+          Rect.fromLTRB(r.left * sx, r.top * sy, r.right * sx, r.bottom * sy),
+          gridPaint,
+        );
       }
     }
 
-    // 5. All points (muted) and selected range points (bright).
-    final dotRadius = points.length > 2500 ? 1.8 : 2.4;
+    // 5. All points (muted).
+    final dotRadius = _dotRadius(points.length);
     final baseDot = Paint()
       ..color = colorScheme.onSurfaceVariant.withValues(alpha: 0.45);
     for (final (px, py) in points) {
       canvas.drawCircle(Offset(px * sx, py * sy), dotRadius, baseDot);
     }
+  }
 
+  @override
+  bool shouldRepaint(covariant _QuadtreePainter oldDelegate) =>
+      oldDelegate.worldSize != worldSize ||
+      !identical(oldDelegate.points, points) ||
+      !identical(oldDelegate.allQuads, allQuads) ||
+      oldDelegate.showGrid != showGrid ||
+      oldDelegate.colorScheme != colorScheme;
+}
+
+/// Paints the selected points, the selection box and the nearest-neighbor
+/// query at the cursor (layer 3).
+class _QuadQueryPainter({
+  required final double worldSize,
+  required final double dotRadius,
+  required final ValueNotifier<_CursorQuery> cursor,
+  required final ValueNotifier<_RangeQuery> range,
+  required final double? radius,
+  required final ColorScheme colorScheme,
+}) extends CustomPainter {
+  this : super(repaint: Listenable.merge([cursor, range]));
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final sx = size.width / worldSize;
+    final sy = size.height / worldSize;
+    final rangeQuery = range.value;
+    final selection = rangeQuery.selection;
+    final cursorQuery = cursor.value;
+
+    // 5. Selected range points (bright).
     final selDot = Paint()..color = colorScheme.primary;
-    for (final (px, py) in selectedPoints) {
+    for (final (px, py) in rangeQuery.selectedPoints) {
       canvas.drawCircle(Offset(px * sx, py * sy), dotRadius + 0.9, selDot);
     }
 
     // 6. Drag-selection range rectangle.
     if (selection.width > 1 && selection.height > 1) {
-      final selRect = mapRect(selection);
+      final selRect = Rect.fromLTRB(
+        selection.left * sx,
+        selection.top * sy,
+        selection.right * sx,
+        selection.bottom * sy,
+      );
       canvas
         ..drawRect(
           selRect,
@@ -571,8 +720,8 @@ class _QuadtreePainter({
     }
 
     // 7. Nearest-neighbor search radius circle & connector.
-    final cx = cursor.$1 * sx;
-    final cy = cursor.$2 * sy;
+    final cx = cursorQuery.cursor.$1 * sx;
+    final cy = cursorQuery.cursor.$2 * sy;
     final cursorOffset = Offset(cx, cy);
     final r = radius;
     if (r != null) {
@@ -597,7 +746,7 @@ class _QuadtreePainter({
         );
     }
 
-    final hit = nearest;
+    final hit = cursorQuery.nearest;
     if (hit != null) {
       final hitOffset = Offset(hit.$1 * sx, hit.$2 * sy);
       canvas
@@ -628,5 +777,11 @@ class _QuadtreePainter({
   }
 
   @override
-  bool shouldRepaint(covariant _QuadtreePainter oldDelegate) => true;
+  bool shouldRepaint(covariant _QuadQueryPainter oldDelegate) =>
+      oldDelegate.worldSize != worldSize ||
+      oldDelegate.dotRadius != dotRadius ||
+      !identical(oldDelegate.cursor, cursor) ||
+      !identical(oldDelegate.range, range) ||
+      oldDelegate.radius != radius ||
+      oldDelegate.colorScheme != colorScheme;
 }
