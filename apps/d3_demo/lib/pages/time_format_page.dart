@@ -1,6 +1,8 @@
 // Original code, not ported from D3: flutter_d3_time_format_port demo.
 
 import 'dart:async';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_d3_time_format_port/d3_time_format.dart' as d3tf;
@@ -108,27 +110,6 @@ class _TimeFormatDemoPageState() extends State<TimeFormatDemoPage> {
     );
   }
 
-  String _multiScaleLabel(DateTime d, d3tf.TimeLocale locale, bool isUtc) {
-    final fmt = isUtc ? locale.utcFormat : locale.format;
-    final second = isUtc ? d3t.utcSecond : d3t.timeSecond;
-    final minute = isUtc ? d3t.utcMinute : d3t.timeMinute;
-    final hour = isUtc ? d3t.utcHour : d3t.timeHour;
-    final day = isUtc ? d3t.utcDay : d3t.timeDay;
-    final week = isUtc ? d3t.utcWeek : d3t.timeWeek;
-    final month = isUtc ? d3t.utcMonth : d3t.timeMonth;
-    final year = isUtc ? d3t.utcYear : d3t.timeYear;
-
-    if (second(d).isBefore(d)) return fmt('.%L')(d);
-    if (minute(d).isBefore(d)) return fmt(':%S')(d);
-    if (hour(d).isBefore(d)) return fmt('%H:%M')(d);
-    if (day(d).isBefore(d)) return fmt('%-I %p')(d);
-    if (month(d).isBefore(d)) {
-      return week(d).isBefore(d) ? fmt('%a %d')(d) : fmt('%b %d')(d);
-    }
-    if (year(d).isBefore(d)) return fmt('%B')(d);
-    return fmt('%Y')(d);
-  }
-
   String _multiScaleSpec(DateTime d, bool isUtc) {
     final second = isUtc ? d3t.utcSecond : d3t.timeSecond;
     final minute = isUtc ? d3t.utcMinute : d3t.timeMinute;
@@ -149,13 +130,73 @@ class _TimeFormatDemoPageState() extends State<TimeFormatDemoPage> {
     return '%Y';
   }
 
+  /// The built locales by tag: each one is built once, not at each build.
+  static final _locales = <String, d3tf.TimeLocale>{};
+
+  static d3tf.TimeLocale _localeOf(String tag) => _locales.putIfAbsent(
+    tag,
+    () => d3tf.timeFormatLocale(
+      d3tf.timeFormatLocales[tag] ?? d3tf.timeLocaleEnUS,
+    ),
+  );
+
+  /// The items of the locale dropdown, built once.
+  static final List<DropdownMenuItem<String>> _localeItems = [
+    for (final tag in d3tf.timeFormatLocales.keys)
+      DropdownMenuItem(value: tag, child: Text(tag)),
+  ];
+
+  /// The ticks of the preview axis, computed again only when one of their
+  /// inputs changes, so a keystroke keeps the axis picture.
+  _AxisTicks get _axisTicks {
+    final key = (_isUtc, _tickScale, _targetTicks, _localeTag);
+    final cached = _cachedAxisTicks;
+    if (cached != null && _axisTicksKey == key) return cached;
+    final (start, stop) = _tickScale.bounds(isUtc: _isUtc);
+    final ticks = _isUtc
+        ? d3t.utcTicks(start, stop, _targetTicks)
+        : d3t.timeTicks(start, stop, _targetTicks);
+    final locale = _localeOf(_localeTag);
+    final fmt = _isUtc ? locale.utcFormat : locale.format;
+    final specs = [for (final t in ticks) _multiScaleSpec(t, _isUtc)];
+    _axisTicksKey = key;
+    return _cachedAxisTicks = (
+      startMs: start.millisecondsSinceEpoch,
+      stopMs: stop.millisecondsSinceEpoch,
+      ticks: ticks,
+      labels: [for (var i = 0; i < ticks.length; ++i) fmt(specs[i])(ticks[i])],
+      specs: specs,
+    );
+  }
+
+  (bool, _TickScale, int, String)? _axisTicksKey;
+  _AxisTicks? _cachedAxisTicks;
+
+  /// The `%c` text of the sample date in each spotlight locale, computed
+  /// again only when the sample or the UTC toggle changes.
+  List<String> get _spotlightTexts {
+    final key = (_isUtc, _sampleIndex);
+    final cached = _cachedSpotlight;
+    if (cached != null && _spotlightKey == key) return cached;
+    final baseUtc = _sampleDatesUtc[_sampleIndex].$2;
+    final sample = _isUtc ? baseUtc : baseUtc.toLocal();
+    _spotlightKey = key;
+    return _cachedSpotlight = [
+      for (final tag in _quickLocales)
+        (_isUtc ? _localeOf(tag).utcFormat('%c') : _localeOf(tag).format('%c'))(
+          sample,
+        ),
+    ];
+  }
+
+  (bool, int)? _spotlightKey;
+  List<String>? _cachedSpotlight;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final def = d3tf.timeFormatLocales[_localeTag] ?? d3tf.timeLocaleEnUS;
-    final locale = d3tf.timeFormatLocale(def);
-    final allTags = d3tf.timeFormatLocales.keys.toList(growable: false);
+    final locale = _localeOf(_localeTag);
 
     final baseUtc = _sampleDatesUtc[_sampleIndex].$2;
     final sample = _isUtc ? baseUtc : baseUtc.toLocal();
@@ -181,13 +222,10 @@ class _TimeFormatDemoPageState() extends State<TimeFormatDemoPage> {
                 .abs() <
             1000;
 
-    final (tickStart, tickStop) = _tickScale.bounds(isUtc: _isUtc);
-    final ticks = _isUtc
-        ? d3t.utcTicks(tickStart, tickStop, _targetTicks)
-        : d3t.timeTicks(tickStart, tickStop, _targetTicks);
-    final tickLabels = [
-      for (final t in ticks) _multiScaleLabel(t, locale, _isUtc),
-    ];
+    final axisTicks = _axisTicks;
+    final (startMs: _, stopMs: _, :ticks, labels: tickLabels, :specs) =
+        axisTicks;
+    final spotlightTexts = _spotlightTexts;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
@@ -297,13 +335,7 @@ class _TimeFormatDemoPageState() extends State<TimeFormatDemoPage> {
                                       isExpanded: true,
                                       isDense: true,
                                       value: _localeTag,
-                                      items: [
-                                        for (final tag in allTags)
-                                          DropdownMenuItem(
-                                            value: tag,
-                                            child: Text(tag),
-                                          ),
-                                      ],
+                                      items: _localeItems,
                                       onChanged: (tag) {
                                         if (tag != null) {
                                           setState(() => _localeTag = tag);
@@ -540,10 +572,7 @@ class _TimeFormatDemoPageState() extends State<TimeFormatDemoPage> {
                             child: RepaintBoundary(
                               child: CustomPaint(
                                 painter: _TickAxisPainter(
-                                  startMs: tickStart.millisecondsSinceEpoch,
-                                  stopMs: tickStop.millisecondsSinceEpoch,
-                                  ticks: ticks,
-                                  labels: tickLabels,
+                                  axis: axisTicks,
                                   axisColor: cs.outline,
                                   tickColor: cs.primary,
                                   labelColor: cs.onSurface,
@@ -560,7 +589,7 @@ class _TimeFormatDemoPageState() extends State<TimeFormatDemoPage> {
                                 Chip(
                                   label: Text(
                                     '${tickLabels[i]}  '
-                                    '(${_multiScaleSpec(ticks[i], _isUtc)})',
+                                    '(${specs[i]})',
                                     style: const TextStyle(
                                       fontFamily: 'monospace',
                                       fontSize: 12,
@@ -595,15 +624,10 @@ class _TimeFormatDemoPageState() extends State<TimeFormatDemoPage> {
                             spacing: 10,
                             runSpacing: 10,
                             children: [
-                              for (final tag in _quickLocales)
+                              for (final (i, tag) in _quickLocales.indexed)
                                 Builder(
                                   builder: (context) {
-                                    final loc = d3tf.timeFormatLocale(
-                                      d3tf.timeFormatLocales[tag]!,
-                                    );
-                                    final text = (_isUtc
-                                        ? loc.utcFormat('%c')
-                                        : loc.format('%c'))(sample);
+                                    final text = spotlightTexts[i];
                                     final selected = tag == _localeTag;
                                     return InkWell(
                                       borderRadius: BorderRadius.circular(10),
@@ -669,15 +693,39 @@ class _TimeFormatDemoPageState() extends State<TimeFormatDemoPage> {
   }
 }
 
+/// The ticks of the preview axis, with their labels and label specifiers.
+typedef _AxisTicks = ({
+  int startMs,
+  int stopMs,
+  List<DateTime> ticks,
+  List<String> labels,
+  List<String> specs,
+});
+
 final class _TickAxisPainter({
-  required final int startMs,
-  required final int stopMs,
-  required final List<DateTime> ticks,
-  required final List<String> labels,
+  required final _AxisTicks axis,
   required final Color axisColor,
   required final Color tickColor,
   required final Color labelColor,
 }) extends CustomPainter {
+  // The labels do not depend on the size: they are laid out once for each
+  // painter, at its first paint, not again at each paint.
+  late final List<TextPainter> _labels = [
+    for (final label in axis.labels)
+      TextPainter(
+        text: TextSpan(
+          text: label,
+          style: TextStyle(
+            color: labelColor,
+            fontSize: 11,
+            fontFamily: 'monospace',
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout(),
+  ];
+
   @override
   void paint(Canvas canvas, Size size) {
     const padX = 28.0;
@@ -697,29 +745,33 @@ final class _TickAxisPainter({
       ..color = tickColor
       ..strokeWidth = 2;
 
-    final span = (stopMs - startMs).toDouble();
+    final startMs = axis.startMs;
+    final span = (axis.stopMs - startMs).toDouble();
     if (span <= 0) return;
 
+    final ticks = axis.ticks;
+    final xs = [
+      for (final tick in ticks)
+        padX +
+            ((tick.millisecondsSinceEpoch - startMs) / span).clamp(0.0, 1.0) *
+                usable,
+    ];
+    // The tick lines do not overlap: one call draws them all, each as its own
+    // segment, as drawLine does.
+    final tickLines = Float32List(xs.length * 4);
+    for (var i = 0; i < xs.length; ++i) {
+      tickLines
+        ..[i * 4] = xs[i]
+        ..[i * 4 + 1] = axisY - 6
+        ..[i * 4 + 2] = xs[i]
+        ..[i * 4 + 3] = axisY + 8;
+    }
+    canvas.drawRawPoints(ui.PointMode.lines, tickLines, tickPaint);
+
     var lastRight = -1e9;
-    for (var i = 0; i < ticks.length; ++i) {
-      final t = (ticks[i].millisecondsSinceEpoch - startMs) / span;
-      final x = padX + t.clamp(0.0, 1.0) * usable;
-      canvas.drawLine(Offset(x, axisY - 6), Offset(x, axisY + 8), tickPaint);
-
-      final tp = TextPainter(
-        text: TextSpan(
-          text: labels[i],
-          style: TextStyle(
-            color: labelColor,
-            fontSize: 11,
-            fontFamily: 'monospace',
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-
-      final left = (x - tp.width / 2).clamp(0.0, size.width - tp.width);
+    for (var i = 0; i < xs.length; ++i) {
+      final tp = _labels[i];
+      final left = (xs[i] - tp.width / 2).clamp(0.0, size.width - tp.width);
       if (left >= lastRight + 6) {
         tp.paint(canvas, Offset(left, axisY + 14));
         lastRight = left + tp.width;
@@ -729,9 +781,8 @@ final class _TickAxisPainter({
 
   @override
   bool shouldRepaint(covariant _TickAxisPainter old) =>
-      old.startMs != startMs ||
-      old.stopMs != stopMs ||
-      old.ticks.length != ticks.length ||
-      old.labels.join('|') != labels.join('|') ||
+      !identical(old.axis, axis) ||
+      old.axisColor != axisColor ||
+      old.tickColor != tickColor ||
       old.labelColor != labelColor;
 }
