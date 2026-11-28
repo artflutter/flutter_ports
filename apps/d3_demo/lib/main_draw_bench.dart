@@ -488,6 +488,30 @@ class _FormPainter(final String mode, final int n) extends CustomPainter {
         for (var c = 0; c < k; c++) {
           canvas.drawPath(paths[c], Paint()..color = _colors[c % 8]);
         }
+      case 'thinRect':
+        // 2000 thin filled rects, 0.6 wide: grid lines as fills.
+        for (var i = 0; i < n; i++) {
+          final r = rects[i];
+          canvas.drawRect(
+            Rect.fromLTWH(r.left, r.top, r.width, 0.6),
+            paintOf(i),
+          );
+        }
+      case 'thinRectNoAA':
+        for (var i = 0; i < n; i++) {
+          final r = rects[i];
+          canvas.drawRect(
+            Rect.fromLTWH(r.left, r.top, r.width, 0.6),
+            paintOf(i, aa: false),
+          );
+        }
+      case 'smallRect':
+        for (var i = 0; i < n; i++) {
+          canvas.drawRect(
+            Rect.fromCenter(center: centers[i], width: 4, height: 4),
+            paintOf(i),
+          );
+        }
       case 'pathRectFillTranslucent':
         final path = Path();
         for (final r in rects) {
