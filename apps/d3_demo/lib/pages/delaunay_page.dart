@@ -2,6 +2,7 @@
 
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter_d3_delaunay_port/flutter_d3_delaunay_port.dart' as d3;
 import 'package:flutter_d3_path_port/flutter_d3_path_port.dart'
@@ -447,6 +448,13 @@ class const _StatPill({
   }
 }
 
+/// The cell fills of one hover state, one vertices object for each alpha.
+typedef _CellFills = ({
+  ui.Vertices others,
+  ui.Vertices neighbors,
+  ui.Vertices hovered,
+});
+
 /// The paths of one set of sites: made once when the sites move, not in each
 /// paint.
 final class _DelaunayGeometry({
@@ -456,16 +464,34 @@ final class _DelaunayGeometry({
   required final Path delaunayMesh,
   required final Path hull,
   required final Float64List circumcenters,
+  required final Float32List cellTriangles,
+  required final Int32List cellTriangleStarts,
 }) {
   /// Renders each clipped cell, the two meshes and the hull of [delaunay].
   factory of(d3.Delaunay delaunay, d3.Voronoi voronoi) {
     final n = delaunay.points.length >> 1;
     final cells = <Path>[];
+    // A fan of triangles for each clipped cell (a convex polygon), so that all
+    // cell fills are one drawVertices call.
+    final triangles = <double>[];
+    final starts = Int32List(n + 1);
     for (var i = 0; i < n; ++i) {
       final ctx = UiPathContext();
       voronoi.renderCell(i, ctx);
       cells.add(ctx.path);
+      starts[i] = triangles.length >> 1;
+      final poly = voronoi.cellPolygon(i);
+      if (poly != null) {
+        // The polygon is closed: its last point repeats the first.
+        final (x0, y0) = poly[0];
+        for (var k = 1; k + 2 < poly.length; ++k) {
+          final (x1, y1) = poly[k];
+          final (x2, y2) = poly[k + 1];
+          triangles.addAll([x0, y0, x1, y1, x2, y2]);
+        }
+      }
     }
+    starts[n] = triangles.length >> 1;
     final voronoiMesh = UiPathContext();
     voronoi.render(voronoiMesh);
     final delaunayMesh = UiPathContext();
@@ -479,6 +505,8 @@ final class _DelaunayGeometry({
       delaunayMesh: delaunayMesh.path,
       hull: hull.path,
       circumcenters: voronoi.circumcenters,
+      cellTriangles: Float32List.fromList(triangles),
+      cellTriangleStarts: starts,
     );
   }
 
@@ -493,6 +521,80 @@ final class _DelaunayGeometry({
     delaunay.renderPoints(ctx, r);
     _sites = (r, ctx.path);
     return ctx.path;
+  }
+
+  // The circumcenter dots and their radius.
+  (double, Path)? _circumcenterDots;
+
+  /// The dots of the circumcenters inside the world with radius [r], in one
+  /// path.
+  Path circumcenterDots(double r, double worldW, double worldH) {
+    final cached = _circumcenterDots;
+    if (cached != null && cached.$1 == r) return cached.$2;
+    final path = Path();
+    final cc = circumcenters;
+    for (var i = 0; i < cc.length; i += 2) {
+      final x = cc[i];
+      final y = cc[i + 1];
+      if (x >= 0 && x <= worldW && y >= 0 && y <= worldH) {
+        path.addOval(Rect.fromCircle(center: Offset(x, y), radius: r));
+      }
+    }
+    _circumcenterDots = (r, path);
+    return path;
+  }
+
+  // The cell fills for one set of colors and one hover state.
+  (List<Color>, int, Set<int>, _CellFills)? _fills;
+
+  /// The fills of all cells in three vertices objects with opaque colors:
+  /// the other cells, the neighbors and the hovered cell. The painter gives
+  /// each its alpha through the paint.
+  _CellFills cellFills(
+    List<Color> cellColors,
+    int hoveredSite,
+    Set<int> voronoiNeighbors,
+  ) {
+    final cached = _fills;
+    if (cached != null &&
+        identical(cached.$1, cellColors) &&
+        cached.$2 == hoveredSite &&
+        identical(cached.$3, voronoiNeighbors)) {
+      return cached.$4;
+    }
+    final starts = cellTriangleStarts;
+    final n = starts.length - 1;
+    int groupOf(int i) => i == hoveredSite
+        ? 2
+        : voronoiNeighbors.contains(i)
+        ? 1
+        : 0;
+    final counts = [0, 0, 0];
+    for (var i = 0; i < n; ++i) {
+      counts[groupOf(i)] += starts[i + 1] - starts[i];
+    }
+    final positions = [for (final c in counts) Float32List(c * 2)];
+    final colors = [for (final c in counts) Int32List(c)];
+    final filled = [0, 0, 0];
+    for (var i = 0; i < n; ++i) {
+      final g = groupOf(i);
+      final from = starts[i];
+      final to = starts[i + 1];
+      final at = filled[g];
+      positions[g].setRange(
+        at * 2,
+        (at + to - from) * 2,
+        cellTriangles,
+        from * 2,
+      );
+      colors[g].fillRange(at, at + to - from, cellColors[i].toARGB32());
+      filled[g] = at + to - from;
+    }
+    ui.Vertices make(int g) =>
+        ui.Vertices.raw(VertexMode.triangles, positions[g], colors: colors[g]);
+    final fills = (others: make(0), neighbors: make(1), hovered: make(2));
+    _fills = (cellColors, hoveredSite, voronoiNeighbors, fills);
+    return fills;
   }
 }
 
@@ -529,27 +631,37 @@ class _DelaunayPainter({
     // 1. Filled Voronoi cells colored by normalized cell area via
     //    flutter_d3_scale_chromatic_port (paths and colors made in the state).
     if (showVoronoi) {
-      final fillPaint = Paint()..style = PaintingStyle.fill;
-      for (var i = 0; i < n; ++i) {
-        final isHovered = i == hoveredSite;
-        final isNeighbor = voronoiNeighbors.contains(i);
-        final baseColor = cellColors[i];
-        fillPaint.color = isHovered
-            ? baseColor.withValues(alpha: 0.78)
-            : isNeighbor
-            ? baseColor.withValues(alpha: 0.48)
-            : baseColor.withValues(alpha: 0.24);
-        canvas.drawPath(cells[i], fillPaint);
-      }
-
-      // Clipped Voronoi mesh edges in one UiPathContext pass.
-      canvas.drawPath(
-        geometry.voronoiMesh,
-        Paint()
-          ..color = colorScheme.onSurface.withValues(alpha: 0.35)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.1 / sx,
+      // All cell fills in one call; then the clipped Voronoi mesh edges in
+      // one UiPathContext pass.
+      final fills = geometry.cellFills(
+        cellColors,
+        hoveredSite,
+        voronoiNeighbors,
       );
+      final fillPaint = Paint();
+      canvas
+        ..drawVertices(
+          fills.others,
+          BlendMode.dst,
+          fillPaint..color = const Color.fromRGBO(0, 0, 0, 0.24),
+        )
+        ..drawVertices(
+          fills.neighbors,
+          BlendMode.dst,
+          fillPaint..color = const Color.fromRGBO(0, 0, 0, 0.48),
+        )
+        ..drawVertices(
+          fills.hovered,
+          BlendMode.dst,
+          fillPaint..color = const Color.fromRGBO(0, 0, 0, 0.78),
+        )
+        ..drawPath(
+          geometry.voronoiMesh,
+          Paint()
+            ..color = colorScheme.onSurface.withValues(alpha: 0.35)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.1 / sx,
+        );
     }
 
     // 2. Delaunay triangulation mesh.
@@ -595,18 +707,12 @@ class _DelaunayPainter({
 
     // 5. Optional circumcenters.
     if (showCircumcenters) {
-      final cc = geometry.circumcenters;
-      final ccPaint = Paint()
-        ..color = colorScheme.error.withValues(alpha: 0.72)
-        ..style = PaintingStyle.fill;
-      final r = 2.5 / sx;
-      for (var i = 0; i < cc.length; i += 2) {
-        final x = cc[i];
-        final y = cc[i + 1];
-        if (x >= 0 && x <= worldW && y >= 0 && y <= worldH) {
-          canvas.drawCircle(Offset(x, y), r, ccPaint);
-        }
-      }
+      canvas.drawPath(
+        geometry.circumcenterDots(2.5 / sx, worldW, worldH),
+        Paint()
+          ..color = colorScheme.error.withValues(alpha: 0.72)
+          ..style = PaintingStyle.fill,
+      );
     }
 
     // 6. Input sites (all sites in one path, plus highlighted hover/neighbors).
@@ -618,14 +724,17 @@ class _DelaunayPainter({
     );
     final pts = delaunay.points;
     if (hoveredSite >= 0 && hoveredSite < n) {
-      final nbDot = Paint()..color = colorScheme.secondary;
+      // The neighbor dots share one opaque paint: one path.
+      final nbDots = Path();
       for (final nb in voronoiNeighbors) {
-        canvas.drawCircle(
-          Offset(pts[2 * nb], pts[2 * nb + 1]),
-          4.2 / sx,
-          nbDot,
+        nbDots.addOval(
+          Rect.fromCircle(
+            center: Offset(pts[2 * nb], pts[2 * nb + 1]),
+            radius: 4.2 / sx,
+          ),
         );
       }
+      canvas.drawPath(nbDots, Paint()..color = colorScheme.secondary);
       final hx = pts[2 * hoveredSite];
       final hy = pts[2 * hoveredSite + 1];
       canvas
