@@ -1,6 +1,8 @@
 // Original code, not ported from D3: flutter_d3_random_port interactive demo.
 
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter_d3_array_port/d3_array.dart' as d3_array;
 import 'package:flutter_d3_random_port/d3_random.dart' as d3_random;
@@ -142,11 +144,20 @@ class _RandomDemoPageState() extends State<RandomDemoPage> {
     return v.toStringAsFixed(3);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final tt = Theme.of(context).textTheme;
+  /// The histogram of the current inputs, computed again only when one of
+  /// them changes, not on each build.
+  _Histogram get _histogram {
+    final key = (_dist, _p1, _p2, _sampleCount, _seed);
+    final cached = _cachedHistogram;
+    if (cached != null && _histogramKey == key) return cached;
+    _histogramKey = key;
+    return _cachedHistogram = _computeHistogram();
+  }
 
+  (_DistKind, double, double, int, double)? _histogramKey;
+  _Histogram? _cachedHistogram;
+
+  _Histogram _computeHistogram() {
     final samples = _drawSamples();
     final finiteSamples = [
       for (final v in samples)
@@ -188,6 +199,32 @@ class _RandomDemoPageState() extends State<RandomDemoPage> {
       ..domainConst(domainMin, domainMax)
       ..thresholdsCountConst(28);
     final bins = binner(clipped);
+    var maxCount = 1;
+    for (final b in bins) {
+      if (b.length > maxCount) maxCount = b.length;
+    }
+    return _Histogram(
+      sampleMean: sampleMean,
+      sampleMedian: sampleMedian,
+      sampleDev: sampleDev,
+      domainMin: domainMin,
+      domainMax: domainMax,
+      bins: bins,
+      maxCount: maxCount,
+      ticks: d3_array.ticks(domainMin, domainMax, 6),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+
+    final hist = _histogram;
+    final bins = hist.bins;
+    final sampleMean = hist.sampleMean;
+    final sampleMedian = hist.sampleMedian;
+    final sampleDev = hist.sampleDev;
 
     final (p1Label, p1Min, p1Max, _) = _dist.param1Spec;
     final p2Spec = _dist.param2Spec;
@@ -377,11 +414,7 @@ class _RandomDemoPageState() extends State<RandomDemoPage> {
                           child: RepaintBoundary(
                             child: CustomPaint(
                               painter: _HistogramPainter(
-                                bins: bins,
-                                domainMin: domainMin,
-                                domainMax: domainMax,
-                                sampleMean: sampleMean,
-                                sampleMedian: sampleMedian,
+                                histogram: hist,
                                 barColor: cs.primary,
                                 meanColor: cs.tertiary,
                                 medianColor: cs.secondary,
@@ -491,18 +524,42 @@ class const _StatCard({
   }
 }
 
-class _HistogramPainter({
-  required final List<d3_array.Bin<double>> bins,
-  required final double domainMin,
-  required final double domainMax,
+/// The samples' statistics and histogram bins of one set of inputs.
+final class _Histogram({
   required final double? sampleMean,
   required final double? sampleMedian,
+  required final double? sampleDev,
+  required final double domainMin,
+  required final double domainMax,
+  required final List<d3_array.Bin<double>> bins,
+  required final int maxCount,
+  required final List<double> ticks,
+});
+
+class _HistogramPainter({
+  required final _Histogram histogram,
   required final Color barColor,
   required final Color meanColor,
   required final Color medianColor,
   required final Color gridColor,
   required final Color textColor,
 }) extends CustomPainter {
+  // The labels do not depend on the size: they are laid out once for each
+  // painter, at its first paint, not again at each paint.
+  late final List<TextPainter> _countLabels = [
+    for (var i = 0; i <= 4; ++i)
+      _layoutText('${(histogram.maxCount * i / 4).round()}', textColor),
+  ];
+  late final TextPainter _meanLabel = _layoutText('μ', meanColor);
+  late final TextPainter _medianLabel = _layoutText('med', medianColor);
+  late final List<TextPainter> _tickLabels = [
+    for (final tick in histogram.ticks)
+      _layoutText(
+        tick.abs() >= 100 ? tick.toStringAsFixed(0) : tick.toStringAsFixed(1),
+        textColor,
+      ),
+  ];
+
   @override
   void paint(Canvas canvas, Size size) {
     const padLeft = 44.0;
@@ -511,38 +568,37 @@ class _HistogramPainter({
     const padBottom = 28.0;
     final plotW = math.max(1, size.width - padLeft - padRight);
     final plotH = math.max(1, size.height - padTop - padBottom);
-
-    var maxCount = 1;
-    for (final b in bins) {
-      if (b.length > maxCount) maxCount = b.length;
-    }
+    final maxCount = histogram.maxCount;
+    final domainMin = histogram.domainMin;
+    final domainMax = histogram.domainMax;
 
     final gridPaint = Paint()
       ..color = gridColor.withValues(alpha: 0.45)
       ..strokeWidth = 1;
 
+    // The five grid lines do not overlap: one call draws them all, each as
+    // its own segment, as drawLine does.
+    final gridLines = Float32List(5 * 4);
     for (var i = 0; i <= 4; ++i) {
       final y = padTop + plotH * (1.0 - i / 4.0);
-      canvas.drawLine(
-        Offset(padLeft, y),
-        Offset(padLeft + plotW, y),
-        gridPaint,
-      );
-      final label = '${(maxCount * i / 4).round()}';
-      _drawText(
-        canvas,
-        label,
-        Offset(padLeft - 6, y - 6),
-        textColor,
-        alignRight: true,
-      );
+      gridLines
+        ..[i * 4] = padLeft
+        ..[i * 4 + 1] = y
+        ..[i * 4 + 2] = padLeft + plotW
+        ..[i * 4 + 3] = y;
+    }
+    canvas.drawRawPoints(ui.PointMode.lines, gridLines, gridPaint);
+    for (var i = 0; i <= 4; ++i) {
+      final y = padTop + plotH * (1.0 - i / 4.0);
+      final tp = _countLabels[i];
+      tp.paint(canvas, Offset(padLeft - 6 - tp.width, y - 6));
     }
 
     final span = math.max(1e-12, domainMax - domainMin);
     double xOf(double v) => padLeft + ((v - domainMin) / span) * plotW;
 
     final barPaint = Paint()..color = barColor.withValues(alpha: 0.82);
-    for (final b in bins) {
+    for (final b in histogram.bins) {
       final x0 = xOf(b.x0);
       final x1 = xOf(b.x1);
       final h = (b.length / maxCount) * plotH;
@@ -556,7 +612,7 @@ class _HistogramPainter({
       canvas.drawRRect(rect, barPaint);
     }
 
-    void drawMarker(double? value, Color color, String label, double dy) {
+    void drawMarker(double? value, Color color, TextPainter label, double dy) {
       if (value == null || !value.isFinite) return;
       if (value < domainMin || value > domainMax) return;
       final x = xOf(value);
@@ -564,44 +620,34 @@ class _HistogramPainter({
         ..color = color
         ..strokeWidth = 2;
       canvas.drawLine(Offset(x, padTop), Offset(x, padTop + plotH), p);
-      _drawText(canvas, label, Offset(x + 4, padTop + dy), color);
+      label.paint(canvas, Offset(x + 4, padTop + dy));
     }
 
-    drawMarker(sampleMean, meanColor, 'μ', 2);
-    drawMarker(sampleMedian, medianColor, 'med', 16);
+    drawMarker(histogram.sampleMean, meanColor, _meanLabel, 2);
+    drawMarker(histogram.sampleMedian, medianColor, _medianLabel, 16);
 
-    for (final tick in d3_array.ticks(domainMin, domainMax, 6)) {
-      final x = xOf(tick);
+    final ticks = histogram.ticks;
+    for (var i = 0; i < ticks.length; ++i) {
+      final x = xOf(ticks[i]);
       if (x < padLeft - 4 || x > padLeft + plotW + 4) continue;
-      final label = tick.abs() >= 100
-          ? tick.toStringAsFixed(0)
-          : tick.toStringAsFixed(1);
-      _drawText(canvas, label, Offset(x - 14, padTop + plotH + 6), textColor);
+      _tickLabels[i].paint(canvas, Offset(x - 14, padTop + plotH + 6));
     }
   }
 
-  void _drawText(
-    Canvas canvas,
-    String text,
-    Offset offset,
-    Color color, {
-    bool alignRight = false,
-  }) {
-    final tp = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: TextStyle(color: color, fontSize: 11),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    final dx = alignRight ? offset.dx - tp.width : offset.dx;
-    tp.paint(canvas, Offset(dx, offset.dy));
-  }
+  static TextPainter _layoutText(String text, Color color) => TextPainter(
+    text: TextSpan(
+      text: text,
+      style: TextStyle(color: color, fontSize: 11),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
 
   @override
   bool shouldRepaint(covariant _HistogramPainter oldDelegate) =>
-      oldDelegate.bins != bins ||
-      oldDelegate.domainMin != domainMin ||
-      oldDelegate.domainMax != domainMax ||
-      oldDelegate.barColor != barColor;
+      !identical(oldDelegate.histogram, histogram) ||
+      oldDelegate.barColor != barColor ||
+      oldDelegate.meanColor != meanColor ||
+      oldDelegate.medianColor != medianColor ||
+      oldDelegate.gridColor != gridColor ||
+      oldDelegate.textColor != textColor;
 }
