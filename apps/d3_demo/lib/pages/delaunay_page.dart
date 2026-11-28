@@ -71,6 +71,22 @@ class _DelaunayDemoPageState() extends State<DelaunayDemoPage> {
   late d3.Voronoi _voronoi = _delaunay.voronoi((0, 0, _worldW, _worldH));
   late List<double> _cellAreas = _computeCellAreaRatios(_voronoi);
 
+  // The paths of the painter, made again only when the sites move.
+  late _DelaunayGeometry _geometry = _DelaunayGeometry.of(_delaunay, _voronoi);
+  // The palette color of each cell, made again when the sites or the palette
+  // change.
+  late List<Color> _cellColors = _computeCellColors(_cellAreas, _palette);
+
+  // The neighbors of the hovered site, for the geometry they were found in.
+  Object? _neighborsKey;
+  Set<int> _voronoiNeighbors = const <int>{};
+  int _delaunayNeighborCount = 0;
+
+  static List<Color> _computeCellColors(
+    List<double> cellAreas,
+    _DelaunayPalette palette,
+  ) => [for (final a in cellAreas) palette.sample(a)];
+
   static Float64List _generateCoords(int count, int seed) {
     final rng = math.Random(seed * 4999 + count * 31);
     final out = Float64List(count * 2);
@@ -146,6 +162,8 @@ class _DelaunayDemoPageState() extends State<DelaunayDemoPage> {
       _delaunay = d3.Delaunay(_coords);
       _voronoi = _delaunay.voronoi((0, 0, _worldW, _worldH));
       _cellAreas = _computeCellAreaRatios(_voronoi);
+      _geometry = _DelaunayGeometry.of(_delaunay, _voronoi);
+      _cellColors = _computeCellColors(_cellAreas, _palette);
       _hoveredSite = _delaunay.find(_cursor.$1, _cursor.$2);
     });
   }
@@ -162,6 +180,8 @@ class _DelaunayDemoPageState() extends State<DelaunayDemoPage> {
       }
       _voronoi.update();
       _cellAreas = _computeCellAreaRatios(_voronoi);
+      _geometry = _DelaunayGeometry.of(_delaunay, _voronoi);
+      _cellColors = _computeCellColors(_cellAreas, _palette);
       _lloydSteps++;
       _hoveredSite = _delaunay.find(_cursor.$1, _cursor.$2, _hoveredSite);
     });
@@ -174,10 +194,10 @@ class _DelaunayDemoPageState() extends State<DelaunayDemoPage> {
         ? _hoveredSite
         : 0;
     final found = _delaunay.find(wx, wy, start);
-    setState(() {
-      _cursor = (wx, wy);
-      _hoveredSite = found;
-    });
+    // The cursor only seeds the next search: a move that keeps the nearest
+    // site needs no rebuild and no repaint.
+    _cursor = (wx, wy);
+    if (found != _hoveredSite) setState(() => _hoveredSite = found);
   }
 
   @override
@@ -188,12 +208,15 @@ class _DelaunayDemoPageState() extends State<DelaunayDemoPage> {
     final site = _hoveredSite >= 0 && _hoveredSite < _pointCount
         ? _hoveredSite
         : _delaunay.find(_cursor.$1, _cursor.$2);
-    final voronoiNeighbors = site >= 0
-        ? _voronoi.neighbors(site).toSet()
-        : const <int>{};
-    final delaunayNeighbors = site >= 0
-        ? _delaunay.neighbors(site).toList()
-        : const <int>[];
+    final neighborsKey = (site, _geometry);
+    if (neighborsKey != _neighborsKey) {
+      _neighborsKey = neighborsKey;
+      _voronoiNeighbors = site >= 0
+          ? _voronoi.neighbors(site).toSet()
+          : const <int>{};
+      _delaunayNeighborCount = site >= 0 ? _delaunay.neighbors(site).length : 0;
+    }
+    final voronoiNeighbors = _voronoiNeighbors;
     final triangleCount = _delaunay.triangles.length ~/ 3;
 
     return ListView(
@@ -301,7 +324,10 @@ class _DelaunayDemoPageState() extends State<DelaunayDemoPage> {
                         ChoiceChip(
                           label: Text(p.label),
                           selected: _palette == p,
-                          onSelected: (_) => setState(() => _palette = p),
+                          onSelected: (_) => setState(() {
+                            _palette = p;
+                            _cellColors = _computeCellColors(_cellAreas, p);
+                          }),
                         ),
                     ],
                   ),
@@ -337,9 +363,8 @@ class _DelaunayDemoPageState() extends State<DelaunayDemoPage> {
                                 worldW: _worldW,
                                 worldH: _worldH,
                                 delaunay: _delaunay,
-                                voronoi: _voronoi,
-                                cellAreas: _cellAreas,
-                                palette: _palette,
+                                geometry: _geometry,
+                                cellColors: _cellColors,
                                 showVoronoi: _showVoronoi,
                                 showDelaunay: _showDelaunay,
                                 showHull: _showHull,
@@ -379,7 +404,7 @@ class _DelaunayDemoPageState() extends State<DelaunayDemoPage> {
                         label: 'Neighbors',
                         value:
                             '${voronoiNeighbors.length} Voronoi · '
-                            '${delaunayNeighbors.length} Delaunay',
+                            '$_delaunayNeighborCount Delaunay',
                       ),
                       _StatPill(label: 'Lloyd steps', value: '$_lloydSteps'),
                     ],
@@ -422,13 +447,61 @@ class const _StatPill({
   }
 }
 
+/// The paths of one set of sites: made once when the sites move, not in each
+/// paint.
+final class _DelaunayGeometry({
+  required final d3.Delaunay delaunay,
+  required final List<Path> cells,
+  required final Path voronoiMesh,
+  required final Path delaunayMesh,
+  required final Path hull,
+  required final Float64List circumcenters,
+}) {
+  /// Renders each clipped cell, the two meshes and the hull of [delaunay].
+  factory of(d3.Delaunay delaunay, d3.Voronoi voronoi) {
+    final n = delaunay.points.length >> 1;
+    final cells = <Path>[];
+    for (var i = 0; i < n; ++i) {
+      final ctx = UiPathContext();
+      voronoi.renderCell(i, ctx);
+      cells.add(ctx.path);
+    }
+    final voronoiMesh = UiPathContext();
+    voronoi.render(voronoiMesh);
+    final delaunayMesh = UiPathContext();
+    delaunay.render(delaunayMesh);
+    final hull = UiPathContext();
+    delaunay.renderHull(hull);
+    return _DelaunayGeometry(
+      delaunay: delaunay,
+      cells: cells,
+      voronoiMesh: voronoiMesh.path,
+      delaunayMesh: delaunayMesh.path,
+      hull: hull.path,
+      circumcenters: voronoi.circumcenters,
+    );
+  }
+
+  // The site dots and their radius: the radius follows the canvas width.
+  (double, Path)? _sites;
+
+  /// The dots of all sites with radius [r], in one path.
+  Path sites(double r) {
+    final cached = _sites;
+    if (cached != null && cached.$1 == r) return cached.$2;
+    final ctx = UiPathContext();
+    delaunay.renderPoints(ctx, r);
+    _sites = (r, ctx.path);
+    return ctx.path;
+  }
+}
+
 class _DelaunayPainter({
   required final double worldW,
   required final double worldH,
   required final d3.Delaunay delaunay,
-  required final d3.Voronoi voronoi,
-  required final List<double> cellAreas,
-  required final _DelaunayPalette palette,
+  required final _DelaunayGeometry geometry,
+  required final List<Color> cellColors,
   required final bool showVoronoi,
   required final bool showDelaunay,
   required final bool showHull,
@@ -450,32 +523,28 @@ class _DelaunayPainter({
       ..save()
       ..scale(sx, sy);
 
-    final ctx = UiPathContext();
     final n = delaunay.points.length >> 1;
+    final cells = geometry.cells;
 
     // 1. Filled Voronoi cells colored by normalized cell area via
-    //    flutter_d3_scale_chromatic_port and drawn directly with UiPathContext.
+    //    flutter_d3_scale_chromatic_port (paths and colors made in the state).
     if (showVoronoi) {
       final fillPaint = Paint()..style = PaintingStyle.fill;
       for (var i = 0; i < n; ++i) {
-        ctx.reset();
-        voronoi.renderCell(i, ctx);
         final isHovered = i == hoveredSite;
         final isNeighbor = voronoiNeighbors.contains(i);
-        final baseColor = palette.sample(cellAreas[i]);
+        final baseColor = cellColors[i];
         fillPaint.color = isHovered
             ? baseColor.withValues(alpha: 0.78)
             : isNeighbor
             ? baseColor.withValues(alpha: 0.48)
             : baseColor.withValues(alpha: 0.24);
-        canvas.drawPath(ctx.path, fillPaint);
+        canvas.drawPath(cells[i], fillPaint);
       }
 
       // Clipped Voronoi mesh edges in one UiPathContext pass.
-      ctx.reset();
-      voronoi.render(ctx);
       canvas.drawPath(
-        ctx.path,
+        geometry.voronoiMesh,
         Paint()
           ..color = colorScheme.onSurface.withValues(alpha: 0.35)
           ..style = PaintingStyle.stroke
@@ -483,12 +552,10 @@ class _DelaunayPainter({
       );
     }
 
-    // 2. Delaunay triangulation mesh directly via UiPathContext.
+    // 2. Delaunay triangulation mesh.
     if (showDelaunay) {
-      ctx.reset();
-      delaunay.render(ctx);
       canvas.drawPath(
-        ctx.path,
+        geometry.delaunayMesh,
         Paint()
           ..color = colorScheme.primary.withValues(alpha: 0.42)
           ..style = PaintingStyle.stroke
@@ -496,12 +563,10 @@ class _DelaunayPainter({
       );
     }
 
-    // 3. Convex hull directly via UiPathContext.
+    // 3. Convex hull.
     if (showHull) {
-      ctx.reset();
-      delaunay.renderHull(ctx);
       canvas.drawPath(
-        ctx.path,
+        geometry.hull,
         Paint()
           ..color = colorScheme.tertiary
           ..style = PaintingStyle.stroke
@@ -516,15 +581,11 @@ class _DelaunayPainter({
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.8 / sx;
       for (final nb in voronoiNeighbors) {
-        ctx.reset();
-        voronoi.renderCell(nb, ctx);
-        canvas.drawPath(ctx.path, neighborStroke);
+        canvas.drawPath(cells[nb], neighborStroke);
       }
 
-      ctx.reset();
-      voronoi.renderCell(hoveredSite, ctx);
       canvas.drawPath(
-        ctx.path,
+        cells[hoveredSite],
         Paint()
           ..color = colorScheme.onSurface
           ..style = PaintingStyle.stroke
@@ -534,7 +595,7 @@ class _DelaunayPainter({
 
     // 5. Optional circumcenters.
     if (showCircumcenters) {
-      final cc = voronoi.circumcenters;
+      final cc = geometry.circumcenters;
       final ccPaint = Paint()
         ..color = colorScheme.error.withValues(alpha: 0.72)
         ..style = PaintingStyle.fill;
@@ -548,16 +609,13 @@ class _DelaunayPainter({
       }
     }
 
-    // 6. Input sites (all sites via UiPathContext, plus highlighted hover/neighbors).
-    ctx.reset();
-    delaunay.renderPoints(ctx, 2.5 / sx);
+    // 6. Input sites (all sites in one path, plus highlighted hover/neighbors).
     canvas.drawPath(
-      ctx.path,
+      geometry.sites(2.5 / sx),
       Paint()
         ..color = colorScheme.onSurface.withValues(alpha: 0.78)
         ..style = PaintingStyle.fill,
     );
-
     final pts = delaunay.points;
     if (hoveredSite >= 0 && hoveredSite < n) {
       final nbDot = Paint()..color = colorScheme.secondary;
@@ -587,5 +645,17 @@ class _DelaunayPainter({
   }
 
   @override
-  bool shouldRepaint(covariant _DelaunayPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _DelaunayPainter oldDelegate) =>
+      oldDelegate.worldW != worldW ||
+      oldDelegate.worldH != worldH ||
+      oldDelegate.delaunay != delaunay ||
+      oldDelegate.geometry != geometry ||
+      oldDelegate.cellColors != cellColors ||
+      oldDelegate.showVoronoi != showVoronoi ||
+      oldDelegate.showDelaunay != showDelaunay ||
+      oldDelegate.showHull != showHull ||
+      oldDelegate.showCircumcenters != showCircumcenters ||
+      oldDelegate.hoveredSite != hoveredSite ||
+      oldDelegate.voronoiNeighbors != voronoiNeighbors ||
+      oldDelegate.colorScheme != colorScheme;
 }
