@@ -756,9 +756,32 @@ final class _SceneCache<S extends _Scene>() {
   }
 }
 
-final class _TreemapScene() extends _Scene {
-  final List<(RRect rect, Color fill, TextPainter? label, Offset labelAt)>
-  cells = [];
+/// The cells of one depth of the treemap. The cells of one depth do not
+/// overlap, so their borders merge into one path, drawn once: the pixels are
+/// those of one `drawRRect` for each border. The fills stay one `drawRRect`
+/// each: a merged path anti-aliases their edges 1 level in 255 off.
+final class _TreemapLayer() {
+  final List<(RRect, Color)> fills = [];
+  final Path borders = Path();
+  final List<(TextPainter, Offset)> labels = [];
+}
+
+final class _TreemapScene(Color borderColor) extends _Scene {
+  /// The layers by depth, in the breadth-first order of the nodes.
+  final List<_TreemapLayer> layers = [];
+
+  final Paint fillPaint = Paint();
+  final Paint borderPaint = Paint()
+    ..color = borderColor
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1;
+
+  _TreemapLayer layerOf(int depth) {
+    while (layers.length <= depth) {
+      layers.add(_TreemapLayer());
+    }
+    return layers[depth];
+  }
 }
 
 class _TreemapPainter({
@@ -789,7 +812,7 @@ class _TreemapPainter({
       paddingTop: (_) => paddingTop,
     );
     final rectRoot = layout(root);
-    final scene = _TreemapScene();
+    final scene = _TreemapScene(borderColor);
 
     for (final node in rectRoot.descendants()) {
       if (node.depth == 0) continue;
@@ -842,12 +865,11 @@ class _TreemapPainter({
         );
         labelAt = Offset(node.x0 + 4, node.y0 + 3);
       }
-      scene.cells.add((
-        RRect.fromRectAndRadius(rect, const Radius.circular(4)),
-        fill,
-        label,
-        labelAt,
-      ));
+      final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(4));
+      final layer = scene.layerOf(node.depth);
+      layer.fills.add((rrect, fill));
+      layer.borders.addRRect(rrect);
+      if (label != null) layer.labels.add((label, labelAt));
     }
     return scene;
   }
@@ -871,19 +893,19 @@ class _TreemapPainter({
       ..save()
       ..translate(_margin, _margin);
 
-    final fillPaint = Paint();
-    final strokePaint = Paint()
-      ..color = borderColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-
-    for (final (rrect, fill, label, labelAt) in scene.cells) {
-      canvas
-        ..drawRRect(rrect, fillPaint..color = fill)
-        ..drawRRect(rrect, strokePaint);
-      label?.paint(canvas, labelAt);
+    // Each depth draws its fills, its borders and its labels. The nodes come
+    // in breadth-first order, so a parent and its label still come before
+    // its children, as when each node drew its fill, border and label.
+    final fillPaint = scene.fillPaint;
+    for (final layer in scene.layers) {
+      for (final (rrect, fill) in layer.fills) {
+        canvas.drawRRect(rrect, fillPaint..color = fill);
+      }
+      canvas.drawPath(layer.borders, scene.borderPaint);
+      for (final (label, at) in layer.labels) {
+        label.paint(canvas, at);
+      }
     }
-
     canvas.restore();
   }
 
@@ -1211,8 +1233,22 @@ typedef _TreeDot = ({
 final class _TreeScene() extends _Scene {
   /// The translation of the radial layout, or null for the horizontal one.
   Offset? origin;
+
+  /// The links, one path for each index of the target among its siblings:
+  /// two links of one group never leave the same parent, so their strokes
+  /// do not overlap outside the dots, and the 0.55 alpha blends as before.
+  /// The stroke of a merged path anti-aliases up to 3 levels in 255 off.
   final List<Path> links = [];
   final List<_TreeDot> dots = [];
+
+  void addLink(d3h.HierarchyPointLink<_NodeDatum> link, Path path) {
+    final target = link.target;
+    final group = target.parent!.children!.indexOf(target);
+    while (links.length <= group) {
+      links.add(Path());
+    }
+    links[group].addPath(path, Offset.zero);
+  }
 }
 
 class _TreePainter({
@@ -1261,7 +1297,7 @@ class _TreePainter({
         linkGen
           ..context = ctx
           ..call(link);
-        scene.links.add(ctx.path);
+        scene.addLink(link, ctx.path);
       }
 
       for (final node in pointRoot.descendants()) {
@@ -1329,7 +1365,7 @@ class _TreePainter({
       linkGen
         ..context = ctx
         ..call(link);
-      scene.links.add(ctx.path);
+      scene.addLink(link, ctx.path);
     }
 
     for (final node in pointRoot.descendants()) {
