@@ -31,13 +31,22 @@ class _InterpolateDemoPageState()
     ('Center Hub', (500, 500, 210), Color(0xFF8B5CF6)),
   ];
 
-  late final List<(double, double, double, Color)> _stars = _generateStars();
+  static final List<(double, double, double, Color)> _stars = _generateStars();
+
+  // The landmark labels never change: they are laid out once, and again when
+  // the fonts change (a web font that loads late).
+  late List<TextPainter> _landmarkLabels = _layoutLabels();
+
   late final AnimationController _zoomAnim = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1400),
   )..addListener(_onZoomTick);
 
-  d3.ZoomView _currentView = _landmarks[0].$2;
+  // The view and the transform t change on each animation tick: only the
+  // widgets that read them rebuild.
+  final ValueNotifier<d3.ZoomView> _currentView = ValueNotifier(
+    _landmarks[0].$2,
+  );
   d3.ZoomView Function(double t)? _activeFlight;
   int _selectedLandmark = 0;
   bool _useD3Zoom = true;
@@ -57,13 +66,18 @@ class _InterpolateDemoPageState()
   double _gamma = 2.2;
   int _quantizeCount = 9;
 
+  // The sampled colors of the gradient bars, for _barsPair and _barsGamma.
+  List<(String, List<Color>)>? _bars;
+  int _barsPair = -1;
+  double _barsGamma = double.nan;
+
   // --- 3. interpolateTransform state ---
   late final AnimationController _transformAnim = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1800),
-  )..addListener(() => setState(() => _transformT = _transformAnim.value));
+  )..addListener(() => _transformT.value = _transformAnim.value);
 
-  double _transformT = 0.5;
+  final ValueNotifier<double> _transformT = ValueNotifier(0.5);
   double _endRotate = 10;
   double _endSkewX = 24;
   double _endScale = 1.25;
@@ -83,29 +97,61 @@ class _InterpolateDemoPageState()
           40 + rng.nextDouble() * 920,
           40 + rng.nextDouble() * 920,
           2 + rng.nextDouble() * 5,
-          palette[rng.nextInt(palette.length)],
+          palette[rng.nextInt(palette.length)].withValues(alpha: 0.72),
         ),
     ];
   }
 
+  static List<TextPainter> _layoutLabels() => [
+    for (final (name, _, _) in _landmarks)
+      TextPainter(
+        text: TextSpan(
+          text: name,
+          style: const TextStyle(
+            color: Color(0xFFF8FAFC),
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout(),
+  ];
+
+  void _onSystemFontsChange() {
+    for (final label in _landmarkLabels) {
+      label.dispose();
+    }
+    setState(() => _landmarkLabels = _layoutLabels());
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    PaintingBinding.instance.systemFonts.addListener(_onSystemFontsChange);
+  }
+
   @override
   void dispose() {
+    PaintingBinding.instance.systemFonts.removeListener(_onSystemFontsChange);
+    for (final label in _landmarkLabels) {
+      label.dispose();
+    }
     _zoomAnim.dispose();
     _transformAnim.dispose();
+    _currentView.dispose();
+    _transformT.dispose();
     super.dispose();
   }
 
   void _onZoomTick() {
     final flight = _activeFlight;
     if (flight == null) return;
-    setState(() {
-      _currentView = flight(_zoomAnim.value);
-    });
+    _currentView.value = flight(_zoomAnim.value);
   }
 
   void _flyTo(int index) {
     final target = _landmarks[index].$2;
-    final from = _currentView;
+    final from = _currentView.value;
     if (_useD3Zoom) {
       final zoom = d3.interpolateZoom.rho(_rho)(from, target);
       _activeFlight = zoom.call;
@@ -164,145 +210,181 @@ class _InterpolateDemoPageState()
     );
   }
 
-  Widget _buildZoomCard(ThemeData theme) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 12,
-            runSpacing: 8,
-            children: [
-              Text(
-                'Smooth Camera Flight (interpolateZoom)',
-                style: theme.textTheme.titleMedium,
-              ),
-              SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: true, label: Text('D3 interpolateZoom')),
-                  ButtonSegment(
-                    value: false,
-                    label: Text('Linear (Matrix4Tween)'),
-                  ),
-                ],
-                selected: {_useD3Zoom},
-                onSelectionChanged: (s) => setState(() => _useD3Zoom = s.first),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Tap distant clusters (for example Orion Core → Lyra Micro). '
-            'D3 zooms out while panning and zooms back in automatically.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+  Widget _buildZoomCard(ThemeData theme) {
+    final duration = _lastDurationMs > 0
+        ? ' · ${_lastDurationMs.round()} ms'
+        : '';
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                Text(
+                  'Smooth Camera Flight (interpolateZoom)',
+                  style: theme.textTheme.titleMedium,
+                ),
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(
+                      value: true,
+                      label: Text('D3 interpolateZoom'),
+                    ),
+                    ButtonSegment(
+                      value: false,
+                      label: Text('Linear (Matrix4Tween)'),
+                    ),
+                  ],
+                  selected: {_useD3Zoom},
+                  onSelectionChanged: (s) =>
+                      setState(() => _useD3Zoom = s.first),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (var i = 0; i < _landmarks.length; i++)
-                ChoiceChip(
-                  label: Text(_landmarks[i].$1),
-                  selected: _selectedLandmark == i,
-                  onSelected: (_) => _flyTo(i),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: SizedBox(
-              height: 250,
-              width: double.infinity,
-              child: RepaintBoundary(
-                child: CustomPaint(
-                  painter: _ZoomMapPainter(
-                    view: _currentView,
-                    stars: _stars,
-                    landmarks: _landmarks,
-                    selectedLandmark: _selectedLandmark,
-                  ),
-                ),
+            const SizedBox(height: 6),
+            Text(
+              'Tap distant clusters (for example Orion Core → Lyra Micro). '
+              'D3 zooms out while panning and zooms back in automatically.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Text(
-                'Curvature ρ = ${_rho.toStringAsFixed(2)}',
-                style: theme.textTheme.labelMedium,
-              ),
-              Expanded(
-                child: Slider(
-                  value: _rho,
-                  min: 0.6,
-                  max: 2.8,
-                  onChanged: _useD3Zoom
-                      ? (v) => setState(() => _rho = v)
-                      : null,
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (var i = 0; i < _landmarks.length; i++)
+                  ChoiceChip(
+                    label: Text(_landmarks[i].$1),
+                    selected: _selectedLandmark == i,
+                    onSelected: (_) => _flyTo(i),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: SizedBox(
+                height: 250,
+                width: double.infinity,
+                child: RepaintBoundary(
+                  child: ValueListenableBuilder(
+                    valueListenable: _currentView,
+                    builder: (context, view, _) => CustomPaint(
+                      painter: _ZoomMapPainter(
+                        view: view,
+                        stars: _stars,
+                        landmarks: _landmarks,
+                        labels: _landmarkLabels,
+                        selectedLandmark: _selectedLandmark,
+                      ),
+                    ),
+                  ),
                 ),
               ),
-              Text(
-                'view: (${_currentView.$1.toStringAsFixed(0)}, '
-                '${_currentView.$2.toStringAsFixed(0)}, '
-                'w:${_currentView.$3.toStringAsFixed(0)})'
-                '${_lastDurationMs > 0 ? ' · ' : ''}'
-                '${_lastDurationMs > 0 ? '${_lastDurationMs.round()} ms' : ''}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Text(
+                  'Curvature ρ = ${_rho.toStringAsFixed(2)}',
+                  style: theme.textTheme.labelMedium,
                 ),
-              ),
-            ],
-          ),
-        ],
+                Expanded(
+                  child: Slider(
+                    value: _rho,
+                    min: 0.6,
+                    max: 2.8,
+                    onChanged: _useD3Zoom
+                        ? (v) => setState(() => _rho = v)
+                        : null,
+                  ),
+                ),
+                ValueListenableBuilder(
+                  valueListenable: _currentView,
+                  builder: (context, view, _) => Text(
+                    'view: (${view.$1.toStringAsFixed(0)}, '
+                    '${view.$2.toStringAsFixed(0)}, '
+                    'w:${view.$3.toStringAsFixed(0)})'
+                    '$duration',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 
-  Widget _buildColorShowdownCard(ThemeData theme) {
+  /// The sampled colors of each gradient bar. Each interpolator is built once,
+  /// and the colors are sampled again only when the pair or the gamma changes.
+  List<(String, List<Color>)> _gradientBars() {
+    if (_bars case final bars?
+        when _barsPair == _pairIndex && _barsGamma == _gamma) {
+      return bars;
+    }
     final (_, start, end) = _colorPairs[_pairIndex];
     final startUi = start.toUiColor();
     final endUi = end.toUiColor();
-
-    final hclInterp = d3.interpolateHcl(start, end);
-    final rows = <(String, Color Function(double t))>[
-      ('Flutter Color.lerp (sRGB)', (t) => Color.lerp(startUi, endUi, t)!),
+    final rgb = d3.interpolateRgb.gamma(_gamma)(start, end);
+    final hsl = d3.interpolateHsl(start, end);
+    final hslLong = d3.interpolateHslLong(start, end);
+    final lab = d3.interpolateLab(start, end);
+    final hcl = d3.interpolateHcl(start, end);
+    final hclLong = d3.interpolateHclLong(start, end);
+    final cubehelix = d3.interpolateCubehelix.gamma(_gamma)(start, end);
+    final basis = d3.interpolateRgbBasis([
+      start,
+      const d3.Rgb(250, 204, 21),
+      const d3.Rgb(56, 189, 248),
+      end,
+    ]);
+    List<Color> sample(Color Function(double t) f) => [
+      for (var i = 0; i < _GradientBarPainter.steps; i++)
+        f(i / (_GradientBarPainter.steps - 1)),
+    ];
+    _barsPair = _pairIndex;
+    _barsGamma = _gamma;
+    return _bars = [
+      (
+        'Flutter Color.lerp (sRGB)',
+        sample((t) => Color.lerp(startUi, endUi, t)!),
+      ),
       (
         'interpolateRgb.gamma(${_gamma.toStringAsFixed(1)})',
-        (t) => d3.interpolateRgb.gamma(_gamma)(start, end)(t).toUiColor(),
+        sample((t) => rgb(t).toUiColor()),
       ),
-      ('interpolateHsl', (t) => d3.interpolateHsl(start, end)(t).toUiColor()),
-      (
-        'interpolateHslLong',
-        (t) => d3.interpolateHslLong(start, end)(t).toUiColor(),
-      ),
-      ('interpolateLab', (t) => d3.interpolateLab(start, end)(t).toUiColor()),
-      ('interpolateHcl', (t) => hclInterp(t).toUiColor()),
-      (
-        'interpolateHclLong',
-        (t) => d3.interpolateHclLong(start, end)(t).toUiColor(),
-      ),
+      ('interpolateHsl', sample((t) => hsl(t).toUiColor())),
+      ('interpolateHslLong', sample((t) => hslLong(t).toUiColor())),
+      ('interpolateLab', sample((t) => lab(t).toUiColor())),
+      ('interpolateHcl', sample((t) => hcl(t).toUiColor())),
+      ('interpolateHclLong', sample((t) => hclLong(t).toUiColor())),
       (
         'interpolateCubehelix.gamma(${_gamma.toStringAsFixed(1)})',
-        (t) => d3.interpolateCubehelix.gamma(_gamma)(start, end)(t).toUiColor(),
+        sample((t) => cubehelix(t).toUiColor()),
       ),
       (
         'interpolateRgbBasis (4-stop B-spline)',
-        (t) => d3.interpolateRgbBasis([
-          start,
-          const d3.Rgb(250, 204, 21),
-          const d3.Rgb(56, 189, 248),
-          end,
-        ])(t).toUiColor(),
+        sample((t) => basis(t).toUiColor()),
       ),
     ];
+  }
+
+  Widget _buildColorShowdownCard(ThemeData theme) {
+    final (_, start, end) = _colorPairs[_pairIndex];
+    final hclInterp = d3.interpolateHcl(start, end);
+    final rows = _gradientBars();
 
     final quantized = d3.quantize(hclInterp, _quantizeCount);
 
@@ -344,7 +426,7 @@ class _InterpolateDemoPageState()
               ],
             ),
             const SizedBox(height: 4),
-            for (final (label, sample) in rows)
+            for (final (label, colors) in rows)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Row(
@@ -360,7 +442,7 @@ class _InterpolateDemoPageState()
                           height: 26,
                           child: RepaintBoundary(
                             child: CustomPaint(
-                              painter: _GradientBarPainter(sample),
+                              painter: _GradientBarPainter(colors),
                             ),
                           ),
                         ),
@@ -419,7 +501,7 @@ class _InterpolateDemoPageState()
       _endScale,
       _endScale,
     );
-    final current = d3.interpolateTransform(startParts, endParts)(_transformT);
+    final transform = d3.interpolateTransform(startParts, endParts);
 
     return Card(
       child: Padding(
@@ -461,58 +543,72 @@ class _InterpolateDemoPageState()
               ),
             ),
             const SizedBox(height: 12),
-            Container(
-              height: 180,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Transform(
-                alignment: Alignment.center,
-                transform: current.toMatrix4(),
-                child: Container(
-                  width: 110,
-                  height: 68,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF6D28D9), Color(0xFF06B6D4)],
+            ValueListenableBuilder(
+              valueListenable: _transformT,
+              builder: (context, t, _) {
+                final current = transform(t);
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      height: 180,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Transform(
+                        alignment: Alignment.center,
+                        transform: current.toMatrix4(),
+                        child: Container(
+                          width: 110,
+                          height: 68,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF6D28D9), Color(0xFF06B6D4)],
+                            ),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Text(
+                            'D3 2D',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Text(
-                    'D3 2D',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Text('t = ${t.toStringAsFixed(2)}'),
+                        Expanded(
+                          child: Slider(
+                            value: t,
+                            onChanged: (v) {
+                              _transformT.value = v;
+                              if (_transformAnim.isAnimating) {
+                                // The button turns back to Play.
+                                setState(_transformAnim.stop);
+                              }
+                            },
+                          ),
+                        ),
+                        Text(
+                          'rot ${current.rotate.toStringAsFixed(1)}° · '
+                          'skewX ${current.skewX.toStringAsFixed(1)}° · '
+                          'scale ${current.scaleX.toStringAsFixed(2)}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Text('t = ${_transformT.toStringAsFixed(2)}'),
-                Expanded(
-                  child: Slider(
-                    value: _transformT,
-                    onChanged: (v) {
-                      _transformAnim.stop();
-                      setState(() => _transformT = v);
-                    },
-                  ),
-                ),
-                Text(
-                  'rot ${current.rotate.toStringAsFixed(1)}° · '
-                  'skewX ${current.skewX.toStringAsFixed(1)}° · '
-                  'scale ${current.scaleX.toStringAsFixed(2)}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ],
+                  ],
+                );
+              },
             ),
             Wrap(
               spacing: 16,
@@ -578,6 +674,7 @@ class const _ZoomMapPainter({
   required final d3.ZoomView view,
   required final List<(double, double, double, Color)> stars,
   required final List<(String, d3.ZoomView, Color)> landmarks,
+  required final List<TextPainter> labels,
   required final int selectedLandmark,
 }) extends CustomPainter {
   @override
@@ -610,12 +707,12 @@ class const _ZoomMapPainter({
           p.dy > size.height + 10) {
         continue;
       }
-      starPaint.color = color.withValues(alpha: 0.72);
+      starPaint.color = color;
       canvas.drawCircle(p, (r * k).clamp(1.2, 12.0), starPaint);
     }
 
     for (var i = 1; i < landmarks.length; i++) {
-      final (name, (lx, ly, lw), color) = landmarks[i];
+      final (_, (lx, ly, lw), color) = landmarks[i];
       final p = project(lx, ly);
       final radius = (lw * 0.34 * k).clamp(8.0, 220.0);
       canvas
@@ -636,17 +733,7 @@ class const _ZoomMapPainter({
             ..style = PaintingStyle.stroke
             ..strokeWidth = i == selectedLandmark ? 2.2 : 1.2,
         );
-      final tp = TextPainter(
-        text: TextSpan(
-          text: name,
-          style: const TextStyle(
-            color: Color(0xFFF8FAFC),
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      final tp = labels[i];
       tp.paint(canvas, Offset(p.dx - tp.width / 2, p.dy - tp.height / 2));
     }
   }
@@ -654,22 +741,26 @@ class const _ZoomMapPainter({
   @override
   bool shouldRepaint(_ZoomMapPainter oldDelegate) =>
       oldDelegate.view != view ||
-      oldDelegate.selectedLandmark != selectedLandmark;
+      oldDelegate.selectedLandmark != selectedLandmark ||
+      !identical(oldDelegate.labels, labels);
 }
 
-class const _GradientBarPainter(final Color Function(double t) sample)
+class const _GradientBarPainter(final List<Color> colors)
     extends CustomPainter {
+  /// The number of color steps of a bar.
+  static const steps = 128;
+
   @override
   void paint(Canvas canvas, Size size) {
-    const steps = 128;
     final sw = size.width / steps;
     final paint = Paint();
     for (var i = 0; i < steps; i++) {
-      paint.color = sample(i / (steps - 1));
+      paint.color = colors[i];
       canvas.drawRect(Rect.fromLTWH(i * sw, 0, sw + 0.6, size.height), paint);
     }
   }
 
   @override
-  bool shouldRepaint(_GradientBarPainter oldDelegate) => true;
+  bool shouldRepaint(_GradientBarPainter oldDelegate) =>
+      !identical(oldDelegate.colors, colors);
 }
