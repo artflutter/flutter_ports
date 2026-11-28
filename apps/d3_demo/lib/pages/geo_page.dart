@@ -518,6 +518,7 @@ class _GeoDemoPageState()
     final graticule = _showGraticule ? _trace(_graticule) : null;
     final land = _trace(_worldLand);
     final tissot = <Path>[];
+    Path? tissotMerged;
     if (_showTissot) {
       final circleGen = d3g.geoCircle(radius: _circleRadius, precision: 6);
       // Selected city range circle + classic Tissot grid
@@ -534,6 +535,7 @@ class _GeoDemoPageState()
         circleGen.center = c;
         tissot.add(_trace(circleGen()));
       }
+      tissotMerged = _mergeApart(tissot, _tissotStrokeWidth);
     }
 
     final interp = d3g.geoInterpolate(fromCity.coords, toCity.coords);
@@ -549,13 +551,39 @@ class _GeoDemoPageState()
     final pointStream = projection.stream(
       d3g.GeoStreamCallbacks(point: (x, y, [z]) => projected = (x, y)),
     );
-    final markers = <(Offset, _City)>[];
+    // The markers of one paint go into one path each, so a paint draws one
+    // fill path per color and one ring path, not two circles per city.
+    final markerFill = Path();
+    final selectedFill = Path();
+    final rings = Path();
+    final markers = <(Offset, double, bool)>[];
+    var markersApart = true;
+    Offset? fromPos;
+    Offset? toPos;
     for (final city in _cities) {
       projected = null;
       d3g.geoStream(d3g.GeoPoint(city.coords), pointStream);
       final pos = projected;
       if (pos == null) continue;
-      markers.add((Offset(pos.$1, pos.$2), city));
+      final center = Offset(pos.$1, pos.$2);
+      final isFrom = city.name == fromCity.name;
+      final isSelected = isFrom || city.name == toCity.name;
+      final radius = isSelected ? 6.0 : 4.0;
+      for (final (other, otherRadius, _) in markers) {
+        // The rings reach 0.8 out; 1 more for the antialiased edge.
+        if ((other - center).distance < radius + otherRadius + 3.6) {
+          markersApart = false;
+        }
+      }
+      markers.add((center, radius, isSelected));
+      final oval = Rect.fromCircle(center: center, radius: radius);
+      (isSelected ? selectedFill : markerFill).addOval(oval);
+      rings.addOval(oval);
+      if (isFrom) {
+        fromPos = center;
+      } else if (isSelected) {
+        toPos = center;
+      }
     }
 
     _sceneKey = key;
@@ -565,11 +593,38 @@ class _GeoDemoPageState()
       graticule: graticule,
       land: land,
       tissot: tissot,
+      tissotMerged: tissotMerged,
       arc: arc,
-      markers: markers,
-      fromCity: fromCity,
-      toCity: toCity,
+      markerFill: markerFill,
+      selectedFill: selectedFill,
+      rings: rings,
+      markers: markersApart ? null : markers,
+      fromPos: fromPos,
+      toPos: toPos,
     );
+  }
+
+  /// One path of all [paths] when no two of them come near each other
+  /// (their bounds, grown by [strokeWidth], do not intersect), else null.
+  ///
+  /// Shapes that do not touch draw the same pixels as one path, with a
+  /// translucent fill too; shapes that overlap keep their own draws.
+  static Path? _mergeApart(List<Path> paths, double strokeWidth) {
+    final bounds = <Rect>[];
+    for (final path in paths) {
+      final b = path.getBounds();
+      if (b.isEmpty) continue;
+      final grown = b.inflate(strokeWidth + 1);
+      for (final other in bounds) {
+        if (other.overlaps(grown)) return null;
+      }
+      bounds.add(grown);
+    }
+    final merged = Path();
+    for (final path in paths) {
+      merged.addPath(path, Offset.zero);
+    }
+    return merged;
   }
 
   TextPainter _label(String name, bool isDark) =>
@@ -842,11 +897,20 @@ final class _GeoScene({
   required final Path? graticule,
   required final Path land,
   required final List<Path> tissot,
+  required final Path? tissotMerged,
   required final Path arc,
-  required final List<(Offset, _City)> markers,
-  required final _City fromCity,
-  required final _City toCity,
+  required final Path markerFill,
+  required final Path selectedFill,
+  required final Path rings,
+
+  /// The markers (center, radius, selected) when two of them overlap: then
+  /// each draws on its own, in order.
+  required final List<(Offset, double, bool)>? markers,
+  required final Offset? fromPos,
+  required final Offset? toPos,
 });
+
+const double _tissotStrokeWidth = 1.1;
 
 final class _GeoMapPainter({
   required final _GeoScene scene,
@@ -910,11 +974,18 @@ final class _GeoMapPainter({
       final tissotStroke = Paint()
         ..color = scheme.tertiary
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.1;
-      for (final path in scene.tissot) {
+        ..strokeWidth = _tissotStrokeWidth;
+      final merged = scene.tissotMerged;
+      if (merged != null) {
         canvas
-          ..drawPath(path, tissotFill)
-          ..drawPath(path, tissotStroke);
+          ..drawPath(merged, tissotFill)
+          ..drawPath(merged, tissotStroke);
+      } else {
+        for (final path in scene.tissot) {
+          canvas
+            ..drawPath(path, tissotFill)
+            ..drawPath(path, tissotStroke);
+        }
       }
     }
 
@@ -928,25 +999,38 @@ final class _GeoMapPainter({
         ..strokeCap = StrokeCap.round,
     );
 
-    // 6. Clickable city markers (clipped automatically via geoPath/stream)
+    // 6. Clickable city markers (clipped automatically via geoPath/stream):
+    // one path for each paint while no two markers overlap.
     final markerPaint = Paint()..color = scheme.primary;
     final selectedPaint = Paint()..color = scheme.error;
     final ringPaint = Paint()
       ..color = Colors.white
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.6;
-
-    for (final (pos, city) in scene.markers) {
-      final isFrom = city.name == scene.fromCity.name;
-      final isSelected = isFrom || city.name == scene.toCity.name;
-      final r = isSelected ? 6.0 : 4.0;
+    final fromPos = scene.fromPos;
+    final toPos = scene.toPos;
+    final markers = scene.markers;
+    if (markers == null) {
       canvas
-        ..drawCircle(pos, r, isSelected ? selectedPaint : markerPaint)
-        ..drawCircle(pos, r, ringPaint);
-      if (isSelected) {
-        (isFrom ? fromLabel : toLabel).paint(canvas, pos + const Offset(8, -7));
+        ..drawPath(scene.markerFill, markerPaint)
+        ..drawPath(scene.selectedFill, selectedPaint)
+        ..drawPath(scene.rings, ringPaint);
+    } else {
+      for (final (pos, r, isSelected) in markers) {
+        canvas
+          ..drawCircle(pos, r, isSelected ? selectedPaint : markerPaint)
+          ..drawCircle(pos, r, ringPaint);
+        if (isSelected) {
+          (pos == fromPos ? fromLabel : toLabel).paint(
+            canvas,
+            pos + const Offset(8, -7),
+          );
+        }
       }
+      return;
     }
+    if (fromPos != null) fromLabel.paint(canvas, fromPos + const Offset(8, -7));
+    if (toPos != null) toLabel.paint(canvas, toPos + const Offset(8, -7));
   }
 
   @override
