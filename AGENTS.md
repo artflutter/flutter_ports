@@ -1984,8 +1984,12 @@ sankey ADRs are proposed. The doc paths are relative to
   Chromium browser. The loader of Flutter 3.50 keeps the JavaScript build in Firefox before 147 and in Safari
   before 26.2. `web/isolate.js` also runs in Firefox and Safari. The scripts of the lab and the docs read
   the query parameter `build` of the address: `?build=js` gives the JavaScript build, and `?build=wasm` skips
-  the rule of the native text. Each lab card of the root page (`tool/pages/index.html`) has one link for each
-  build. The scripts
+  the rule of the native text. The `web/flutter_bootstrap.js` of the lab, the docs, the ergonomics app, the
+  dashboard and the D3 demo also read `?renderer=wimp`: in a Chromium browser, a WebAssembly build then draws
+  with Impeller (`wimp.wasm`, `enableWimp`) in place of Skia (skwasm), and the script sets
+  `window.flutterWebRenderer` to `'wimp'`. Another browser keeps Skia. The lab shows `WASM · IMPELLER` in its
+  mode. Each card of the root page, of `tool/pages/dashboard.html` and of `tool/pages/d3.html` has the
+  links Skia and Impeller under WebAssembly, and a link JavaScript. The scripts
   `gallery`, `docs` and `benchmark:web` start Chrome with
   `--enable-blink-features=ExtendedTextMetrics`. `test:web` runs without that flag. The header of a
   web run shows its mode (`lib/benchmark/web_mode.dart`; `JAVASCRIPT · NATIVE TEXT` for that path). A note that does not scroll

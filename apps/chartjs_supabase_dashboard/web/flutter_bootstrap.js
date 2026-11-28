@@ -20,6 +20,20 @@ if (build === 'js' || (build !== 'wasm' && typeof window.TextCluster !== 'undefi
   config.renderer = 'canvaskit';
 }
 
+// ?renderer=wimp selects Impeller, the experimental renderer of Flutter web
+// (wimp.wasm), in place of Skia (skwasm) for a WebAssembly build. The loader of
+// Flutter 3.50 has Impeller only in a Chromium browser, with image codecs and
+// break iterators. Another browser keeps Skia. window.flutterWebRenderer tells
+// the app which renderer it got.
+if (new URLSearchParams(location.search).get('renderer') === 'wimp' &&
+    config.renderer !== 'canvaskit' &&
+    typeof ImageDecoder !== 'undefined' &&
+    typeof Intl.v8BreakIterator !== 'undefined' &&
+    typeof Intl.Segmenter !== 'undefined') {
+  config.enableWimp = true;
+  window.flutterWebRenderer = 'wimp';
+}
+
 // WebAssembly in Firefox and Safari. By default, the loader takes the
 // WebAssembly build only in a Chromium browser (defaultWasmSupport of
 // flutter_js). The loader of Flutter 3.50 keeps the JavaScript build for a

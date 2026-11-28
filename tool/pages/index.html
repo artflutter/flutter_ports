@@ -73,9 +73,11 @@
       margin: auto 0 0; font-size: 14px; font-weight: 600;
       font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
     }
-    /* One link for each build of the lab: web/flutter_bootstrap.js of the lab
-       reads the query parameter. */
-    .builds { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; }
+    /* One link for each build and renderer of an app: the web/flutter_bootstrap.js
+       of the app reads the query parameters build and renderer. */
+    .target { margin: 16px 0 0; color: #64748b; font-size: 13px; font-weight: 600; }
+    .builds { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
+    .target + .builds { margin-top: 6px; }
     .builds a {
       flex: 1 1 0; display: flex; align-items: center; justify-content: space-between;
       gap: 6px; min-height: 44px; padding: 8px 14px;
@@ -121,8 +123,12 @@
           <span class="name"><span class="dot"></span>Stable</span>
           <p class="what">The newest stable release of Flutter.</p>
           <p class="flutter">{{stable}}</p>
+          <p class="target">WebAssembly</p>
           <p class="builds">
-            <a href="lab-stable/?build=wasm">WebAssembly<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <a href="lab-stable/?build=wasm">Skia<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <a href="lab-stable/?build=wasm&amp;renderer=wimp">Impeller<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </p>
+          <p class="builds">
             <a href="lab-stable/?build=js">JavaScript<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
           </p>
         </div>
@@ -132,8 +138,12 @@
           <span class="name"><span class="dot"></span>Beta</span>
           <p class="what">The newest beta release of Flutter.</p>
           <p class="flutter">{{beta}}</p>
+          <p class="target">WebAssembly</p>
           <p class="builds">
-            <a href="lab-beta/?build=wasm">WebAssembly<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <a href="lab-beta/?build=wasm">Skia<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <a href="lab-beta/?build=wasm&amp;renderer=wimp">Impeller<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </p>
+          <p class="builds">
             <a href="lab-beta/?build=js">JavaScript<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
           </p>
         </div>
@@ -143,21 +153,41 @@
           <span class="name"><span class="dot"></span>Master</span>
           <p class="what">The head of the Flutter master branch.</p>
           <p class="flutter">{{master}}</p>
+          <p class="target">WebAssembly</p>
           <p class="builds">
-            <a href="lab-master/?build=wasm">WebAssembly<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <a href="lab-master/?build=wasm">Skia<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <a href="lab-master/?build=wasm&amp;renderer=wimp">Impeller<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </p>
+          <p class="builds">
             <a href="lab-master/?build=js">JavaScript<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
           </p>
         </div>
       </li>
     </ul>
-    <a class="card docs" href="docs/">
-      <span class="name">Documentation<svg class="arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    <div class="card docs">
+      <span class="name">Documentation</span>
       <p class="what">Chart.js for Flutter, with live charts.</p>
-    </a>
-    <a class="card docs" href="ergonomics/">
-      <span class="name">API ergonomics<svg class="arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      <p class="target">WebAssembly</p>
+      <p class="builds">
+        <a href="docs/?build=wasm">Skia<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a href="docs/?build=wasm&amp;renderer=wimp">Impeller<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </p>
+      <p class="builds">
+        <a href="docs/?build=js">JavaScript<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </p>
+    </div>
+    <div class="card docs">
+      <span class="name">API ergonomics</span>
       <p class="what">One feature of the typed line chart API on each card: the chart and its code.</p>
-    </a>
+      <p class="target">WebAssembly</p>
+      <p class="builds">
+        <a href="ergonomics/?build=wasm">Skia<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a href="ergonomics/?build=wasm&amp;renderer=wimp">Impeller<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </p>
+      <p class="builds">
+        <a href="ergonomics/?build=js">JavaScript<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </p>
+    </div>
     <a class="card docs" href="d3/">
       <span class="name">D3 for Flutter<svg class="arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
       <p class="what">Interactive demos of the native Dart and Flutter D3 module ports on each Flutter channel.</p>

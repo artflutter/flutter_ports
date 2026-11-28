@@ -8,6 +8,16 @@ external bool? get _crossOriginIsolated;
 @JS('TextCluster')
 external JSAny? get _textCluster;
 
+@JS('flutterWebRenderer')
+external JSString? get _webRenderer;
+
+/// Whether the WebAssembly build draws with Impeller (`wimp.wasm`), not Skia.
+///
+/// `web/flutter_bootstrap.js` turns on Impeller for the query parameter
+/// `renderer=wimp` in a browser that has it, and then sets
+/// `window.flutterWebRenderer`.
+bool get _impeller => kIsWasm && _webRenderer?.toDart == 'wimp';
+
 /// Whether the browser draws the text (Flutter issue 172561).
 ///
 /// `web/flutter_bootstrap.js` gives a browser with the Enhanced TextMetrics API
@@ -26,7 +36,10 @@ bool get _javaScriptByAddress => Uri.base.queryParameters['build'] == 'js';
 String? webMode() {
   if (_nativeText) return 'JAVASCRIPT · NATIVE TEXT';
   if (!kIsWasm) return 'JAVASCRIPT';
-  return _crossOriginIsolated == true ? 'WASM · THREADS' : 'WASM · 1 THREAD';
+  final renderer = _impeller ? 'WASM · IMPELLER' : 'WASM';
+  return _crossOriginIsolated == true
+      ? '$renderer · THREADS'
+      : '$renderer · 1 THREAD';
 }
 
 /// Why this page runs in its [webMode], for the note over the page.
@@ -49,6 +62,11 @@ String? webModeWhy() {
     return 'This page uses WebAssembly in a current Chromium browser, in '
         'Firefox from 147 and in Safari from 26.2. This browser takes the '
         'JavaScript build, which has no rendering thread.';
+  }
+  if (_impeller) {
+    return 'The address of this page has renderer=wimp, so the page draws '
+        'with Impeller, the experimental renderer of Flutter web, in place of '
+        'Skia. A figure of Impeller does not compare with a figure of Skia.';
   }
   if (_crossOriginIsolated == true) {
     return 'A worker thread does the rendering, so the main thread stays free '
