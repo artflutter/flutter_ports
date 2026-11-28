@@ -60,6 +60,10 @@ class const D3DemoApp({
 class _D3DemoAppState() extends State<D3DemoApp> {
   final GlobalKey _bodyKey = GlobalKey();
   late int _index = widget.initialTab.clamp(0, 15);
+
+  // The pages that were shown once. The stack builds a page at its first
+  // visit and keeps it after that.
+  late final Set<int> _visited = {_index};
   ThemeMode _themeMode = ThemeMode.light;
 
   static const _destinations = <(String, String, IconData, IconData)>[
@@ -145,7 +149,10 @@ class _D3DemoAppState() extends State<D3DemoApp> {
               // A hidden page keeps its state but stops its animations: the
               // IndexedStack gives its hidden children no TickerMode.
               for (final (i, page) in _pages.indexed)
-                TickerMode(enabled: i == _index, child: page),
+                TickerMode(
+                  enabled: i == _index,
+                  child: _visited.contains(i) ? page : const SizedBox.shrink(),
+                ),
             ],
           );
           final (_, pkg, _, _) = _destinations[_index];
@@ -209,8 +216,9 @@ class _D3DemoAppState() extends State<D3DemoApp> {
                                   child: NavigationRail(
                                     selectedIndex: _index,
                                     labelType: NavigationRailLabelType.all,
-                                    onDestinationSelected: (i) =>
-                                        setState(() => _index = i),
+                                    onDestinationSelected: (i) => setState(
+                                      () => _visited.add(_index = i),
+                                    ),
                                     destinations: [
                                       for (final (label, _, icon, active)
                                           in _destinations)
@@ -234,7 +242,8 @@ class _D3DemoAppState() extends State<D3DemoApp> {
                 ? null
                 : NavigationBar(
                     selectedIndex: _index,
-                    onDestinationSelected: (i) => setState(() => _index = i),
+                    onDestinationSelected: (i) =>
+                        setState(() => _visited.add(_index = i)),
                     destinations: [
                       for (final (label, _, icon, active) in _destinations)
                         NavigationDestination(
