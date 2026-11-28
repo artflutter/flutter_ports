@@ -144,6 +144,7 @@ class _ChromaticDemoPageState()
   void dispose() {
     _waveAnim.dispose();
     _hotspot.dispose();
+    _heatmapGrid.dispose();
     super.dispose();
   }
 
@@ -665,13 +666,21 @@ Vertices _gridVertices(
 }
 
 /// The mesh of the heatmap for its last inputs. A repaint with the same ramp,
-/// phase, hotspot and size reuses it.
+/// phase, hotspot and size reuses it. A new mesh disposes the old one: the
+/// recorded pictures keep their own references to the meshes they drew.
 class _HeatmapGrid() {
   static const cols = 64;
   static const rows = 36;
 
   Object? _key;
-  late Vertices _vertices;
+  Vertices? _vertices;
+
+  /// Frees the cached mesh.
+  void dispose() {
+    _vertices?.dispose();
+    _vertices = null;
+    _key = null;
+  }
 
   Vertices vertices(
     d3.Color Function(double t) ramp,
@@ -680,7 +689,8 @@ class _HeatmapGrid() {
     Size size,
   ) {
     final key = (ramp, phase, hotspot, size);
-    if (key == _key) return _vertices;
+    final cached = _vertices;
+    if (cached != null && key == _key) return cached;
     final hx = hotspot.dx;
     final hy = hotspot.dy;
     final sx = 0.25 + 0.12 * math.cos(phase);
@@ -703,6 +713,7 @@ class _HeatmapGrid() {
         colors[r * cols + c] = ramp(v).toUiColor().toARGB32();
       }
     }
+    _vertices?.dispose();
     _key = key;
     return _vertices = _gridVertices(
       cols,
@@ -767,11 +778,10 @@ class const _RampStripPainter(final d3.Color Function(double t) ramp)
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawVertices(
-      _gridVertices(_steps, 1, size, stepColors(ramp)),
-      BlendMode.dst,
-      Paint(),
-    );
+    // The recorded picture keeps its own reference to the mesh.
+    final vertices = _gridVertices(_steps, 1, size, stepColors(ramp));
+    canvas.drawVertices(vertices, BlendMode.dst, Paint());
+    vertices.dispose();
   }
 
   @override
