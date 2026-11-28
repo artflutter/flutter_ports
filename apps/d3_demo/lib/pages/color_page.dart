@@ -1,6 +1,7 @@
 // Original code, not ported from D3: flutter_d3_color_port interactive demo.
 
 import 'dart:async';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
@@ -528,6 +529,7 @@ class _ColorDemoPageState() extends State<ColorDemoPage> {
 class const _CheckerColorPainter(final Color color) extends CustomPainter {
   static final Paint _light = Paint()..color = const Color(0xFFE5E7EB);
   static final Paint _dark = Paint()..color = const Color(0xFFCBD5E1);
+  static final Paint _fill = Paint();
   static Size? _cellsSize;
   static final Path _lightCells = Path();
   static final Path _darkCells = Path();
@@ -553,7 +555,7 @@ class const _CheckerColorPainter(final Color color) extends CustomPainter {
     canvas
       ..drawPath(_lightCells, _light)
       ..drawPath(_darkCells, _dark)
-      ..drawRect(Offset.zero & size, Paint()..color = color);
+      ..drawRect(Offset.zero & size, _fill..color = color);
   }
 
   @override
@@ -565,7 +567,9 @@ class const _CheckerColorPainter(final Color color) extends CustomPainter {
 ///
 /// The grid has about 1-2k cells: their colors are computed and recorded
 /// once for each lightness, size and background color, and each paint
-/// replays the picture in place (the same pixels as drawing the cells).
+/// replays the picture in place. The cells are one mesh of flat-colored
+/// quads with per-vertex colors, so the picture has 2 draw calls (the
+/// background and the mesh) in place of one drawRect for each cell.
 class _GamutGridPicture() {
   static const _cols = 90;
   static const _rows = 42;
@@ -574,6 +578,7 @@ class _GamutGridPicture() {
   Size? _size;
   Color? _background;
   ui.Picture? _picture;
+  ui.Vertices? _vertices;
 
   ui.Picture pictureFor(double lightness, Size size, Color background) {
     final cached = _picture;
@@ -584,29 +589,71 @@ class _GamutGridPicture() {
       return cached;
     }
     cached?.dispose();
+    _vertices?.dispose();
+    _vertices = null;
     _lightness = lightness;
     _size = size;
     _background = background;
 
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder);
     final cw = size.width / _cols;
     final ch = size.height / _rows;
-    final paint = Paint();
-    canvas.drawRect(Offset.zero & size, Paint()..color = background);
+    // At most 90 x 42 cells: 4 vertices and 6 indices for each.
+    final positions = Float32List(_cols * _rows * 8);
+    final colors = Int32List(_cols * _rows * 4);
+    final indices = Uint16List(_cols * _rows * 6);
+    var cells = 0;
     for (var r = 0; r < _rows; r++) {
       final chroma = (1.0 - (r + 0.5) / _rows) * 140.0;
+      final top = r * ch;
+      final bottom = top + ch + 0.6;
       for (var c = 0; c < _cols; c++) {
         final hue = (c + 0.5) / _cols * 360.0;
         // One conversion for each cell: the Rgb serves both calls.
         final rgb = d3.Hcl(hue, chroma, lightness).rgb();
         if (!rgb.displayable()) continue;
-        paint.color = rgb.toUiColor();
-        canvas.drawRect(
-          Rect.fromLTWH(c * cw, r * ch, cw + 0.6, ch + 0.6),
-          paint,
-        );
+        final argb = rgb.toUiColor().toARGB32();
+        final left = c * cw;
+        final right = left + cw + 0.6;
+        final p = cells * 8;
+        positions
+          ..[p] = left
+          ..[p + 1] = top
+          ..[p + 2] = right
+          ..[p + 3] = top
+          ..[p + 4] = right
+          ..[p + 5] = bottom
+          ..[p + 6] = left
+          ..[p + 7] = bottom;
+        final v = cells * 4;
+        colors
+          ..[v] = argb
+          ..[v + 1] = argb
+          ..[v + 2] = argb
+          ..[v + 3] = argb;
+        final i = cells * 6;
+        indices
+          ..[i] = v
+          ..[i + 1] = v + 1
+          ..[i + 2] = v + 2
+          ..[i + 3] = v
+          ..[i + 4] = v + 2
+          ..[i + 5] = v + 3;
+        cells++;
       }
+    }
+
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder)
+      ..drawRect(Offset.zero & size, Paint()..color = background);
+    if (cells > 0) {
+      final vertices = ui.Vertices.raw(
+        ui.VertexMode.triangles,
+        Float32List.sublistView(positions, 0, cells * 8),
+        colors: Int32List.sublistView(colors, 0, cells * 4),
+        indices: Uint16List.sublistView(indices, 0, cells * 6),
+      );
+      // BlendMode.dst keeps the vertex colors as they are.
+      canvas.drawVertices(_vertices = vertices, BlendMode.dst, Paint());
     }
     return _picture = recorder.endRecording();
   }
@@ -614,6 +661,8 @@ class _GamutGridPicture() {
   void dispose() {
     _picture?.dispose();
     _picture = null;
+    _vertices?.dispose();
+    _vertices = null;
   }
 }
 
