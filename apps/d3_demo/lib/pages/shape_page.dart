@@ -686,10 +686,14 @@ class _CurvesPainter({
     );
 
     if (showPoints) {
-      final dotPaint = Paint()..color = dotColor;
-      for (final (px, py) in pts) {
-        canvas.drawCircle(Offset(px, py), 4.5, dotPaint);
-      }
+      _drawDots(
+        canvas,
+        [
+          for (final (x, y) in pts) ...[x, y],
+        ],
+        4.5,
+        dotColor,
+      );
     }
   }
 
@@ -911,16 +915,41 @@ class _SymbolsCache() {
   double? _symbolSize;
   List<Path> _fillPaths = const [];
   List<Path> _strokePaths = const [];
+  double? _placedWidth;
+  List<Path> _placedFill = const [];
+  List<Path> _placedStroke = const [];
   final _LabelCache _labels = _LabelCache();
 
   /// The fill and the stroke paths of [symbolSize], at the origin.
   (List<Path>, List<Path>) paths(double symbolSize) {
     if (symbolSize != _symbolSize) {
       _symbolSize = symbolSize;
+      _placedWidth = null;
       _fillPaths = [for (final t in d3s.symbolsFill) _path(t, symbolSize)];
       _strokePaths = [for (final t in d3s.symbolsStroke) _path(t, symbolSize)];
     }
     return (_fillPaths, _strokePaths);
+  }
+
+  /// The paths of [paths] moved to their places in a canvas of [width]: the
+  /// fill row at y 48 and the stroke row at y 130. The painter draws them with
+  /// no save, translate and restore around each symbol.
+  (List<Path>, List<Path>) placed(double symbolSize, double width) {
+    final (fill, stroke) = paths(symbolSize);
+    if (width != _placedWidth) {
+      _placedWidth = width;
+      _placedFill = _place(fill, width, 48);
+      _placedStroke = _place(stroke, width, 130);
+    }
+    return (_placedFill, _placedStroke);
+  }
+
+  static List<Path> _place(List<Path> paths, double width, double y) {
+    final step = width / (paths.length + 1);
+    return [
+      for (var i = 0; i < paths.length; ++i)
+        paths[i].shift(Offset(step * (i + 1), y)),
+    ];
   }
 
   /// The fill names, then the stroke names, laid out in [color].
@@ -946,25 +975,19 @@ class _SymbolsPainter({
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final (fillPaths, strokePaths) = cache.paths(symbolSize);
+    final (fillPaths, strokePaths) = cache.placed(symbolSize, size.width);
     final labels = cache.labels(labelColor);
+    final paint = Paint()
+      ..strokeWidth = 2.0
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
 
     void drawRow(List<Path> paths, int labelStart, double y, bool stroked) {
       final step = size.width / (paths.length + 1);
+      paint.style = stroked ? PaintingStyle.stroke : PaintingStyle.fill;
       for (var i = 0; i < paths.length; ++i) {
         final x = step * (i + 1);
-        canvas
-          ..save()
-          ..translate(x, y);
-        final paint = Paint()
-          ..color = palette[i % palette.length]
-          ..style = stroked ? PaintingStyle.stroke : PaintingStyle.fill
-          ..strokeWidth = 2.0
-          ..strokeCap = StrokeCap.round
-          ..strokeJoin = StrokeJoin.round;
-        canvas
-          ..drawPath(paths[i], paint)
-          ..restore();
+        canvas.drawPath(paths[i], paint..color = palette[i % palette.length]);
 
         final tp = labels[labelStart + i];
         tp.paint(canvas, Offset(x - tp.width / 2, y + 22));
@@ -995,15 +1018,19 @@ class _LinksPainter({
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.2
       ..strokeCap = StrokeCap.round;
-    final dot = Paint()..color = nodeColor;
-    final ctx = d3p.uiPathContext();
+    void dots(List<double> xy, double radius) =>
+        _drawDots(canvas, xy, radius, nodeColor);
 
+    // The links are translucent, and links that leave one node overlap near
+    // it, so they stay in separate draws: each draw holds links that meet only
+    // under an opaque node dot. The dots of one radius share one draw. The
+    // layers keep the order of the pixels: a link under a dot stays under it,
+    // and a link over a dot stays over it.
     if (mode == _LinkMode.radial) {
       final r1 = math.min(size.width, size.height) * 0.20;
       final r2 = math.min(size.width, size.height) * 0.42;
-      final gen =
-          d3s.linkRadial<d3s.LinkData<(double, double)>, (double, double)>()
-            ..context = ctx;
+      final gen = d3s
+          .linkRadial<d3s.LinkData<(double, double)>, (double, double)>();
 
       canvas
         ..save()
@@ -1011,45 +1038,48 @@ class _LinksPainter({
 
       const branches = 3;
       const leavesPerBranch = 4;
+      // The branch links meet under the root dot. Leaf link l of each branch
+      // goes in leaf layer l: the leaves of one branch overlap near it.
+      final branchLinks = d3p.uiPathContext();
+      final leafLinks = [
+        for (var l = 0; l < leavesPerBranch; ++l) d3p.uiPathContext(),
+      ];
+      final branchDots = <double>[];
+      final leafDots = <double>[];
       for (var b = 0; b < branches; ++b) {
         final ba = (b / branches) * math.pi * 2;
-        ctx.reset();
-        gen(d3s.LinkData(source: (ba, 0), target: (ba, r1)));
-        canvas.drawPath(ctx.path, stroke);
+        gen
+          ..context = branchLinks
+          ..call(d3s.LinkData(source: (ba, 0), target: (ba, r1)));
 
         final (bx, by) = d3s.pointRadial(ba, r1);
-        canvas.drawCircle(Offset(bx, by), 4.5, dot);
+        branchDots.addAll([bx, by]);
 
         for (var l = 0; l < leavesPerBranch; ++l) {
           final spread = (l - (leavesPerBranch - 1) / 2) * 0.36;
           final la = ba + spread;
-          ctx.reset();
-          gen(d3s.LinkData(source: (ba, r1), target: (la, r2)));
-          canvas.drawPath(ctx.path, stroke);
+          gen
+            ..context = leafLinks[l]
+            ..call(d3s.LinkData(source: (ba, r1), target: (la, r2)));
           final (lx, ly) = d3s.pointRadial(la, r2);
-          canvas.drawCircle(Offset(lx, ly), 3.5, dot);
+          leafDots.addAll([lx, ly]);
         }
       }
-      canvas
-        ..drawCircle(Offset.zero, 5.5, dot)
-        ..restore();
+      canvas.drawPath(branchLinks.path, stroke);
+      dots(branchDots, 4.5);
+      for (final links in leafLinks) {
+        canvas.drawPath(links.path, stroke);
+      }
+      dots(leafDots, 3.5);
+      dots(const [0, 0], 5.5);
+      canvas.restore();
       return;
     }
 
     final horiz = mode == _LinkMode.horizontal;
-    final gen =
-        (horiz
-              ? d3s
-                    .linkHorizontal<
-                      d3s.LinkData<(double, double)>,
-                      (double, double)
-                    >()
-              : d3s
-                    .linkVertical<
-                      d3s.LinkData<(double, double)>,
-                      (double, double)
-                    >())
-          ..context = ctx;
+    final gen = horiz
+        ? d3s.linkHorizontal<d3s.LinkData<(double, double)>, (double, double)>()
+        : d3s.linkVertical<d3s.LinkData<(double, double)>, (double, double)>();
 
     const pad = 32.0;
     final root = horiz ? (pad, size.height / 2) : (size.width / 2, pad);
@@ -1068,21 +1098,32 @@ class _LinksPainter({
           (pad + (size.width - pad * 2) * (i + 0.5) / 6, size.height - pad),
     ];
 
+    // Layer i holds the root link to node i; leaf link k of each node goes in
+    // layer k. The links of one layer meet only under a node dot.
+    final layers = [
+      for (var i = 0; i < midNodes.length; ++i) d3p.uiPathContext(),
+    ];
+    final leafDots = <double>[];
     for (var i = 0; i < midNodes.length; ++i) {
-      ctx.reset();
-      gen(d3s.LinkData(source: root, target: midNodes[i]));
-      canvas.drawPath(ctx.path, stroke);
+      gen
+        ..context = layers[i]
+        ..call(d3s.LinkData(source: root, target: midNodes[i]));
       for (var k = 0; k < 2; ++k) {
         final leaf = leaves[i * 2 + k];
-        ctx.reset();
-        gen(d3s.LinkData(source: midNodes[i], target: leaf));
-        canvas
-          ..drawPath(ctx.path, stroke)
-          ..drawCircle(Offset(leaf.$1, leaf.$2), 3.5, dot);
+        gen
+          ..context = layers[k]
+          ..call(d3s.LinkData(source: midNodes[i], target: leaf));
+        leafDots.addAll([leaf.$1, leaf.$2]);
       }
-      canvas.drawCircle(Offset(midNodes[i].$1, midNodes[i].$2), 4.5, dot);
     }
-    canvas.drawCircle(Offset(root.$1, root.$2), 5.5, dot);
+    for (final layer in layers) {
+      canvas.drawPath(layer.path, stroke);
+    }
+    dots(leafDots, 3.5);
+    dots([
+      for (final (x, y) in midNodes) ...[x, y],
+    ], 4.5);
+    dots([root.$1, root.$2], 5.5);
   }
 
   @override
@@ -1090,4 +1131,17 @@ class _LinksPainter({
       oldDelegate.mode != mode ||
       oldDelegate.strokeColor != strokeColor ||
       oldDelegate.nodeColor != nodeColor;
+}
+
+/// Draws a dot of [radius] at each (x, y) pair of [xy] in one draw call. A
+/// round point of width 2 * [radius] has the pixels of a `drawCircle`.
+void _drawDots(Canvas canvas, List<double> xy, double radius, Color color) {
+  canvas.drawRawPoints(
+    ui.PointMode.points,
+    Float32List.fromList(xy),
+    Paint()
+      ..color = color
+      ..strokeWidth = radius * 2
+      ..strokeCap = StrokeCap.round,
+  );
 }
