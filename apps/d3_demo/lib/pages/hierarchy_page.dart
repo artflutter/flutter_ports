@@ -209,10 +209,54 @@ class _HierarchyDemoPageState() extends State<HierarchyDemoPage> {
   static String _nodePath(d3h.HierarchyNode<_NodeDatum> node) =>
       node.ancestors().reversed.map((n) => n.data.name).join('/');
 
+  static final List<Color> _palette = [
+    for (final c in d3sc.schemeTableau10) c.toUiColor(),
+  ];
+
+  // The layout and the text of each chart, built again only when an input
+  // changes (a slider, a chip, the size or the theme), not at each paint.
+  final _treemapCache = _SceneCache<_TreemapScene>();
+  final _sunburstCache = _SceneCache<_SunburstScene>();
+  final _packCache = _SceneCache<_PackScene>();
+  final _treeCache = _SceneCache<_TreeScene>();
+
+  // The packed layout of the last diameter and padding, with its nodes by
+  // path.
+  (double, double)? _packKey;
+  late d3h.HierarchyCircularNode<_NodeDatum> _packed;
+  late Map<String, d3h.HierarchyCircularNode<_NodeDatum>> _packedByPath;
+
+  d3h.HierarchyCircularNode<_NodeDatum> _packFor(double diameter) {
+    final key = (diameter, _packPadding);
+    if (key != _packKey) {
+      _packKey = key;
+      _packed = d3h.pack<_NodeDatum>(
+        size: (diameter, diameter),
+        padding: (_) => _packPadding,
+      )(_baseHierarchy);
+      // `find` returned the first match in breadth-first order, the order of
+      // `descendants`: keep it.
+      _packedByPath = {};
+      for (final n in _packed.descendants()) {
+        _packedByPath.putIfAbsent(_nodePath(n), () => n);
+      }
+    }
+    return _packed;
+  }
+
+  @override
+  void dispose() {
+    _treemapCache.dispose();
+    _sunburstCache.dispose();
+    _packCache.dispose();
+    _treeCache.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final palette = [for (final c in d3sc.schemeTableau10) c.toUiColor()];
+    final palette = _palette;
 
     return ListView(
       padding: const EdgeInsets.all(20),
@@ -279,6 +323,7 @@ class _HierarchyDemoPageState() extends State<HierarchyDemoPage> {
             child: RepaintBoundary(
               child: CustomPaint(
                 painter: _TreemapPainter(
+                  cache: _treemapCache,
                   root: _baseHierarchy,
                   tile: _resolveTile(),
                   paddingInner: _paddingInner,
@@ -365,6 +410,7 @@ class _HierarchyDemoPageState() extends State<HierarchyDemoPage> {
             child: RepaintBoundary(
               child: CustomPaint(
                 painter: _SunburstPainter(
+                  cache: _sunburstCache,
                   root: _baseHierarchy,
                   innerHoleRatio: _sunburstInnerHole,
                   padAngle: _sunburstPadAngle,
@@ -427,14 +473,10 @@ class _HierarchyDemoPageState() extends State<HierarchyDemoPage> {
               builder: (context, constraints) {
                 final size = Size(constraints.maxWidth, constraints.maxHeight);
                 final diameter = math.min(size.width, size.height) - 24;
-                final packed = d3h.pack<_NodeDatum>(
-                  size: (diameter, diameter),
-                  padding: (_) => _packPadding,
-                )(_baseHierarchy);
+                final packed = _packFor(diameter);
+                final focusPath = _packFocusPath;
                 final focusNode =
-                    (_packFocusPath != null
-                        ? packed.find((n) => _nodePath(n) == _packFocusPath)
-                        : null) ??
+                    (focusPath != null ? _packedByPath[focusPath] : null) ??
                     packed;
 
                 return GestureDetector(
@@ -475,6 +517,7 @@ class _HierarchyDemoPageState() extends State<HierarchyDemoPage> {
                   child: RepaintBoundary(
                     child: CustomPaint(
                       painter: _PackPainter(
+                        cache: _packCache,
                         packedRoot: packed,
                         focusNode: focusNode,
                         diameter: diameter,
@@ -557,6 +600,7 @@ class _HierarchyDemoPageState() extends State<HierarchyDemoPage> {
             child: RepaintBoundary(
               child: CustomPaint(
                 painter: _TreePainter(
+                  cache: _treeCache,
                   root: _baseHierarchy,
                   algorithm: _treeAlgorithm,
                   orientation: _treeOrientation,
@@ -650,7 +694,52 @@ class const _SliderRow({
   }
 }
 
+/// The layout of one chart at one size: its shapes and its laid-out labels.
+abstract base class _Scene() {
+  /// The text layouts of the scene, disposed with it.
+  final List<TextPainter> labels = [];
+
+  /// Lays out [painter] and keeps it for [dispose].
+  TextPainter label(TextPainter painter, {double maxWidth = double.infinity}) {
+    labels.add(painter..layout(maxWidth: maxWidth));
+    return painter;
+  }
+
+  void dispose() {
+    for (final l in labels) {
+      l.dispose();
+    }
+  }
+}
+
+/// Holds the scene of the last inputs of a painter.
+final class _SceneCache<S extends _Scene>() {
+  Object? _key;
+  S? _scene;
+
+  /// Returns the scene of [key], built by [build] when [key] changes.
+  S resolve(Object key, S Function() build) {
+    final scene = _scene;
+    if (scene != null && key == _key) return scene;
+    scene?.dispose();
+    _key = key;
+    return _scene = build();
+  }
+
+  void dispose() {
+    _scene?.dispose();
+    _scene = null;
+    _key = null;
+  }
+}
+
+final class _TreemapScene() extends _Scene {
+  final List<(RRect rect, Color fill, TextPainter? label, Offset labelAt)>
+  cells = [];
+}
+
 class _TreemapPainter({
+  required final _SceneCache<_TreemapScene> cache,
   required final d3h.HierarchyNode<_NodeDatum> root,
   required final d3h.TreemapTile<_NodeDatum> tile,
   required final double paddingInner,
@@ -662,11 +751,11 @@ class _TreemapPainter({
   required final Color borderColor,
   required final Color textColor,
 }) extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    const margin = 12.0;
-    final w = math.max<double>(10, size.width - margin * 2);
-    final h = math.max<double>(10, size.height - margin * 2);
+  static const _margin = 12.0;
+
+  _TreemapScene _build(Size size) {
+    final w = math.max<double>(10, size.width - _margin * 2);
+    final h = math.max<double>(10, size.height - _margin * 2);
 
     final layout = d3h.treemap<_NodeDatum>(
       tile: tile,
@@ -677,15 +766,7 @@ class _TreemapPainter({
       paddingTop: (_) => paddingTop,
     );
     final rectRoot = layout(root);
-
-    canvas
-      ..save()
-      ..translate(margin, margin);
-
-    final strokePaint = Paint()
-      ..color = borderColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
+    final scene = _TreemapScene();
 
     for (final node in rectRoot.descendants()) {
       if (node.depth == 0) continue;
@@ -698,62 +779,114 @@ class _TreemapPainter({
           ? base.withValues(alpha: 0.78)
           : Color.lerp(surfaceColor, base, node.depth == 1 ? 0.22 : 0.38)!;
 
-      canvas
-        ..drawRRect(
-          RRect.fromRectAndRadius(rect, const Radius.circular(4)),
-          Paint()..color = fill,
-        )
-        ..drawRRect(
-          RRect.fromRectAndRadius(rect, const Radius.circular(4)),
-          strokePaint,
-        );
-
+      TextPainter? label;
+      var labelAt = Offset.zero;
       if (node.children != null && bw > 44 && paddingTop >= 12) {
-        (TextPainter(
-          text: TextSpan(
-            text: node.data.name,
-            style: TextStyle(
-              color: textColor,
-              fontSize: 10.5,
-              fontWeight: FontWeight.w700,
+        label = scene.label(
+          TextPainter(
+            text: TextSpan(
+              text: node.data.name,
+              style: TextStyle(
+                color: textColor,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+              ),
             ),
+            maxLines: 1,
+            ellipsis: '…',
+            textDirection: TextDirection.ltr,
           ),
-          maxLines: 1,
-          ellipsis: '…',
-          textDirection: TextDirection.ltr,
-        )..layout(maxWidth: math.max(0, bw - 8))).paint(
-          canvas,
-          Offset(node.x0 + 5, node.y0 + 2),
+          maxWidth: math.max(0, bw - 8),
         );
+        labelAt = Offset(node.x0 + 5, node.y0 + 2);
       } else if (node.children == null && bw > 34 && bh > 18) {
-        (TextPainter(
-          text: TextSpan(
-            text: '${node.data.name}\n${(node.value ?? 0).round()}',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              height: 1.15,
+        label = scene.label(
+          TextPainter(
+            text: TextSpan(
+              text: '${node.data.name}\n${(node.value ?? 0).round()}',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                height: 1.15,
+              ),
             ),
+            maxLines: bh > 32 ? 2 : 1,
+            ellipsis: '…',
+            textDirection: TextDirection.ltr,
           ),
-          maxLines: bh > 32 ? 2 : 1,
-          ellipsis: '…',
-          textDirection: TextDirection.ltr,
-        )..layout(maxWidth: math.max(0, bw - 8))).paint(
-          canvas,
-          Offset(node.x0 + 4, node.y0 + 3),
+          maxWidth: math.max(0, bw - 8),
         );
+        labelAt = Offset(node.x0 + 4, node.y0 + 3);
       }
+      scene.cells.add((
+        RRect.fromRectAndRadius(rect, const Radius.circular(4)),
+        fill,
+        label,
+        labelAt,
+      ));
+    }
+    return scene;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scene = cache.resolve((
+      size,
+      tile,
+      paddingInner,
+      paddingOuter,
+      paddingTop,
+      round,
+      palette,
+      surfaceColor,
+      borderColor,
+      textColor,
+    ), () => _build(size));
+
+    canvas
+      ..save()
+      ..translate(_margin, _margin);
+
+    final fillPaint = Paint();
+    final strokePaint = Paint()
+      ..color = borderColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+
+    for (final (rrect, fill, label, labelAt) in scene.cells) {
+      canvas
+        ..drawRRect(rrect, fillPaint..color = fill)
+        ..drawRRect(rrect, strokePaint);
+      label?.paint(canvas, labelAt);
     }
 
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(covariant _TreemapPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _TreemapPainter oldDelegate) =>
+      !identical(oldDelegate.cache, cache) ||
+      !identical(oldDelegate.root, root) ||
+      oldDelegate.tile != tile ||
+      oldDelegate.paddingInner != paddingInner ||
+      oldDelegate.paddingOuter != paddingOuter ||
+      oldDelegate.paddingTop != paddingTop ||
+      oldDelegate.round != round ||
+      !identical(oldDelegate.palette, palette) ||
+      oldDelegate.surfaceColor != surfaceColor ||
+      oldDelegate.borderColor != borderColor ||
+      oldDelegate.textColor != textColor;
+}
+
+final class _SunburstScene() extends _Scene {
+  final List<(Path arc, Color fill, TextPainter? label, Offset labelAt)> arcs =
+      [];
+  late final TextPainter centerText;
 }
 
 class _SunburstPainter({
+  required final _SceneCache<_SunburstScene> cache,
   required final d3h.HierarchyNode<_NodeDatum> root,
   required final double innerHoleRatio,
   required final double padAngle,
@@ -761,15 +894,13 @@ class _SunburstPainter({
   required final List<Color> palette,
   required final Color labelColor,
 }) extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
+  _SunburstScene _build(Size size) {
     final maxR = math.min(size.width, size.height) * 0.45;
     final holeR = maxR * innerHoleRatio;
     final partRoot = d3h.partition<_NodeDatum>(
       size: (math.pi * 2, maxR - holeR),
     )(root);
 
-    final ctx = d3p.uiPathContext();
     final arcGen = d3s.arc<d3h.HierarchyRectangularNode<_NodeDatum>>()
       ..startAngle = ((d) => d.x0)
       ..endAngle = ((d) => d.x1)
@@ -777,12 +908,8 @@ class _SunburstPainter({
       ..outerRadius = ((d) => math.max(holeR + d.y0, holeR + d.y1 - 1.5))
       ..padAngleConst(padAngle)
       ..padRadiusConst(maxR * 0.5)
-      ..cornerRadiusConst(cornerRadius)
-      ..context = ctx;
-
-    canvas
-      ..save()
-      ..translate(size.width / 2, size.height / 2);
+      ..cornerRadiusConst(cornerRadius);
+    final scene = _SunburstScene();
 
     for (final node in partRoot.descendants()) {
       if (node.depth == 0) continue;
@@ -793,46 +920,75 @@ class _SunburstPainter({
         2 => 0.72,
         _ => 0.52,
       };
-      ctx.reset();
-      arcGen(node);
-      canvas.drawPath(
-        ctx.path,
-        Paint()
-          ..color = base.withValues(alpha: alpha)
-          ..style = PaintingStyle.fill,
-      );
+      final ctx = d3p.uiPathContext();
+      arcGen
+        ..context = ctx
+        ..call(node);
 
+      TextPainter? label;
+      var labelAt = Offset.zero;
       final span = node.x1 - node.x0;
       if (span > 0.20) {
         final (cx, cy) = arcGen.centroid(node);
-        final tp = TextPainter(
-          text: TextSpan(
-            text: node.data.name,
-            style: TextStyle(
-              color: node.depth <= 2 ? Colors.white : labelColor,
-              fontSize: node.depth == 1 ? 11 : 9.5,
-              fontWeight: FontWeight.w600,
+        label = scene.label(
+          TextPainter(
+            text: TextSpan(
+              text: node.data.name,
+              style: TextStyle(
+                color: node.depth <= 2 ? Colors.white : labelColor,
+                fontSize: node.depth == 1 ? 11 : 9.5,
+                fontWeight: FontWeight.w600,
+              ),
             ),
+            textDirection: TextDirection.ltr,
           ),
-          textDirection: TextDirection.ltr,
-        )..layout();
-        tp.paint(canvas, Offset(cx - tp.width / 2, cy - tp.height / 2));
+        );
+        labelAt = Offset(cx - label.width / 2, cy - label.height / 2);
       }
+      scene.arcs.add((ctx.path, base.withValues(alpha: alpha), label, labelAt));
     }
 
-    final centerText = TextPainter(
-      text: TextSpan(
-        text: '${(partRoot.value ?? 0).round()}\ntotal',
-        style: TextStyle(
-          color: labelColor,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          height: 1.2,
+    scene.centerText = scene.label(
+      TextPainter(
+        text: TextSpan(
+          text: '${(partRoot.value ?? 0).round()}\ntotal',
+          style: TextStyle(
+            color: labelColor,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            height: 1.2,
+          ),
         ),
+        textAlign: TextAlign.center,
+        textDirection: TextDirection.ltr,
       ),
-      textAlign: TextAlign.center,
-      textDirection: TextDirection.ltr,
-    )..layout();
+    );
+    return scene;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scene = cache.resolve((
+      size,
+      root,
+      innerHoleRatio,
+      padAngle,
+      cornerRadius,
+      palette,
+      labelColor,
+    ), () => _build(size));
+
+    canvas
+      ..save()
+      ..translate(size.width / 2, size.height / 2);
+
+    final fillPaint = Paint()..style = PaintingStyle.fill;
+    for (final (arc, fill, label, labelAt) in scene.arcs) {
+      canvas.drawPath(arc, fillPaint..color = fill);
+      label?.paint(canvas, labelAt);
+    }
+
+    final centerText = scene.centerText;
     centerText.paint(
       canvas,
       Offset(-centerText.width / 2, -centerText.height / 2),
@@ -842,10 +998,33 @@ class _SunburstPainter({
   }
 
   @override
-  bool shouldRepaint(covariant _SunburstPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _SunburstPainter oldDelegate) =>
+      !identical(oldDelegate.cache, cache) ||
+      !identical(oldDelegate.root, root) ||
+      oldDelegate.innerHoleRatio != innerHoleRatio ||
+      oldDelegate.padAngle != padAngle ||
+      oldDelegate.cornerRadius != cornerRadius ||
+      !identical(oldDelegate.palette, palette) ||
+      oldDelegate.labelColor != labelColor;
+}
+
+/// One circle of the packing: a fill (null for the root) and a stroke.
+typedef _PackCircle = ({
+  Offset center,
+  double radius,
+  Color? fill,
+  Color stroke,
+  double strokeWidth,
+  TextPainter? label,
+  Offset labelAt,
+});
+
+final class _PackScene() extends _Scene {
+  final List<_PackCircle> circles = [];
 }
 
 class _PackPainter({
+  required final _SceneCache<_PackScene> cache,
   required final d3h.HierarchyCircularNode<_NodeDatum> packedRoot,
   required final d3h.HierarchyCircularNode<_NodeDatum> focusNode,
   required final double diameter,
@@ -862,11 +1041,11 @@ class _PackPainter({
         _PackHighlight.leaves => node.children == null,
       };
 
-  @override
-  void paint(Canvas canvas, Size size) {
+  _PackScene _build(Size size) {
     final scale = (diameter * 0.5) / (focusNode.r > 0 ? focusNode.r : 1.0);
     final cx0 = size.width / 2;
     final cy0 = size.height / 2;
+    final scene = _PackScene();
 
     for (final node in packedRoot.descendants()) {
       final sx = (node.x - focusNode.x) * scale + cx0;
@@ -876,14 +1055,15 @@ class _PackPainter({
 
       final active = _isHighlighted(node);
       if (node.depth == 0) {
-        canvas.drawCircle(
-          Offset(sx, sy),
-          sr,
-          Paint()
-            ..color = borderColor.withValues(alpha: 0.4)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.2,
-        );
+        scene.circles.add((
+          center: Offset(sx, sy),
+          radius: sr,
+          fill: null,
+          stroke: borderColor.withValues(alpha: 0.4),
+          strokeWidth: 1.2,
+          label: null,
+          labelAt: Offset.zero,
+        ));
         continue;
       }
 
@@ -898,60 +1078,122 @@ class _PackPainter({
           ? (active ? 0.85 : 0.16)
           : (active ? (node.depth == 1 ? 0.18 : 0.30) : 0.06);
 
-      canvas
-        ..drawCircle(
-          Offset(sx, sy),
-          sr,
-          Paint()
-            ..color = base.withValues(alpha: fillAlpha)
-            ..style = PaintingStyle.fill,
-        )
-        ..drawCircle(
-          Offset(sx, sy),
-          sr,
-          Paint()
-            ..color = base.withValues(alpha: active ? 0.85 : 0.25)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = identical(node, focusNode) ? 2.4 : 1.1,
-        );
-
+      TextPainter? label;
+      var labelAt = Offset.zero;
       if (node.children == null && sr >= 16) {
-        final tp = TextPainter(
-          text: TextSpan(
-            text: node.data.name,
-            style: TextStyle(
-              color: active ? Colors.white : labelColor.withValues(alpha: 0.4),
-              fontSize: math.min(11.5, sr * 0.42),
-              fontWeight: FontWeight.w600,
+        label = scene.label(
+          TextPainter(
+            text: TextSpan(
+              text: node.data.name,
+              style: TextStyle(
+                color: active
+                    ? Colors.white
+                    : labelColor.withValues(alpha: 0.4),
+                fontSize: math.min(11.5, sr * 0.42),
+                fontWeight: FontWeight.w600,
+              ),
             ),
+            maxLines: 1,
+            ellipsis: '…',
+            textDirection: TextDirection.ltr,
           ),
-          maxLines: 1,
-          ellipsis: '…',
-          textDirection: TextDirection.ltr,
-        )..layout(maxWidth: sr * 1.75);
-        tp.paint(canvas, Offset(sx - tp.width / 2, sy - tp.height / 2));
+          maxWidth: sr * 1.75,
+        );
+        labelAt = Offset(sx - label.width / 2, sy - label.height / 2);
       } else if (node.children != null && sr >= 34 && active) {
-        final tp = TextPainter(
-          text: TextSpan(
-            text: node.data.name,
-            style: TextStyle(
-              color: labelColor.withValues(alpha: 0.85),
-              fontSize: 10.5,
-              fontWeight: FontWeight.w700,
+        label = scene.label(
+          TextPainter(
+            text: TextSpan(
+              text: node.data.name,
+              style: TextStyle(
+                color: labelColor.withValues(alpha: 0.85),
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+              ),
             ),
+            textDirection: TextDirection.ltr,
           ),
-          textDirection: TextDirection.ltr,
-        )..layout();
-        tp.paint(canvas, Offset(sx - tp.width / 2, sy - sr + 4));
+        );
+        labelAt = Offset(sx - label.width / 2, sy - sr + 4);
       }
+
+      scene.circles.add((
+        center: Offset(sx, sy),
+        radius: sr,
+        fill: base.withValues(alpha: fillAlpha),
+        stroke: base.withValues(alpha: active ? 0.85 : 0.25),
+        strokeWidth: identical(node, focusNode) ? 2.4 : 1.1,
+        label: label,
+        labelAt: labelAt,
+      ));
+    }
+    return scene;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scene = cache.resolve((
+      size,
+      packedRoot,
+      focusNode,
+      diameter,
+      highlight,
+      palette,
+      borderColor,
+      labelColor,
+    ), () => _build(size));
+
+    final fillPaint = Paint()..style = PaintingStyle.fill;
+    final strokePaint = Paint()..style = PaintingStyle.stroke;
+    for (final c in scene.circles) {
+      final fill = c.fill;
+      if (fill != null) {
+        canvas.drawCircle(c.center, c.radius, fillPaint..color = fill);
+      }
+      canvas.drawCircle(
+        c.center,
+        c.radius,
+        strokePaint
+          ..color = c.stroke
+          ..strokeWidth = c.strokeWidth,
+      );
+      c.label?.paint(canvas, c.labelAt);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _PackPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _PackPainter oldDelegate) =>
+      !identical(oldDelegate.cache, cache) ||
+      !identical(oldDelegate.packedRoot, packedRoot) ||
+      !identical(oldDelegate.focusNode, focusNode) ||
+      oldDelegate.diameter != diameter ||
+      oldDelegate.highlight != highlight ||
+      !identical(oldDelegate.palette, palette) ||
+      oldDelegate.borderColor != borderColor ||
+      oldDelegate.labelColor != labelColor;
+}
+
+/// One node of the tree: its dot and its label. A radial label is painted
+/// rotated by `angle` around `pivot`.
+typedef _TreeDot = ({
+  Offset center,
+  double radius,
+  Color color,
+  TextPainter? label,
+  Offset labelAt,
+  Offset? pivot,
+  double angle,
+});
+
+final class _TreeScene() extends _Scene {
+  /// The translation of the radial layout, or null for the horizontal one.
+  Offset? origin;
+  final List<Path> links = [];
+  final List<_TreeDot> dots = [];
 }
 
 class _TreePainter({
+  required final _SceneCache<_TreeScene> cache,
   required final d3h.HierarchyNode<_NodeDatum> root,
   required final _TreeAlgorithm algorithm,
   required final _TreeOrientation orientation,
@@ -959,14 +1201,8 @@ class _TreePainter({
   required final Color linkColor,
   required final Color labelColor,
 }) extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final linkPaint = Paint()
-      ..color = linkColor.withValues(alpha: 0.55)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round;
-    final ctx = d3p.uiPathContext();
+  _TreeScene _build(Size size) {
+    final scene = _TreeScene();
 
     if (orientation == _TreeOrientation.radial) {
       final radius = math.min(size.width, size.height) * 0.37;
@@ -993,17 +1229,16 @@ class _TreePainter({
             ..source = ((l) => l.source)
             ..target = ((l) => l.target)
             ..angle = ((n) => n.x)
-            ..radius = ((n) => n.y)
-            ..context = ctx;
+            ..radius = ((n) => n.y);
 
-      canvas
-        ..save()
-        ..translate(size.width / 2, size.height / 2);
+      scene.origin = Offset(size.width / 2, size.height / 2);
 
       for (final link in pointRoot.links()) {
-        ctx.reset();
-        linkGen(link);
-        canvas.drawPath(ctx.path, linkPaint);
+        final ctx = d3p.uiPathContext();
+        linkGen
+          ..context = ctx
+          ..call(link);
+        scene.links.add(ctx.path);
       }
 
       for (final node in pointRoot.descendants()) {
@@ -1011,33 +1246,38 @@ class _TreePainter({
         final color = node.depth == 0
             ? labelColor
             : palette[_topCategoryIndex(node) % palette.length];
-        canvas.drawCircle(
-          Offset(px, py),
-          node.children == null ? 3.5 : 4.8,
-          Paint()..color = color,
-        );
 
+        TextPainter? label;
+        var labelAt = Offset.zero;
+        Offset? pivot;
+        var angle = 0.0;
         if (node.children == null) {
           final (lx, ly) = d3s.pointRadial(node.x, node.y + 8);
           final leftSide = node.x > math.pi;
-          final tp = TextPainter(
-            text: TextSpan(
-              text: node.data.name,
-              style: TextStyle(color: labelColor, fontSize: 9.5),
+          label = scene.label(
+            TextPainter(
+              text: TextSpan(
+                text: node.data.name,
+                style: TextStyle(color: labelColor, fontSize: 9.5),
+              ),
+              textDirection: TextDirection.ltr,
             ),
-            textDirection: TextDirection.ltr,
-          )..layout();
-          canvas
-            ..save()
-            ..translate(lx, ly)
-            ..rotate(node.x - math.pi / 2 + (leftSide ? math.pi : 0));
-          tp.paint(canvas, Offset(leftSide ? -tp.width : 0, -tp.height / 2));
-          canvas.restore();
+          );
+          pivot = Offset(lx, ly);
+          angle = node.x - math.pi / 2 + (leftSide ? math.pi : 0);
+          labelAt = Offset(leftSide ? -label.width : 0, -label.height / 2);
         }
+        scene.dots.add((
+          center: Offset(px, py),
+          radius: node.children == null ? 3.5 : 4.8,
+          color: color,
+          label: label,
+          labelAt: labelAt,
+          pivot: pivot,
+          angle: angle,
+        ));
       }
-
-      canvas.restore();
-      return;
+      return scene;
     }
 
     const padLeft = 48.0;
@@ -1059,13 +1299,14 @@ class _TreePainter({
           ..source = ((l) => l.source)
           ..target = ((l) => l.target)
           ..x = ((n) => padLeft + n.y)
-          ..y = ((n) => padY + n.x)
-          ..context = ctx;
+          ..y = ((n) => padY + n.x);
 
     for (final link in pointRoot.links()) {
-      ctx.reset();
-      linkGen(link);
-      canvas.drawPath(ctx.path, linkPaint);
+      final ctx = d3p.uiPathContext();
+      linkGen
+        ..context = ctx
+        ..call(link);
+      scene.links.add(ctx.path);
     }
 
     for (final node in pointRoot.descendants()) {
@@ -1074,31 +1315,94 @@ class _TreePainter({
       final color = node.depth == 0
           ? labelColor
           : palette[_topCategoryIndex(node) % palette.length];
-      canvas.drawCircle(
-        Offset(px, py),
-        node.children == null ? 3.5 : 4.8,
-        Paint()..color = color,
-      );
 
       final isLeaf = node.children == null;
-      final tp = TextPainter(
-        text: TextSpan(
-          text: node.data.name,
-          style: TextStyle(
-            color: labelColor,
-            fontSize: isLeaf ? 10 : 10.5,
-            fontWeight: isLeaf ? FontWeight.normal : FontWeight.w600,
+      final label = scene.label(
+        TextPainter(
+          text: TextSpan(
+            text: node.data.name,
+            style: TextStyle(
+              color: labelColor,
+              fontSize: isLeaf ? 10 : 10.5,
+              fontWeight: isLeaf ? FontWeight.normal : FontWeight.w600,
+            ),
           ),
+          textDirection: TextDirection.ltr,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      tp.paint(
-        canvas,
-        Offset(isLeaf ? px + 7 : px - tp.width - 7, py - tp.height / 2),
       );
+      scene.dots.add((
+        center: Offset(px, py),
+        radius: isLeaf ? 3.5 : 4.8,
+        color: color,
+        label: label,
+        labelAt: Offset(
+          isLeaf ? px + 7 : px - label.width - 7,
+          py - label.height / 2,
+        ),
+        pivot: null,
+        angle: 0,
+      ));
     }
+    return scene;
   }
 
   @override
-  bool shouldRepaint(covariant _TreePainter oldDelegate) => true;
+  void paint(Canvas canvas, Size size) {
+    final scene = cache.resolve((
+      size,
+      root,
+      algorithm,
+      orientation,
+      palette,
+      linkColor,
+      labelColor,
+    ), () => _build(size));
+
+    final linkPaint = Paint()
+      ..color = linkColor.withValues(alpha: 0.55)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+
+    final origin = scene.origin;
+    if (origin != null) {
+      canvas
+        ..save()
+        ..translate(origin.dx, origin.dy);
+    }
+
+    for (final link in scene.links) {
+      canvas.drawPath(link, linkPaint);
+    }
+
+    final dotPaint = Paint();
+    for (final dot in scene.dots) {
+      canvas.drawCircle(dot.center, dot.radius, dotPaint..color = dot.color);
+      final label = dot.label;
+      if (label == null) continue;
+      final pivot = dot.pivot;
+      if (pivot == null) {
+        label.paint(canvas, dot.labelAt);
+      } else {
+        canvas
+          ..save()
+          ..translate(pivot.dx, pivot.dy)
+          ..rotate(dot.angle);
+        label.paint(canvas, dot.labelAt);
+        canvas.restore();
+      }
+    }
+
+    if (origin != null) canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _TreePainter oldDelegate) =>
+      !identical(oldDelegate.cache, cache) ||
+      !identical(oldDelegate.root, root) ||
+      oldDelegate.algorithm != algorithm ||
+      oldDelegate.orientation != orientation ||
+      !identical(oldDelegate.palette, palette) ||
+      oldDelegate.linkColor != linkColor ||
+      oldDelegate.labelColor != labelColor;
 }
