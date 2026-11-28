@@ -223,255 +223,261 @@ class _ContourDemoPageState() extends State<ContourDemoPage> {
         ),
         const SizedBox(height: 16),
 
-        Card.outlined(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 10,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    SegmentedButton<_ContourMode>(
-                      segments: [
-                        for (final m in _ContourMode.values)
-                          ButtonSegment<_ContourMode>(
-                            value: m,
-                            label: Text(m.label),
-                          ),
-                      ],
-                      selected: <_ContourMode>{_mode},
-                      onSelectionChanged: (s) =>
-                          setState(() => _mode = s.first),
-                    ),
-                    if (_mode == _ContourMode.density)
-                      FilledButton.tonalIcon(
-                        onPressed: () {
-                          setState(() {
-                            _clusterSeed += 1;
-                            _points = _generateClusters(_clusterSeed);
-                          });
-                        },
-                        icon: const Icon(Icons.refresh, size: 18),
-                        label: const Text('Resample'),
+        RepaintBoundary(
+          child: Card.outlined(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      SegmentedButton<_ContourMode>(
+                        segments: [
+                          for (final m in _ContourMode.values)
+                            ButtonSegment<_ContourMode>(
+                              value: m,
+                              label: Text(m.label),
+                            ),
+                        ],
+                        selected: <_ContourMode>{_mode},
+                        onSelectionChanged: (s) =>
+                            setState(() => _mode = s.first),
                       ),
-                  ],
-                ),
-                const SizedBox(height: 12),
+                      if (_mode == _ContourMode.density)
+                        FilledButton.tonalIcon(
+                          onPressed: () {
+                            setState(() {
+                              _clusterSeed += 1;
+                              _points = _generateClusters(_clusterSeed);
+                            });
+                          },
+                          icon: const Icon(Icons.refresh, size: 18),
+                          label: const Text('Resample'),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
 
-                // Palette picker (d3-scale-chromatic).
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final pal in _ContourPalette.values)
-                      ChoiceChip(
-                        label: Text(pal.label),
-                        selected: _palette == pal,
-                        onSelected: (_) => setState(() => _palette = pal),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-
-                if (_mode == _ContourMode.scalar) ...[
+                  // Palette picker (d3-scale-chromatic).
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      for (final preset in _TerrainPreset.values)
-                        FilterChip(
-                          label: Text(preset.label),
-                          selected: _terrain == preset,
-                          onSelected: (_) => setState(() {
-                            _terrain = preset;
-                            _scalarGrid = _generateTerrain(preset);
-                          }),
+                      for (final pal in _ContourPalette.values)
+                        ChoiceChip(
+                          label: Text(pal.label),
+                          selected: _palette == pal,
+                          onSelected: (_) => setState(() => _palette = pal),
                         ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      SizedBox(
-                        width: 140,
-                        child: Text('Thresholds: $_scalarThresholds'),
-                      ),
-                      Expanded(
-                        child: Slider(
-                          value: _scalarThresholds.toDouble(),
-                          min: 4,
-                          max: 24,
-                          divisions: 20,
-                          label: '$_scalarThresholds',
-                          onChanged: (v) =>
-                              setState(() => _scalarThresholds = v.round()),
-                        ),
-                      ),
-                    ],
-                  ),
-                  Wrap(
-                    spacing: 20,
-                    runSpacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Text('smoothLinear'),
-                          const SizedBox(width: 8),
-                          Switch(
-                            value: _smooth,
-                            onChanged: (v) => setState(() => _smooth = v),
-                          ),
-                        ],
-                      ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Text('Isoline strokes'),
-                          const SizedBox(width: 8),
-                          Switch(
-                            value: _showIsolines,
-                            onChanged: (v) => setState(() => _showIsolines = v),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ] else ...[
-                  Row(
-                    children: [
-                      SizedBox(
-                        width: 140,
-                        child: Text('Bandwidth: ${_bandwidth.round()}'),
-                      ),
-                      Expanded(
-                        child: Slider(
-                          value: _bandwidth,
-                          min: 6,
-                          max: 48,
-                          divisions: 42,
-                          label: '${_bandwidth.round()}',
-                          onChanged: (v) => setState(() => _bandwidth = v),
-                        ),
-                      ),
-                    ],
-                  ),
-                  Row(
-                    children: [
-                      SizedBox(
-                        width: 140,
-                        child: Text('Cell size: $cellSize px'),
-                      ),
-                      Expanded(
-                        child: Slider(
-                          value: _cellSizeIndex.toDouble(),
-                          max: (_cellSizes.length - 1).toDouble(),
-                          divisions: _cellSizes.length - 1,
-                          label: '$cellSize',
-                          onChanged: (v) =>
-                              setState(() => _cellSizeIndex = v.round()),
-                        ),
-                      ),
-                    ],
-                  ),
-                  Row(
-                    children: [
-                      SizedBox(
-                        width: 140,
-                        child: Text('Thresholds: $_densityThresholds'),
-                      ),
-                      Expanded(
-                        child: Slider(
-                          value: _densityThresholds.toDouble(),
-                          min: 4,
-                          max: 24,
-                          divisions: 20,
-                          label: '$_densityThresholds',
-                          onChanged: (v) =>
-                              setState(() => _densityThresholds = v.round()),
-                        ),
-                      ),
-                    ],
-                  ),
-                  Wrap(
-                    spacing: 20,
-                    runSpacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Text('Scatter points'),
-                          const SizedBox(width: 8),
-                          Switch(
-                            value: _showPoints,
-                            onChanged: (v) => setState(() => _showPoints = v),
-                          ),
-                        ],
-                      ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Text('Isoline strokes'),
-                          const SizedBox(width: 8),
-                          Switch(
-                            value: _showIsolines,
-                            onChanged: (v) => setState(() => _showIsolines = v),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ],
+                  const SizedBox(height: 12),
 
-                const SizedBox(height: 12),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    height: 360,
-                    width: double.infinity,
-                    color: _palette.sample(0),
-                    child: CustomPaint(
-                      painter: _ContourCanvasPainter(
-                        contours: computedContours,
-                        domainW: _mode == _ContourMode.scalar
-                            ? _gridW.toDouble()
-                            : _densityW,
-                        domainH: _mode == _ContourMode.scalar
-                            ? _gridH.toDouble()
-                            : _densityH,
-                        palette: _palette,
-                        showIsolines: _showIsolines,
-                        points: _mode == _ContourMode.density && _showPoints
-                            ? _points
-                            : const <(double, double)>[],
+                  if (_mode == _ContourMode.scalar) ...[
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final preset in _TerrainPreset.values)
+                          FilterChip(
+                            label: Text(preset.label),
+                            selected: _terrain == preset,
+                            onSelected: (_) => setState(() {
+                              _terrain = preset;
+                              _scalarGrid = _generateTerrain(preset);
+                            }),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        SizedBox(
+                          width: 140,
+                          child: Text('Thresholds: $_scalarThresholds'),
+                        ),
+                        Expanded(
+                          child: Slider(
+                            value: _scalarThresholds.toDouble(),
+                            min: 4,
+                            max: 24,
+                            divisions: 20,
+                            label: '$_scalarThresholds',
+                            onChanged: (v) =>
+                                setState(() => _scalarThresholds = v.round()),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Wrap(
+                      spacing: 20,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text('smoothLinear'),
+                            const SizedBox(width: 8),
+                            Switch(
+                              value: _smooth,
+                              onChanged: (v) => setState(() => _smooth = v),
+                            ),
+                          ],
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text('Isoline strokes'),
+                            const SizedBox(width: 8),
+                            Switch(
+                              value: _showIsolines,
+                              onChanged: (v) =>
+                                  setState(() => _showIsolines = v),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ] else ...[
+                    Row(
+                      children: [
+                        SizedBox(
+                          width: 140,
+                          child: Text('Bandwidth: ${_bandwidth.round()}'),
+                        ),
+                        Expanded(
+                          child: Slider(
+                            value: _bandwidth,
+                            min: 6,
+                            max: 48,
+                            divisions: 42,
+                            label: '${_bandwidth.round()}',
+                            onChanged: (v) => setState(() => _bandwidth = v),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        SizedBox(
+                          width: 140,
+                          child: Text('Cell size: $cellSize px'),
+                        ),
+                        Expanded(
+                          child: Slider(
+                            value: _cellSizeIndex.toDouble(),
+                            max: (_cellSizes.length - 1).toDouble(),
+                            divisions: _cellSizes.length - 1,
+                            label: '$cellSize',
+                            onChanged: (v) =>
+                                setState(() => _cellSizeIndex = v.round()),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        SizedBox(
+                          width: 140,
+                          child: Text('Thresholds: $_densityThresholds'),
+                        ),
+                        Expanded(
+                          child: Slider(
+                            value: _densityThresholds.toDouble(),
+                            min: 4,
+                            max: 24,
+                            divisions: 20,
+                            label: '$_densityThresholds',
+                            onChanged: (v) =>
+                                setState(() => _densityThresholds = v.round()),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Wrap(
+                      spacing: 20,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text('Scatter points'),
+                            const SizedBox(width: 8),
+                            Switch(
+                              value: _showPoints,
+                              onChanged: (v) => setState(() => _showPoints = v),
+                            ),
+                          ],
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text('Isoline strokes'),
+                            const SizedBox(width: 8),
+                            Switch(
+                              value: _showIsolines,
+                              onChanged: (v) =>
+                                  setState(() => _showIsolines = v),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      height: 360,
+                      width: double.infinity,
+                      color: _palette.sample(0),
+                      child: RepaintBoundary(
+                        child: CustomPaint(
+                          painter: _ContourCanvasPainter(
+                            contours: computedContours,
+                            domainW: _mode == _ContourMode.scalar
+                                ? _gridW.toDouble()
+                                : _densityW,
+                            domainH: _mode == _ContourMode.scalar
+                                ? _gridH.toDouble()
+                                : _densityH,
+                            palette: _palette,
+                            showIsolines: _showIsolines,
+                            points: _mode == _ContourMode.density && _showPoints
+                                ? _points
+                                : const <(double, double)>[],
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    _StatChip('Levels', '${computedContours.length}', cs),
-                    _StatChip('Polygons', '$polygonCount', cs),
-                    _StatChip('Holes', '$holeCount', cs),
-                    _StatChip('Vertices', '$vertexCount', cs),
-                    if (_mode == _ContourMode.density)
-                      _StatChip(
-                        'Peak density',
-                        peakDensity.toStringAsExponential(2),
-                        cs,
-                      ),
-                    _StatChip('Compute', elapsedLabel, cs),
-                  ],
-                ),
-              ],
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      _StatChip('Levels', '${computedContours.length}', cs),
+                      _StatChip('Polygons', '$polygonCount', cs),
+                      _StatChip('Holes', '$holeCount', cs),
+                      _StatChip('Vertices', '$vertexCount', cs),
+                      if (_mode == _ContourMode.density)
+                        _StatChip(
+                          'Peak density',
+                          peakDensity.toStringAsExponential(2),
+                          cs,
+                        ),
+                      _StatChip('Compute', elapsedLabel, cs),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

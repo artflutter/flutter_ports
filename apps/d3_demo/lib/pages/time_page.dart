@@ -222,318 +222,332 @@ class _TimeDemoPageState() extends State<TimeDemoPage> {
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1120),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Calendar Time Intervals, Ticks & Local/UTC Timeline Explorer',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
+      child: RepaintBoundary(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1120),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Calendar Time Intervals, Ticks & Local/UTC Timeline Explorer',
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Native Dart DateTime intervals from '
-                'd3-time v${d3.d3TimeVersion}: automatic calendar-aligned '
-                'ticks, Local vs UTC boundaries, and interactive floor / '
-                'ceil / round / offset stepping.',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: cs.onSurfaceVariant,
+                const SizedBox(height: 6),
+                Text(
+                  'Native Dart DateTime intervals from '
+                  'd3-time v${d3.d3TimeVersion}: automatic calendar-aligned '
+                  'ticks, Local vs UTC boundaries, and interactive floor / '
+                  'ceil / round / offset stepping.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: cs.onSurfaceVariant,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 20),
-              Card(
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  side: BorderSide(color: cs.outlineVariant),
+                const SizedBox(height: 20),
+                RepaintBoundary(
+                  child: Card(
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      side: BorderSide(color: cs.outlineVariant),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 12,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            alignment: WrapAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Timeline Range & Tick Explorer',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              SegmentedButton<bool>(
+                                segments: const [
+                                  ButtonSegment<bool>(
+                                    value: true,
+                                    label: Text('UTC'),
+                                    icon: Icon(Icons.public, size: 18),
+                                  ),
+                                  ButtonSegment<bool>(
+                                    value: false,
+                                    label: Text('Local'),
+                                    icon: Icon(Icons.schedule, size: 18),
+                                  ),
+                                ],
+                                selected: <bool>{_isUtc},
+                                onSelectionChanged: (s) =>
+                                    setState(() => _isUtc = s.first),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final p in _SpanPreset.values)
+                                ChoiceChip(
+                                  label: Text(p.label),
+                                  selected: _preset == p,
+                                  onSelected: (_) =>
+                                      setState(() => _preset = p),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
+                            children: [
+                              Text(
+                                'Target ticks: $_targetTicks',
+                                style: theme.textTheme.labelLarge,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Slider(
+                                  value: _targetTicks.toDouble(),
+                                  min: 2,
+                                  max: 20,
+                                  divisions: 18,
+                                  label: '$_targetTicks',
+                                  onChanged: (v) =>
+                                      setState(() => _targetTicks = v.round()),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 8,
+                            children: [
+                              _InfoPill(
+                                label: _isUtc
+                                    ? 'utcTickInterval'
+                                    : 'timeTickInterval',
+                                value: intervalLabel,
+                                color: cs.primaryContainer,
+                                textColor: cs.onPrimaryContainer,
+                              ),
+                              _InfoPill(
+                                label: _isUtc ? 'utcTicks' : 'timeTicks',
+                                value: '${ticks.length} ticks',
+                                color: cs.secondaryContainer,
+                                textColor: cs.onSecondaryContainer,
+                              ),
+                              _InfoPill(
+                                label: 'Domain',
+                                value: domainText,
+                                color: cs.surfaceContainerHighest,
+                                textColor: cs.onSurfaceVariant,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 18),
+                          Container(
+                            height: 108,
+                            width: double.infinity,
+                            decoration: BoxDecoration(
+                              color: cs.surfaceContainerLowest,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: cs.outlineVariant),
+                            ),
+                            child: RepaintBoundary(
+                              child: CustomPaint(
+                                painter: _TimelineRulerPainter(
+                                  start: start,
+                                  stop: stop,
+                                  ticks: ticks,
+                                  labelFor: (d) => _shortTickLabel(d, span),
+                                  accent: cs.primary,
+                                  axisColor: cs.outline,
+                                  labelColor: cs.onSurface,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              for (final t in ticks)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: cs.surfaceContainerHigh,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    _formatDate(
+                                      t,
+                                      includeTime: span.inDays < 7,
+                                    ),
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      fontFamily: 'monospace',
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 12,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        alignment: WrapAlignment.spaceBetween,
+                const SizedBox(height: 20),
+                RepaintBoundary(
+                  child: Card(
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      side: BorderSide(color: cs.outlineVariant),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Timeline Range & Tick Explorer',
+                            'Interval Stepper (floor / ceil / round / offset)',
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          SegmentedButton<bool>(
-                            segments: const [
-                              ButtonSegment<bool>(
-                                value: true,
-                                label: Text('UTC'),
-                                icon: Icon(Icons.public, size: 18),
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final k in _IntervalKind.values)
+                                ChoiceChip(
+                                  label: Text(k.label),
+                                  selected: _intervalKind == k,
+                                  onSelected: (_) =>
+                                      setState(() => _intervalKind = k),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                'every(step):',
+                                style: theme.textTheme.labelLarge,
                               ),
-                              ButtonSegment<bool>(
-                                value: false,
-                                label: Text('Local'),
-                                icon: Icon(Icons.schedule, size: 18),
+                              for (final k in const [1, 2, 3, 5, 15])
+                                ChoiceChip(
+                                  label: Text('${k}x'),
+                                  selected: _everyStep == k,
+                                  onSelected: (_) =>
+                                      setState(() => _everyStep = k),
+                                ),
+                              const SizedBox(width: 12),
+                              FilledButton.tonalIcon(
+                                onPressed: () => _stepAnchor(-1),
+                                icon: const Icon(Icons.chevron_left),
+                                label: const Text('Step −1'),
+                              ),
+                              FilledButton.tonalIcon(
+                                onPressed: () => _stepAnchor(1),
+                                icon: const Icon(Icons.chevron_right),
+                                label: const Text('Step +1'),
+                              ),
+                              OutlinedButton(
+                                onPressed: () => setState(() {
+                                  _anchorUtc = DateTime.utc(
+                                    2024,
+                                    6,
+                                    15,
+                                    14,
+                                    37,
+                                    22,
+                                  );
+                                }),
+                                child: const Text('Reset'),
                               ),
                             ],
-                            selected: <bool>{_isUtc},
-                            onSelectionChanged: (s) =>
-                                setState(() => _isUtc = s.first),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final p in _SpanPreset.values)
-                            ChoiceChip(
-                              label: Text(p.label),
-                              selected: _preset == p,
-                              onSelected: (_) => setState(() => _preset = p),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Text(
-                            'Target ticks: $_targetTicks',
-                            style: theme.textTheme.labelLarge,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Slider(
-                              value: _targetTicks.toDouble(),
-                              min: 2,
-                              max: 20,
-                              divisions: 18,
-                              label: '$_targetTicks',
-                              onChanged: (v) =>
-                                  setState(() => _targetTicks = v.round()),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 8,
-                        children: [
-                          _InfoPill(
-                            label: _isUtc
-                                ? 'utcTickInterval'
-                                : 'timeTickInterval',
-                            value: intervalLabel,
-                            color: cs.primaryContainer,
-                            textColor: cs.onPrimaryContainer,
-                          ),
-                          _InfoPill(
-                            label: _isUtc ? 'utcTicks' : 'timeTicks',
-                            value: '${ticks.length} ticks',
-                            color: cs.secondaryContainer,
-                            textColor: cs.onSecondaryContainer,
-                          ),
-                          _InfoPill(
-                            label: 'Domain',
-                            value: domainText,
-                            color: cs.surfaceContainerHighest,
-                            textColor: cs.onSurfaceVariant,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 18),
-                      Container(
-                        height: 108,
-                        width: double.infinity,
-                        decoration: BoxDecoration(
-                          color: cs.surfaceContainerLowest,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: cs.outlineVariant),
-                        ),
-                        child: CustomPaint(
-                          painter: _TimelineRulerPainter(
-                            start: start,
-                            stop: stop,
-                            ticks: ticks,
-                            labelFor: (d) => _shortTickLabel(d, span),
-                            accent: cs.primary,
-                            axisColor: cs.outline,
-                            labelColor: cs.onSurface,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          for (final t in ticks)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 9,
-                                vertical: 5,
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Text(
+                                'offset step: $offsetStepText',
+                                style: theme.textTheme.labelLarge,
                               ),
-                              decoration: BoxDecoration(
-                                color: cs.surfaceContainerHigh,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                _formatDate(t, includeTime: span.inDays < 7),
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  fontFamily: 'monospace',
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Slider(
+                                  value: _offsetStep.toDouble(),
+                                  min: -5,
+                                  max: 5,
+                                  divisions: 10,
+                                  label: '$_offsetStep',
+                                  onChanged: (v) =>
+                                      setState(() => _offsetStep = v.round()),
                                 ),
                               ),
-                            ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 12,
+                            children: [
+                              _ResultTile(
+                                title: 'Anchor input',
+                                value: _formatDate(anchor),
+                                highlight: cs.primary,
+                              ),
+                              _ResultTile(
+                                title: '$activeName.floor(anchor)',
+                                value: _formatDate(floored),
+                              ),
+                              _ResultTile(
+                                title: '$activeName.ceil(anchor)',
+                                value: _formatDate(ceiled),
+                              ),
+                              _ResultTile(
+                                title: '$activeName.round(anchor)',
+                                value: _formatDate(rounded),
+                              ),
+                              _ResultTile(
+                                title:
+                                    '$activeName.offset(anchor, $_offsetStep)',
+                                value: _formatDate(offsetted),
+                              ),
+                              _ResultTile(
+                                title:
+                                    '${_intervalKind.apiName(isUtc: _isUtc)}'
+                                    '.count(domainStart, anchor)',
+                                value: '$countSinceStart intervals',
+                              ),
+                            ],
+                          ),
                         ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 20),
-              Card(
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  side: BorderSide(color: cs.outlineVariant),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Interval Stepper (floor / ceil / round / offset)',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final k in _IntervalKind.values)
-                            ChoiceChip(
-                              label: Text(k.label),
-                              selected: _intervalKind == k,
-                              onSelected: (_) =>
-                                  setState(() => _intervalKind = k),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            'every(step):',
-                            style: theme.textTheme.labelLarge,
-                          ),
-                          for (final k in const [1, 2, 3, 5, 15])
-                            ChoiceChip(
-                              label: Text('${k}x'),
-                              selected: _everyStep == k,
-                              onSelected: (_) => setState(() => _everyStep = k),
-                            ),
-                          const SizedBox(width: 12),
-                          FilledButton.tonalIcon(
-                            onPressed: () => _stepAnchor(-1),
-                            icon: const Icon(Icons.chevron_left),
-                            label: const Text('Step −1'),
-                          ),
-                          FilledButton.tonalIcon(
-                            onPressed: () => _stepAnchor(1),
-                            icon: const Icon(Icons.chevron_right),
-                            label: const Text('Step +1'),
-                          ),
-                          OutlinedButton(
-                            onPressed: () => setState(() {
-                              _anchorUtc = DateTime.utc(
-                                2024,
-                                6,
-                                15,
-                                14,
-                                37,
-                                22,
-                              );
-                            }),
-                            child: const Text('Reset'),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Text(
-                            'offset step: $offsetStepText',
-                            style: theme.textTheme.labelLarge,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Slider(
-                              value: _offsetStep.toDouble(),
-                              min: -5,
-                              max: 5,
-                              divisions: 10,
-                              label: '$_offsetStep',
-                              onChanged: (v) =>
-                                  setState(() => _offsetStep = v.round()),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 12,
-                        children: [
-                          _ResultTile(
-                            title: 'Anchor input',
-                            value: _formatDate(anchor),
-                            highlight: cs.primary,
-                          ),
-                          _ResultTile(
-                            title: '$activeName.floor(anchor)',
-                            value: _formatDate(floored),
-                          ),
-                          _ResultTile(
-                            title: '$activeName.ceil(anchor)',
-                            value: _formatDate(ceiled),
-                          ),
-                          _ResultTile(
-                            title: '$activeName.round(anchor)',
-                            value: _formatDate(rounded),
-                          ),
-                          _ResultTile(
-                            title: '$activeName.offset(anchor, $_offsetStep)',
-                            value: _formatDate(offsetted),
-                          ),
-                          _ResultTile(
-                            title:
-                                '${_intervalKind.apiName(isUtc: _isUtc)}'
-                                '.count(domainStart, anchor)',
-                            value: '$countSinceStart intervals',
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

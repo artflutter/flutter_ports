@@ -221,6 +221,8 @@ class _ChordDemoPageState() extends State<ChordDemoPage> {
         : '${data.labels[safeActive]}: '
               '${chords.groups[safeActive].value.round()} ${data.unit}';
 
+    final linkLabel = _mode == _ChordMode.directed ? 'arrows' : 'chords';
+
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
@@ -243,321 +245,332 @@ class _ChordDemoPageState() extends State<ChordDemoPage> {
         const SizedBox(height: 16),
 
         // Controls card.
-        Card.outlined(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 10,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    SegmentedButton<_ChordMode>(
-                      segments: [
-                        for (final m in _ChordMode.values)
-                          ButtonSegment<_ChordMode>(
-                            value: m,
-                            label: Text(m.label),
-                          ),
-                      ],
-                      selected: <_ChordMode>{_mode},
-                      onSelectionChanged: (s) =>
-                          setState(() => _mode = s.first),
-                    ),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        for (final preset in _DatasetPreset.values)
-                          ChoiceChip(
-                            label: Text(preset.label),
-                            selected: _dataset == preset,
-                            onSelected: (_) => setState(() {
-                              _dataset = preset;
-                              _hoveredGroup = null;
-                              _pinnedGroup = null;
-                            }),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 24,
-                  runSpacing: 10,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    SizedBox(
-                      width: 240,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+        RepaintBoundary(
+          child: Card.outlined(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      SegmentedButton<_ChordMode>(
+                        segments: [
+                          for (final m in _ChordMode.values)
+                            ButtonSegment<_ChordMode>(
+                              value: m,
+                              label: Text(m.label),
+                            ),
+                        ],
+                        selected: <_ChordMode>{_mode},
+                        onSelectionChanged: (s) =>
+                            setState(() => _mode = s.first),
+                      ),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
                         children: [
-                          Text(
-                            'Pad angle: ${_padAngle.toStringAsFixed(3)} rad',
-                            style: theme.textTheme.labelLarge,
-                          ),
-                          Slider(
-                            value: _padAngle,
-                            max: 0.15,
-                            divisions: 30,
-                            onChanged: (v) => setState(() => _padAngle = v),
-                          ),
+                          for (final preset in _DatasetPreset.values)
+                            ChoiceChip(
+                              label: Text(preset.label),
+                              selected: _dataset == preset,
+                              onSelected: (_) => setState(() {
+                                _dataset = preset;
+                                _hoveredGroup = null;
+                                _pinnedGroup = null;
+                              }),
+                            ),
                         ],
                       ),
-                    ),
-                    if (_mode == _ChordMode.directed)
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 24,
+                    runSpacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
                       SizedBox(
                         width: 240,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Arrowhead radius: ${_headRadius.round()} px',
+                              'Pad angle: ${_padAngle.toStringAsFixed(3)} rad',
                               style: theme.textTheme.labelLarge,
                             ),
                             Slider(
-                              value: _headRadius,
-                              min: 4,
-                              max: 24,
-                              divisions: 20,
-                              onChanged: (v) => setState(() => _headRadius = v),
+                              value: _padAngle,
+                              max: 0.15,
+                              divisions: 30,
+                              onChanged: (v) => setState(() => _padAngle = v),
                             ),
                           ],
                         ),
                       ),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text('Group sort:', style: theme.textTheme.labelMedium),
-                        for (final s in _SortMode.values)
-                          ChoiceChip(
-                            label: Text(s.label),
-                            selected: _groupSort == s,
-                            onSelected: (_) => setState(() => _groupSort = s),
+                      if (_mode == _ChordMode.directed)
+                        SizedBox(
+                          width: 240,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Arrowhead radius: ${_headRadius.round()} px',
+                                style: theme.textTheme.labelLarge,
+                              ),
+                              Slider(
+                                value: _headRadius,
+                                min: 4,
+                                max: 24,
+                                divisions: 20,
+                                onChanged: (v) =>
+                                    setState(() => _headRadius = v),
+                              ),
+                            ],
                           ),
-                      ],
-                    ),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          'Subgroup sort:',
-                          style: theme.textTheme.labelMedium,
                         ),
-                        for (final s in _SortMode.values)
-                          ChoiceChip(
-                            label: Text(s.label),
-                            selected: _subgroupSort == s,
-                            onSelected: (_) =>
-                                setState(() => _subgroupSort = s),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            'Group sort:',
+                            style: theme.textTheme.labelMedium,
                           ),
-                        FilterChip(
-                          label: const Text('Sort chords'),
-                          selected: _sortChordsDesc,
-                          onSelected: (v) =>
-                              setState(() => _sortChordsDesc = v),
-                        ),
-                      ],
-                    ),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text('Palette:', style: theme.textTheme.labelMedium),
-                        for (final p in _ChordPalette.values)
-                          ChoiceChip(
-                            label: Text(p.label),
-                            selected: _palette == p,
-                            onSelected: (_) => setState(() => _palette = p),
+                          for (final s in _SortMode.values)
+                            ChoiceChip(
+                              label: Text(s.label),
+                              selected: _groupSort == s,
+                              onSelected: (_) => setState(() => _groupSort = s),
+                            ),
+                        ],
+                      ),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            'Subgroup sort:',
+                            style: theme.textTheme.labelMedium,
                           ),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
+                          for (final s in _SortMode.values)
+                            ChoiceChip(
+                              label: Text(s.label),
+                              selected: _subgroupSort == s,
+                              onSelected: (_) =>
+                                  setState(() => _subgroupSort = s),
+                            ),
+                          FilterChip(
+                            label: const Text('Sort chords'),
+                            selected: _sortChordsDesc,
+                            onSelected: (v) =>
+                                setState(() => _sortChordsDesc = v),
+                          ),
+                        ],
+                      ),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text('Palette:', style: theme.textTheme.labelMedium),
+                          for (final p in _ChordPalette.values)
+                            ChoiceChip(
+                              label: Text(p.label),
+                              selected: _palette == p,
+                              onSelected: (_) => setState(() => _palette = p),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
         const SizedBox(height: 16),
 
         // Interactive chord canvas card.
-        Card.outlined(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  height: 28,
-                  child: Row(
-                    children: [
-                      Text(
-                        '${chords.groups.length} groups · ${chords.length} '
-                        '${_mode == _ChordMode.directed ? 'arrows' : 'chords'} '
-                        '· layout $elapsedLabel',
-                        maxLines: 1,
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: cs.primary,
+        RepaintBoundary(
+          child: Card.outlined(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    height: 28,
+                    child: Row(
+                      children: [
+                        Text(
+                          '${chords.groups.length} groups · ${chords.length} '
+                          '$linkLabel '
+                          '· layout $elapsedLabel',
+                          maxLines: 1,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: cs.primary,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: safeActive != null
-                            ? Align(
-                                alignment: Alignment.centerLeft,
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    color: cs.surfaceContainerHighest
-                                        .withValues(alpha: 0.6),
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: cs.outlineVariant,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: safeActive != null
+                              ? Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: cs.surfaceContainerHighest
+                                          .withValues(alpha: 0.6),
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: cs.outlineVariant,
+                                      ),
                                     ),
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 3,
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        SizedBox(
-                                          width: 10,
-                                          height: 10,
-                                          child: DecoratedBox(
-                                            decoration: BoxDecoration(
-                                              color:
-                                                  colors[safeActive %
-                                                      colors.length],
-                                              shape: BoxShape.circle,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          SizedBox(
+                                            width: 10,
+                                            height: 10,
+                                            child: DecoratedBox(
+                                              decoration: BoxDecoration(
+                                                color:
+                                                    colors[safeActive %
+                                                        colors.length],
+                                                shape: BoxShape.circle,
+                                              ),
                                             ),
                                           ),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Flexible(
-                                          child: Text(
-                                            activeLabel!,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: theme.textTheme.labelMedium,
-                                          ),
-                                        ),
-                                        if (_pinnedGroup != null) ...[
-                                          const SizedBox(width: 4),
-                                          GestureDetector(
-                                            onTap: () => setState(() {
-                                              _pinnedGroup = null;
-                                              _hoveredGroup = null;
-                                            }),
-                                            child: Icon(
-                                              Icons.close,
-                                              size: 14,
-                                              color: cs.onSurfaceVariant,
+                                          const SizedBox(width: 6),
+                                          Flexible(
+                                            child: Text(
+                                              activeLabel!,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style:
+                                                  theme.textTheme.labelMedium,
                                             ),
                                           ),
+                                          if (_pinnedGroup != null) ...[
+                                            const SizedBox(width: 4),
+                                            GestureDetector(
+                                              onTap: () => setState(() {
+                                                _pinnedGroup = null;
+                                                _hoveredGroup = null;
+                                              }),
+                                              child: Icon(
+                                                Icons.close,
+                                                size: 14,
+                                                color: cs.onSurfaceVariant,
+                                              ),
+                                            ),
+                                          ],
                                         ],
-                                      ],
+                                      ),
                                     ),
                                   ),
+                                )
+                              : Text(
+                                  'Hover or tap any outer arc or legend chip '
+                                  'to isolate its ribbons',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: cs.onSurfaceVariant,
+                                  ),
                                 ),
-                              )
-                            : Text(
-                                'Hover or tap any outer arc or legend chip to '
-                                'isolate its ribbons',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: cs.onSurfaceVariant,
-                                ),
-                              ),
-                      ),
-                    ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final side = math.min<double>(constraints.maxWidth, 500);
-                    final canvasSize = Size(constraints.maxWidth, side);
-                    return SizedBox(
-                      width: canvasSize.width,
-                      height: canvasSize.height,
-                      child: MouseRegion(
-                        onHover: (e) {
-                          final hit = _hitTestGroup(
-                            e.localPosition,
-                            canvasSize,
-                            chords.groups,
-                          );
-                          if (hit != _hoveredGroup) {
-                            setState(() => _hoveredGroup = hit);
-                          }
-                        },
-                        onExit: (_) {
-                          if (_hoveredGroup != null) {
-                            setState(() => _hoveredGroup = null);
-                          }
-                        },
-                        child: GestureDetector(
-                          onTapDown: (d) {
+                  const SizedBox(height: 12),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final side = math.min<double>(constraints.maxWidth, 500);
+                      final canvasSize = Size(constraints.maxWidth, side);
+                      return SizedBox(
+                        width: canvasSize.width,
+                        height: canvasSize.height,
+                        child: MouseRegion(
+                          onHover: (e) {
                             final hit = _hitTestGroup(
-                              d.localPosition,
+                              e.localPosition,
                               canvasSize,
                               chords.groups,
                             );
-                            setState(() {
-                              _pinnedGroup = hit == _pinnedGroup ? null : hit;
-                            });
+                            if (hit != _hoveredGroup) {
+                              setState(() => _hoveredGroup = hit);
+                            }
                           },
-                          child: CustomPaint(
-                            size: canvasSize,
-                            painter: _ChordDiagramPainter(
-                              chords: chords,
-                              labels: data.labels,
-                              colors: colors,
-                              directed: _mode == _ChordMode.directed,
-                              headRadius: _headRadius,
-                              activeGroup: safeActive,
-                              textColor: cs.onSurface,
-                              surfaceColor: cs.surface,
-                              outlineColor: cs.outlineVariant,
+                          onExit: (_) {
+                            if (_hoveredGroup != null) {
+                              setState(() => _hoveredGroup = null);
+                            }
+                          },
+                          child: GestureDetector(
+                            onTapDown: (d) {
+                              final hit = _hitTestGroup(
+                                d.localPosition,
+                                canvasSize,
+                                chords.groups,
+                              );
+                              setState(() {
+                                _pinnedGroup = hit == _pinnedGroup ? null : hit;
+                              });
+                            },
+                            child: RepaintBoundary(
+                              child: CustomPaint(
+                                size: canvasSize,
+                                painter: _ChordDiagramPainter(
+                                  chords: chords,
+                                  labels: data.labels,
+                                  colors: colors,
+                                  directed: _mode == _ChordMode.directed,
+                                  headRadius: _headRadius,
+                                  activeGroup: safeActive,
+                                  textColor: cs.onSurface,
+                                  surfaceColor: cs.surface,
+                                  outlineColor: cs.outlineVariant,
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    );
-                  },
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    for (var i = 0; i < data.labels.length; ++i)
-                      FilterChip(
-                        showCheckmark: false,
-                        avatar: CircleAvatar(
-                          backgroundColor: colors[i % colors.length],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      for (var i = 0; i < data.labels.length; ++i)
+                        FilterChip(
+                          showCheckmark: false,
+                          avatar: CircleAvatar(
+                            backgroundColor: colors[i % colors.length],
+                          ),
+                          label: Text(data.labels[i]),
+                          selected: safeActive == i,
+                          onSelected: (selected) => setState(() {
+                            _pinnedGroup = selected ? i : null;
+                            _hoveredGroup = null;
+                          }),
                         ),
-                        label: Text(data.labels[i]),
-                        selected: safeActive == i,
-                        onSelected: (selected) => setState(() {
-                          _pinnedGroup = selected ? i : null;
-                          _hoveredGroup = null;
-                        }),
-                      ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

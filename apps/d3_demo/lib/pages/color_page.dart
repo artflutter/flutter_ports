@@ -108,19 +108,28 @@ class _ColorDemoPageState() extends State<ColorDemoPage> {
                   ),
                 ),
                 const SizedBox(height: 20),
-                _buildInspectorCard(
-                  theme,
-                  uiColor: uiColor,
-                  inGamut: inGamut,
-                  rgb: rgb,
-                  hsl: hsl,
-                  lab: lab,
-                  cube: cube,
+                RepaintBoundary(
+                  child: _buildInspectorCard(
+                    theme,
+                    uiColor: uiColor,
+                    inGamut: inGamut,
+                    rgb: rgb,
+                    hsl: hsl,
+                    lab: lab,
+                    cube: cube,
+                  ),
                 ),
                 const SizedBox(height: 16),
-                _buildGamutSlicerCard(theme),
+                RepaintBoundary(child: _buildGamutSlicerCard(theme)),
                 const SizedBox(height: 16),
-                _buildPerceptualLadderCard(theme, rgb: rgb, hsl: hsl, lab: lab),
+                RepaintBoundary(
+                  child: _buildPerceptualLadderCard(
+                    theme,
+                    rgb: rgb,
+                    hsl: hsl,
+                    lab: lab,
+                  ),
+                ),
               ],
             ),
           ),
@@ -158,7 +167,11 @@ class _ColorDemoPageState() extends State<ColorDemoPage> {
                   height: 84,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(14),
-                    child: CustomPaint(painter: _CheckerColorPainter(uiColor)),
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _CheckerColorPainter(uiColor),
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -329,14 +342,16 @@ class _ColorDemoPageState() extends State<ColorDemoPage> {
                     onPanUpdate: (d) => pickAt(d.localPosition, size),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      child: CustomPaint(
-                        size: size,
-                        painter: _HclGamutPainter(
-                          lightness: l,
-                          selectedHue: h,
-                          selectedChroma: c,
-                          outOfGamutColor:
-                              theme.colorScheme.surfaceContainerHighest,
+                      child: RepaintBoundary(
+                        child: CustomPaint(
+                          size: size,
+                          painter: _HclGamutPainter(
+                            lightness: l,
+                            selectedHue: h,
+                            selectedChroma: c,
+                            outOfGamutColor:
+                                theme.colorScheme.surfaceContainerHighest,
+                          ),
                         ),
                       ),
                     ),

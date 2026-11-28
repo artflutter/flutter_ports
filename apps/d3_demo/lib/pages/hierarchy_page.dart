@@ -249,12 +249,17 @@ class _HierarchyDemoPageState() extends State<HierarchyDemoPage> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                switch (_view) {
-                  _HierarchyView.treemap => _buildTreemapCard(theme, palette),
-                  _HierarchyView.sunburst => _buildSunburstCard(theme, palette),
-                  _HierarchyView.pack => _buildPackCard(theme, palette),
-                  _HierarchyView.tree => _buildTreeCard(theme, palette),
-                },
+                RepaintBoundary(
+                  child: switch (_view) {
+                    _HierarchyView.treemap => _buildTreemapCard(theme, palette),
+                    _HierarchyView.sunburst => _buildSunburstCard(
+                      theme,
+                      palette,
+                    ),
+                    _HierarchyView.pack => _buildPackCard(theme, palette),
+                    _HierarchyView.tree => _buildTreeCard(theme, palette),
+                  },
+                ),
               ],
             ),
           ),
@@ -271,20 +276,22 @@ class _HierarchyDemoPageState() extends State<HierarchyDemoPage> {
         children: [
           SizedBox(
             height: 380,
-            child: CustomPaint(
-              painter: _TreemapPainter(
-                root: _baseHierarchy,
-                tile: _resolveTile(),
-                paddingInner: _paddingInner,
-                paddingOuter: _paddingOuter,
-                paddingTop: _paddingTop,
-                round: _roundTreemap,
-                palette: palette,
-                surfaceColor: theme.colorScheme.surfaceContainerLow,
-                borderColor: theme.colorScheme.surface,
-                textColor: theme.colorScheme.onSurface,
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: _TreemapPainter(
+                  root: _baseHierarchy,
+                  tile: _resolveTile(),
+                  paddingInner: _paddingInner,
+                  paddingOuter: _paddingOuter,
+                  paddingTop: _paddingTop,
+                  round: _roundTreemap,
+                  palette: palette,
+                  surfaceColor: theme.colorScheme.surfaceContainerLow,
+                  borderColor: theme.colorScheme.surface,
+                  textColor: theme.colorScheme.onSurface,
+                ),
+                child: const SizedBox.expand(),
               ),
-              child: const SizedBox.expand(),
             ),
           ),
           const Divider(height: 1),
@@ -355,16 +362,18 @@ class _HierarchyDemoPageState() extends State<HierarchyDemoPage> {
         children: [
           SizedBox(
             height: 380,
-            child: CustomPaint(
-              painter: _SunburstPainter(
-                root: _baseHierarchy,
-                innerHoleRatio: _sunburstInnerHole,
-                padAngle: _sunburstPadAngle,
-                cornerRadius: _sunburstCornerRadius,
-                palette: palette,
-                labelColor: theme.colorScheme.onSurface,
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: _SunburstPainter(
+                  root: _baseHierarchy,
+                  innerHoleRatio: _sunburstInnerHole,
+                  padAngle: _sunburstPadAngle,
+                  cornerRadius: _sunburstCornerRadius,
+                  palette: palette,
+                  labelColor: theme.colorScheme.onSurface,
+                ),
+                child: const SizedBox.expand(),
               ),
-              child: const SizedBox.expand(),
             ),
           ),
           const Divider(height: 1),
@@ -463,17 +472,19 @@ class _HierarchyDemoPageState() extends State<HierarchyDemoPage> {
                       }
                     });
                   },
-                  child: CustomPaint(
-                    painter: _PackPainter(
-                      packedRoot: packed,
-                      focusNode: focusNode,
-                      diameter: diameter,
-                      highlight: _packHighlight,
-                      palette: palette,
-                      borderColor: theme.colorScheme.outlineVariant,
-                      labelColor: theme.colorScheme.onSurface,
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      painter: _PackPainter(
+                        packedRoot: packed,
+                        focusNode: focusNode,
+                        diameter: diameter,
+                        highlight: _packHighlight,
+                        palette: palette,
+                        borderColor: theme.colorScheme.outlineVariant,
+                        labelColor: theme.colorScheme.onSurface,
+                      ),
+                      child: const SizedBox.expand(),
                     ),
-                    child: const SizedBox.expand(),
                   ),
                 );
               },
@@ -543,16 +554,18 @@ class _HierarchyDemoPageState() extends State<HierarchyDemoPage> {
         children: [
           SizedBox(
             height: 430,
-            child: CustomPaint(
-              painter: _TreePainter(
-                root: _baseHierarchy,
-                algorithm: _treeAlgorithm,
-                orientation: _treeOrientation,
-                palette: palette,
-                linkColor: theme.colorScheme.outline,
-                labelColor: theme.colorScheme.onSurface,
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: _TreePainter(
+                  root: _baseHierarchy,
+                  algorithm: _treeAlgorithm,
+                  orientation: _treeOrientation,
+                  palette: palette,
+                  linkColor: theme.colorScheme.outline,
+                  labelColor: theme.colorScheme.onSurface,
+                ),
+                child: const SizedBox.expand(),
               ),
-              child: const SizedBox.expand(),
             ),
           ),
           const Divider(height: 1),

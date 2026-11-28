@@ -185,207 +185,222 @@ class _ShapeDemoPageState() extends State<ShapeDemoPage> {
         _curveKind != _CurveKind.cardinalClosed &&
         _curveKind != _CurveKind.catmullRomClosed;
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: 280,
-            child: CustomPaint(
-              painter: _CurvesPainter(
-                curve: _resolveCurve(),
-                fillArea: _fillArea && allowArea,
-                showPoints: _showPoints,
-                strokeColor: theme.colorScheme.primary,
-                fillColor: theme.colorScheme.primary.withValues(alpha: 0.16),
-                dotColor: theme.colorScheme.tertiary,
-                gridColor: theme.colorScheme.outlineVariant.withValues(
-                  alpha: 0.35,
+    return RepaintBoundary(
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: 280,
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _CurvesPainter(
+                    curve: _resolveCurve(),
+                    fillArea: _fillArea && allowArea,
+                    showPoints: _showPoints,
+                    strokeColor: theme.colorScheme.primary,
+                    fillColor: theme.colorScheme.primary.withValues(
+                      alpha: 0.16,
+                    ),
+                    dotColor: theme.colorScheme.tertiary,
+                    gridColor: theme.colorScheme.outlineVariant.withValues(
+                      alpha: 0.35,
+                    ),
+                  ),
+                  child: const SizedBox.expand(),
                 ),
               ),
-              child: const SizedBox.expand(),
             ),
-          ),
-          const Divider(height: 1),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final k in _CurveKind.values)
-                      ChoiceChip(
-                        label: Text(k.label),
-                        selected: _curveKind == k,
-                        onSelected: (_) => setState(() => _curveKind = k),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                if (_curveKind.hasParam)
-                  _SliderRow(
-                    label: 'Curve $_paramLabel',
-                    value: _curveParam,
-                    min: 0,
-                    max: 1,
-                    display: _curveParam.toStringAsFixed(2),
-                    onChanged: (v) => setState(() => _curveParam = v),
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final k in _CurveKind.values)
+                        ChoiceChip(
+                          label: Text(k.label),
+                          selected: _curveKind == k,
+                          onSelected: (_) => setState(() => _curveKind = k),
+                        ),
+                    ],
                   ),
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Fill area beneath curve'),
-                  value: _fillArea && allowArea,
-                  onChanged: allowArea
-                      ? (v) => setState(() => _fillArea = v)
-                      : null,
-                ),
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Show data points'),
-                  value: _showPoints,
-                  onChanged: (v) => setState(() => _showPoints = v),
-                ),
-              ],
+                  const SizedBox(height: 12),
+                  if (_curveKind.hasParam)
+                    _SliderRow(
+                      label: 'Curve $_paramLabel',
+                      value: _curveParam,
+                      min: 0,
+                      max: 1,
+                      display: _curveParam.toStringAsFixed(2),
+                      onChanged: (v) => setState(() => _curveParam = v),
+                    ),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Fill area beneath curve'),
+                    value: _fillArea && allowArea,
+                    onChanged: allowArea
+                        ? (v) => setState(() => _fillArea = v)
+                        : null,
+                  ),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Show data points'),
+                    value: _showPoints,
+                    onChanged: (v) => setState(() => _showPoints = v),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildArcPieCard(ThemeData theme, List<Color> palette) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: 300,
-            child: CustomPaint(
-              painter: _ArcPiePainter(
-                innerRatio: _innerRatio,
-                cornerRadius: _cornerRadius,
-                padAngle: _padAngle,
-                sortPie: _sortPie,
-                palette: palette,
-                labelColor: theme.colorScheme.onPrimary,
+    return RepaintBoundary(
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: 300,
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _ArcPiePainter(
+                    innerRatio: _innerRatio,
+                    cornerRadius: _cornerRadius,
+                    padAngle: _padAngle,
+                    sortPie: _sortPie,
+                    palette: palette,
+                    labelColor: theme.colorScheme.onPrimary,
+                  ),
+                  child: const SizedBox.expand(),
+                ),
               ),
-              child: const SizedBox.expand(),
             ),
-          ),
-          const Divider(height: 1),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _SliderRow(
-                  label: 'Inner radius',
-                  value: _innerRatio,
-                  min: 0,
-                  max: 0.78,
-                  display: '${(_innerRatio * 100).round()}%',
-                  onChanged: (v) => setState(() => _innerRatio = v),
-                ),
-                _SliderRow(
-                  label: 'Corner radius',
-                  value: _cornerRadius,
-                  min: 0,
-                  max: 24,
-                  display: '${_cornerRadius.round()} px',
-                  onChanged: (v) => setState(() => _cornerRadius = v),
-                ),
-                _SliderRow(
-                  label: 'Pad angle',
-                  value: _padAngle,
-                  min: 0,
-                  max: 0.12,
-                  display: '${(_padAngle * 180 / math.pi).toStringAsFixed(1)}°',
-                  onChanged: (v) => setState(() => _padAngle = v),
-                ),
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Sort slices descending'),
-                  value: _sortPie,
-                  onChanged: (v) => setState(() => _sortPie = v),
-                ),
-              ],
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _SliderRow(
+                    label: 'Inner radius',
+                    value: _innerRatio,
+                    min: 0,
+                    max: 0.78,
+                    display: '${(_innerRatio * 100).round()}%',
+                    onChanged: (v) => setState(() => _innerRatio = v),
+                  ),
+                  _SliderRow(
+                    label: 'Corner radius',
+                    value: _cornerRadius,
+                    min: 0,
+                    max: 24,
+                    display: '${_cornerRadius.round()} px',
+                    onChanged: (v) => setState(() => _cornerRadius = v),
+                  ),
+                  _SliderRow(
+                    label: 'Pad angle',
+                    value: _padAngle,
+                    min: 0,
+                    max: 0.12,
+                    display:
+                        '${(_padAngle * 180 / math.pi).toStringAsFixed(1)}°',
+                    onChanged: (v) => setState(() => _padAngle = v),
+                  ),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Sort slices descending'),
+                    value: _sortPie,
+                    onChanged: (v) => setState(() => _sortPie = v),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildStackCard(ThemeData theme, List<Color> palette) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: 300,
-            child: CustomPaint(
-              painter: _StreamgraphPainter(
-                offsetKind: _offsetKind,
-                orderKind: _orderKind,
-                smooth: _smoothStack,
-                palette: palette,
-                axisColor: theme.colorScheme.outlineVariant,
+    return RepaintBoundary(
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: 300,
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _StreamgraphPainter(
+                    offsetKind: _offsetKind,
+                    orderKind: _orderKind,
+                    smooth: _smoothStack,
+                    palette: palette,
+                    axisColor: theme.colorScheme.outlineVariant,
+                  ),
+                  child: const SizedBox.expand(),
+                ),
               ),
-              child: const SizedBox.expand(),
             ),
-          ),
-          const Divider(height: 1),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('Stack offset', style: theme.textTheme.labelLarge),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final o in _StackOffsetKind.values)
-                      ChoiceChip(
-                        label: Text(o.label),
-                        selected: _offsetKind == o,
-                        onSelected: (_) => setState(() => _offsetKind = o),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text('Stack order', style: theme.textTheme.labelLarge),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final r in _StackOrderKind.values)
-                      ChoiceChip(
-                        label: Text(r.label),
-                        selected: _orderKind == r,
-                        onSelected: (_) => setState(() => _orderKind = r),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Smooth basis curve'),
-                  value: _smoothStack,
-                  onChanged: (v) => setState(() => _smoothStack = v),
-                ),
-              ],
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('Stack offset', style: theme.textTheme.labelLarge),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final o in _StackOffsetKind.values)
+                        ChoiceChip(
+                          label: Text(o.label),
+                          selected: _offsetKind == o,
+                          onSelected: (_) => setState(() => _offsetKind = o),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text('Stack order', style: theme.textTheme.labelLarge),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final r in _StackOrderKind.values)
+                        ChoiceChip(
+                          label: Text(r.label),
+                          selected: _orderKind == r,
+                          onSelected: (_) => setState(() => _orderKind = r),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Smooth basis curve'),
+                    value: _smoothStack,
+                    onChanged: (v) => setState(() => _smoothStack = v),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -394,88 +409,96 @@ class _ShapeDemoPageState() extends State<ShapeDemoPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Card(
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-                child: Text(
-                  'All 13 Built-In Symbols (7 Fill + 7 Stroke)',
-                  style: theme.textTheme.titleMedium,
-                ),
-              ),
-              SizedBox(
-                height: 180,
-                child: CustomPaint(
-                  painter: _SymbolsPainter(
-                    symbolSize: _symbolSize,
-                    palette: palette,
-                    labelColor: theme.colorScheme.onSurfaceVariant,
+        RepaintBoundary(
+          child: Card(
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+                  child: Text(
+                    'All 13 Built-In Symbols (7 Fill + 7 Stroke)',
+                    style: theme.textTheme.titleMedium,
                   ),
-                  child: const SizedBox.expand(),
                 ),
-              ),
-              const Divider(height: 1),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
+                SizedBox(
+                  height: 180,
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      painter: _SymbolsPainter(
+                        symbolSize: _symbolSize,
+                        palette: palette,
+                        labelColor: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
                 ),
-                child: _SliderRow(
-                  label: 'Symbol area',
-                  value: _symbolSize,
-                  min: 32,
-                  max: 420,
-                  display: '${_symbolSize.round()} px²',
-                  onChanged: (v) => setState(() => _symbolSize = v),
+                const Divider(height: 1),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: _SliderRow(
+                    label: 'Symbol area',
+                    value: _symbolSize,
+                    min: 32,
+                    max: 420,
+                    display: '${_symbolSize.round()} px²',
+                    onChanged: (v) => setState(() => _symbolSize = v),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 16),
-        Card(
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-                child: Text(
-                  'Tree & Hierarchy Links',
-                  style: theme.textTheme.titleMedium,
-                ),
-              ),
-              SizedBox(
-                height: 240,
-                child: CustomPaint(
-                  painter: _LinksPainter(
-                    mode: _linkMode,
-                    strokeColor: theme.colorScheme.primary,
-                    nodeColor: theme.colorScheme.tertiary,
+        RepaintBoundary(
+          child: Card(
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+                  child: Text(
+                    'Tree & Hierarchy Links',
+                    style: theme.textTheme.titleMedium,
                   ),
-                  child: const SizedBox.expand(),
                 ),
-              ),
-              const Divider(height: 1),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final m in _LinkMode.values)
-                      ChoiceChip(
-                        label: Text(m.label),
-                        selected: _linkMode == m,
-                        onSelected: (_) => setState(() => _linkMode = m),
+                SizedBox(
+                  height: 240,
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      painter: _LinksPainter(
+                        mode: _linkMode,
+                        strokeColor: theme.colorScheme.primary,
+                        nodeColor: theme.colorScheme.tertiary,
                       ),
-                  ],
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
                 ),
-              ),
-            ],
+                const Divider(height: 1),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final m in _LinkMode.values)
+                        ChoiceChip(
+                          label: Text(m.label),
+                          selected: _linkMode == m,
+                          onSelected: (_) => setState(() => _linkMode = m),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ],

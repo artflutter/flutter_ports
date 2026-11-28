@@ -176,145 +176,154 @@ class _PathDemoPageState() extends State<PathDemoPage> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                Card(
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(
-                        height: 260,
-                        child: CustomPaint(
-                          painter: _D3PathPainter(
-                            drawInto: _drawInto,
-                            strokeColor: theme.colorScheme.primary,
-                            fillColor: theme.colorScheme.primary.withValues(
-                              alpha: 0.14,
-                            ),
-                            gridColor: theme.colorScheme.outlineVariant
-                                .withValues(alpha: 0.4),
-                            showGrid: _showGuides,
-                            fillShape: _preset != _PathPreset.cubicWave,
-                          ),
-                          child: const SizedBox.expand(),
-                        ),
-                      ),
-                      const Divider(height: 1),
-                      Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (_preset == _PathPreset.roundedBadge ||
-                                _preset == _PathPreset.gaugeArc)
-                              _SliderRow(
-                                label: _preset == _PathPreset.roundedBadge
-                                    ? 'Corner radius'
-                                    : 'Ring thickness',
-                                value: _radius,
-                                min: 0,
-                                max: 80,
-                                display: '${_radius.round()} px',
-                                onChanged: (v) => setState(() => _radius = v),
-                              ),
-                            if (_preset == _PathPreset.gaugeArc) ...[
-                              _SliderRow(
-                                label: 'Sweep angle',
-                                value: _sweepDegrees,
-                                min: 15,
-                                max: 360,
-                                display: '${_sweepDegrees.round()}°',
-                                onChanged: (v) =>
-                                    setState(() => _sweepDegrees = v),
-                              ),
-                              SwitchListTile.adaptive(
-                                contentPadding: EdgeInsets.zero,
-                                title: const Text('Counter-clockwise (ccw)'),
-                                value: _ccw,
-                                onChanged: (v) => setState(() => _ccw = v),
-                              ),
-                            ],
-                            if (_preset == _PathPreset.cubicWave ||
-                                _preset == _PathPreset.quadRibbon)
-                              _SliderRow(
-                                label: 'Curve amplitude',
-                                value: _curveHeight,
-                                min: 10,
-                                max: 110,
-                                display: '${_curveHeight.round()} px',
-                                onChanged: (v) =>
-                                    setState(() => _curveHeight = v),
-                              ),
-                            SwitchListTile.adaptive(
-                              contentPadding: EdgeInsets.zero,
-                              title: const Text('Show coordinate grid'),
-                              value: _showGuides,
-                              onChanged: (v) => setState(() => _showGuides = v),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
+                RepaintBoundary(
+                  child: Card(
+                    clipBehavior: Clip.antiAlias,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                _digits != null && savedPct > 0
-                                    ? 'SVG Path Output (${activeSvg.length} '
-                                          'chars, -$savedPct% vs full)'
-                                    : 'SVG Path Output (${activeSvg.length} '
-                                          'chars)',
-                                style: theme.textTheme.titleMedium,
+                        SizedBox(
+                          height: 260,
+                          child: RepaintBoundary(
+                            child: CustomPaint(
+                              painter: _D3PathPainter(
+                                drawInto: _drawInto,
+                                strokeColor: theme.colorScheme.primary,
+                                fillColor: theme.colorScheme.primary.withValues(
+                                  alpha: 0.14,
+                                ),
+                                gridColor: theme.colorScheme.outlineVariant
+                                    .withValues(alpha: 0.4),
+                                showGrid: _showGuides,
+                                fillShape: _preset != _PathPreset.cubicWave,
                               ),
+                              child: const SizedBox.expand(),
                             ),
-                            FilledButton.tonalIcon(
-                              onPressed: () => _copySvg(activeSvg),
-                              icon: const Icon(Icons.copy, size: 18),
-                              label: const Text('Copy d'),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            ChoiceChip(
-                              label: const Text('path() full'),
-                              selected: _digits == null,
-                              onSelected: (_) => setState(() => _digits = null),
-                            ),
-                            for (final d in const [0, 1, 2, 3, 6])
-                              ChoiceChip(
-                                label: Text('pathRound($d)'),
-                                selected: _digits == d,
-                                onSelected: (_) => setState(() => _digits = d),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(8),
                           ),
-                          child: SelectableText(
-                            activeSvg,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              fontFamily: 'monospace',
-                            ),
+                        ),
+                        const Divider(height: 1),
+                        Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (_preset == _PathPreset.roundedBadge ||
+                                  _preset == _PathPreset.gaugeArc)
+                                _SliderRow(
+                                  label: _preset == _PathPreset.roundedBadge
+                                      ? 'Corner radius'
+                                      : 'Ring thickness',
+                                  value: _radius,
+                                  min: 0,
+                                  max: 80,
+                                  display: '${_radius.round()} px',
+                                  onChanged: (v) => setState(() => _radius = v),
+                                ),
+                              if (_preset == _PathPreset.gaugeArc) ...[
+                                _SliderRow(
+                                  label: 'Sweep angle',
+                                  value: _sweepDegrees,
+                                  min: 15,
+                                  max: 360,
+                                  display: '${_sweepDegrees.round()}°',
+                                  onChanged: (v) =>
+                                      setState(() => _sweepDegrees = v),
+                                ),
+                                SwitchListTile.adaptive(
+                                  contentPadding: EdgeInsets.zero,
+                                  title: const Text('Counter-clockwise (ccw)'),
+                                  value: _ccw,
+                                  onChanged: (v) => setState(() => _ccw = v),
+                                ),
+                              ],
+                              if (_preset == _PathPreset.cubicWave ||
+                                  _preset == _PathPreset.quadRibbon)
+                                _SliderRow(
+                                  label: 'Curve amplitude',
+                                  value: _curveHeight,
+                                  min: 10,
+                                  max: 110,
+                                  display: '${_curveHeight.round()} px',
+                                  onChanged: (v) =>
+                                      setState(() => _curveHeight = v),
+                                ),
+                              SwitchListTile.adaptive(
+                                contentPadding: EdgeInsets.zero,
+                                title: const Text('Show coordinate grid'),
+                                value: _showGuides,
+                                onChanged: (v) =>
+                                    setState(() => _showGuides = v),
+                              ),
+                            ],
                           ),
                         ),
                       ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                RepaintBoundary(
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  _digits != null && savedPct > 0
+                                      ? 'SVG Path Output (${activeSvg.length} '
+                                            'chars, -$savedPct% vs full)'
+                                      : 'SVG Path Output (${activeSvg.length} '
+                                            'chars)',
+                                  style: theme.textTheme.titleMedium,
+                                ),
+                              ),
+                              FilledButton.tonalIcon(
+                                onPressed: () => _copySvg(activeSvg),
+                                icon: const Icon(Icons.copy, size: 18),
+                                label: const Text('Copy d'),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              ChoiceChip(
+                                label: const Text('path() full'),
+                                selected: _digits == null,
+                                onSelected: (_) =>
+                                    setState(() => _digits = null),
+                              ),
+                              for (final d in const [0, 1, 2, 3, 6])
+                                ChoiceChip(
+                                  label: Text('pathRound($d)'),
+                                  selected: _digits == d,
+                                  onSelected: (_) =>
+                                      setState(() => _digits = d),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: SelectableText(
+                              activeSvg,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                fontFamily: 'monospace',
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

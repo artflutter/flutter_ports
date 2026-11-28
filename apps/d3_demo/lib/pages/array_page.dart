@@ -204,387 +204,407 @@ class _ArrayDemoPageState() extends State<ArrayDemoPage> {
         const SizedBox(height: 16),
 
         // 1. Histogram / Binning Explorer
-        Card.outlined(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Histogram & Binning Explorer',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    FilledButton.tonalIcon(
-                      onPressed: _resample,
-                      icon: const Icon(Icons.refresh, size: 18),
-                      label: const Text('Resample'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final dist in _Distribution.values)
-                      ChoiceChip(
-                        label: Text(dist.label),
-                        selected: _distribution == dist,
-                        onSelected: (_) => _setDistribution(dist),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final rule in _ThresholdRule.values)
-                      FilterChip(
-                        label: Text(rule.label),
-                        selected: _rule == rule,
-                        onSelected: (_) => setState(() => _rule = rule),
-                      ),
-                  ],
-                ),
-                if (_rule == _ThresholdRule.custom) ...[
-                  const SizedBox(height: 8),
+        RepaintBoundary(
+          child: Card.outlined(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Row(
                     children: [
-                      Text('Target bins: $_customBins'),
                       Expanded(
-                        child: Slider(
-                          value: _customBins.toDouble(),
-                          min: 3,
-                          max: 36,
-                          divisions: 33,
-                          label: '$_customBins',
-                          onChanged: (v) =>
-                              setState(() => _customBins = v.round()),
+                        child: Text(
+                          'Histogram & Binning Explorer',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
+                      ),
+                      FilledButton.tonalIcon(
+                        onPressed: _resample,
+                        icon: const Icon(Icons.refresh, size: 18),
+                        label: const Text('Resample'),
                       ),
                     ],
                   ),
-                ],
-                const SizedBox(height: 12),
-                SizedBox(
-                  height: 190,
-                  width: double.infinity,
-                  child: CustomPaint(
-                    painter: _HistogramPainter(
-                      bins: bins,
-                      barColor: cs.primary,
-                      axisColor: cs.outline,
-                      labelColor: cs.onSurfaceVariant,
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final dist in _Distribution.values)
+                        ChoiceChip(
+                          label: Text(dist.label),
+                          selected: _distribution == dist,
+                          onSelected: (_) => _setDistribution(dist),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final rule in _ThresholdRule.values)
+                        FilterChip(
+                          label: Text(rule.label),
+                          selected: _rule == rule,
+                          onSelected: (_) => setState(() => _rule = rule),
+                        ),
+                    ],
+                  ),
+                  if (_rule == _ThresholdRule.custom) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Text('Target bins: $_customBins'),
+                        Expanded(
+                          child: Slider(
+                            value: _customBins.toDouble(),
+                            min: 3,
+                            max: 36,
+                            divisions: 33,
+                            label: '$_customBins',
+                            onChanged: (v) =>
+                                setState(() => _customBins = v.round()),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 190,
+                    width: double.infinity,
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _HistogramPainter(
+                          bins: bins,
+                          barColor: cs.primary,
+                          axisColor: cs.outline,
+                          labelColor: cs.onSurfaceVariant,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  '${bins.length} bins · n = ${_sample.length} · domain '
-                  '[${bins.first.x0.toStringAsFixed(1)}, '
-                  '${bins.last.x1.toStringAsFixed(1)}] · '
-                  'Sturges=$sturgesCount, Scott=$scottCount, FD=$fdCount',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: cs.onSurfaceVariant,
+                  const SizedBox(height: 8),
+                  Text(
+                    '${bins.length} bins · n = ${_sample.length} · domain '
+                    '[${bins.first.x0.toStringAsFixed(1)}, '
+                    '${bins.last.x1.toStringAsFixed(1)}] · '
+                    'Sturges=$sturgesCount, Scott=$scottCount, FD=$fdCount',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: cs.onSurfaceVariant,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
         const SizedBox(height: 16),
 
         // 2. Box-plot, Quantile & Statistics Readout
-        Card.outlined(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Box-Plot, Quantiles & Exact fsum Readout',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  height: 76,
-                  width: double.infinity,
-                  child: CustomPaint(
-                    painter: _BoxPlotPainter(
-                      minVal: sampleMin,
-                      q1: q1,
-                      median: med,
-                      q3: q3,
-                      maxVal: sampleMax,
-                      mean: avg,
-                      deviation: sd,
-                      primary: cs.primary,
-                      secondary: cs.tertiary,
-                      outline: cs.outline,
-                      labelColor: cs.onSurfaceVariant,
+        RepaintBoundary(
+          child: Card.outlined(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Box-Plot, Quantiles & Exact fsum Readout',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    _StatChip('fsum', exactSum.toStringAsFixed(2), cs),
-                    _StatChip('mean', avg.toStringAsFixed(2), cs),
-                    _StatChip('median', med.toStringAsFixed(2), cs),
-                    _StatChip('deviation (σ)', sd.toStringAsFixed(2), cs),
-                    _StatChip('variance (σ²)', vr.toStringAsFixed(2), cs),
-                    _StatChip('IQR (Q3−Q1)', (q3 - q1).toStringAsFixed(2), cs),
-                    _StatChip(
-                      'extent',
-                      '${sampleMin.toStringAsFixed(1)} .. '
-                          '${sampleMax.toStringAsFixed(1)}',
-                      cs,
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 76,
+                    width: double.infinity,
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _BoxPlotPainter(
+                          minVal: sampleMin,
+                          q1: q1,
+                          median: med,
+                          q3: q3,
+                          maxVal: sampleMax,
+                          mean: avg,
+                          deviation: sd,
+                          primary: cs.primary,
+                          secondary: cs.tertiary,
+                          outline: cs.outline,
+                          labelColor: cs.onSurfaceVariant,
+                        ),
+                      ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Shewchuk precision check on [1, 1e20, 1, -1e20]: '
-                  'naive sum = $naiveCancel, exact fsum = $exactCancel',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: cs.onSurfaceVariant,
                   ),
-                ),
-              ],
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      _StatChip('fsum', exactSum.toStringAsFixed(2), cs),
+                      _StatChip('mean', avg.toStringAsFixed(2), cs),
+                      _StatChip('median', med.toStringAsFixed(2), cs),
+                      _StatChip('deviation (σ)', sd.toStringAsFixed(2), cs),
+                      _StatChip('variance (σ²)', vr.toStringAsFixed(2), cs),
+                      _StatChip(
+                        'IQR (Q3−Q1)',
+                        (q3 - q1).toStringAsFixed(2),
+                        cs,
+                      ),
+                      _StatChip(
+                        'extent',
+                        '${sampleMin.toStringAsFixed(1)} .. '
+                            '${sampleMax.toStringAsFixed(1)}',
+                        cs,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Shewchuk precision check on [1, 1e20, 1, -1e20]: '
+                    'naive sum = $naiveCancel, exact fsum = $exactCancel',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: cs.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
         const SizedBox(height: 16),
 
         // 3. Interactive ticks / nice Axis-Tick Preview
-        Card.outlined(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Axis Ticks & nice() Domain Preview',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
+        RepaintBoundary(
+          child: Card.outlined(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Axis Ticks & nice() Domain Preview',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text('nice()'),
+                          const SizedBox(width: 6),
+                          Switch(
+                            value: _applyNice,
+                            onChanged: (v) => setState(() => _applyNice = v),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 110,
+                        child: Text('Start: ${_tickStart.toStringAsFixed(1)}'),
+                      ),
+                      Expanded(
+                        child: Slider(
+                          value: _tickStart,
+                          min: -120,
+                          max: 40,
+                          onChanged: (v) => setState(() => _tickStart = v),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 110,
+                        child: Text('Stop: ${_tickStop.toStringAsFixed(1)}'),
+                      ),
+                      Expanded(
+                        child: Slider(
+                          value: _tickStop,
+                          min: 45,
+                          max: 240,
+                          onChanged: (v) => setState(() => _tickStop = v),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      SizedBox(width: 110, child: Text('Count: $_tickCount')),
+                      Expanded(
+                        child: Slider(
+                          value: _tickCount.toDouble(),
+                          min: 2,
+                          max: 20,
+                          divisions: 18,
+                          onChanged: (v) =>
+                              setState(() => _tickCount = v.round()),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 64,
+                    width: double.infinity,
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _TicksPainter(
+                          start: dispStart,
+                          stop: dispStop,
+                          ticks: tickVals,
+                          axisColor: cs.primary,
+                          labelColor: cs.onSurface,
                         ),
                       ),
                     ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text('nice()'),
-                        const SizedBox(width: 6),
-                        Switch(
-                          value: _applyNice,
-                          onChanged: (v) => setState(() => _applyNice = v),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    SizedBox(
-                      width: 110,
-                      child: Text('Start: ${_tickStart.toStringAsFixed(1)}'),
-                    ),
-                    Expanded(
-                      child: Slider(
-                        value: _tickStart,
-                        min: -120,
-                        max: 40,
-                        onChanged: (v) => setState(() => _tickStart = v),
-                      ),
-                    ),
-                  ],
-                ),
-                Row(
-                  children: [
-                    SizedBox(
-                      width: 110,
-                      child: Text('Stop: ${_tickStop.toStringAsFixed(1)}'),
-                    ),
-                    Expanded(
-                      child: Slider(
-                        value: _tickStop,
-                        min: 45,
-                        max: 240,
-                        onChanged: (v) => setState(() => _tickStop = v),
-                      ),
-                    ),
-                  ],
-                ),
-                Row(
-                  children: [
-                    SizedBox(width: 110, child: Text('Count: $_tickCount')),
-                    Expanded(
-                      child: Slider(
-                        value: _tickCount.toDouble(),
-                        min: 2,
-                        max: 20,
-                        divisions: 18,
-                        onChanged: (v) =>
-                            setState(() => _tickCount = v.round()),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  height: 64,
-                  width: double.infinity,
-                  child: CustomPaint(
-                    painter: _TicksPainter(
-                      start: dispStart,
-                      stop: dispStop,
-                      ticks: tickVals,
-                      axisColor: cs.primary,
-                      labelColor: cs.onSurface,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Raw [${rawStart.toStringAsFixed(1)}, '
+                    '${rawStop.toStringAsFixed(1)}] → nice '
+                    '[${niced.$1.toStringAsFixed(1)}, '
+                    '${niced.$2.toStringAsFixed(1)}] · '
+                    '${tickVals.length} ticks · '
+                    'step=${step.toStringAsPrecision(3)} · '
+                    'increment=${inc.toStringAsPrecision(3)}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: cs.onSurfaceVariant,
                     ),
                   ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Raw [${rawStart.toStringAsFixed(1)}, '
-                  '${rawStop.toStringAsFixed(1)}] → nice '
-                  '[${niced.$1.toStringAsFixed(1)}, '
-                  '${niced.$2.toStringAsFixed(1)}] · '
-                  '${tickVals.length} ticks · '
-                  'step=${step.toStringAsPrecision(3)} · '
-                  'increment=${inc.toStringAsPrecision(3)}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: cs.onSurfaceVariant,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
         const SizedBox(height: 16),
 
         // 4. 1D / 2D Blur Smoothing Explorer
-        Card.outlined(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '1D & 2D Gaussian Blur Smoothing',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
+        RepaintBoundary(
+          child: Card.outlined(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '1D & 2D Gaussian Blur Smoothing',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                    SegmentedButton<bool>(
-                      segments: const [
-                        ButtonSegment<bool>(
-                          value: false,
-                          label: Text('1D blur'),
-                        ),
-                        ButtonSegment<bool>(
-                          value: true,
-                          label: Text('2D blur2'),
-                        ),
-                      ],
-                      selected: <bool>{_blur2d},
-                      onSelectionChanged: (s) =>
-                          setState(() => _blur2d = s.first),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    SizedBox(
-                      width: 110,
-                      child: Text(
-                        _blur2d
-                            ? 'rx: ${_blurRx.toStringAsFixed(2)}'
-                            : 'Radius r: ${_blurRx.toStringAsFixed(2)}',
+                      SegmentedButton<bool>(
+                        segments: const [
+                          ButtonSegment<bool>(
+                            value: false,
+                            label: Text('1D blur'),
+                          ),
+                          ButtonSegment<bool>(
+                            value: true,
+                            label: Text('2D blur2'),
+                          ),
+                        ],
+                        selected: <bool>{_blur2d},
+                        onSelectionChanged: (s) =>
+                            setState(() => _blur2d = s.first),
                       ),
-                    ),
-                    Expanded(
-                      child: Slider(
-                        value: _blurRx,
-                        max: 6,
-                        divisions: 24,
-                        label: _blurRx.toStringAsFixed(2),
-                        onChanged: (v) => setState(() => _blurRx = v),
-                      ),
-                    ),
-                  ],
-                ),
-                if (_blur2d)
+                    ],
+                  ),
+                  const SizedBox(height: 10),
                   Row(
                     children: [
                       SizedBox(
                         width: 110,
-                        child: Text('ry: ${_blurRy.toStringAsFixed(2)}'),
+                        child: Text(
+                          _blur2d
+                              ? 'rx: ${_blurRx.toStringAsFixed(2)}'
+                              : 'Radius r: ${_blurRx.toStringAsFixed(2)}',
+                        ),
                       ),
                       Expanded(
                         child: Slider(
-                          value: _blurRy,
+                          value: _blurRx,
                           max: 6,
                           divisions: 24,
-                          label: _blurRy.toStringAsFixed(2),
-                          onChanged: (v) => setState(() => _blurRy = v),
+                          label: _blurRx.toStringAsFixed(2),
+                          onChanged: (v) => setState(() => _blurRx = v),
                         ),
                       ),
                     ],
                   ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  height: 170,
-                  width: double.infinity,
-                  child: _blur2d
-                      ? CustomPaint(
-                          painter: _Blur2Painter(
-                            data: blurred2dData.data,
-                            width: _gridW,
-                            height: _gridH,
-                          ),
-                        )
-                      : CustomPaint(
-                          painter: _Blur1Painter(
-                            raw: _signal1d,
-                            smoothed: blurred1d,
-                            rawColor: cs.outline.withValues(alpha: 0.6),
-                            smoothColor: cs.primary,
+                  if (_blur2d)
+                    Row(
+                      children: [
+                        SizedBox(
+                          width: 110,
+                          child: Text('ry: ${_blurRy.toStringAsFixed(2)}'),
+                        ),
+                        Expanded(
+                          child: Slider(
+                            value: _blurRy,
+                            max: 6,
+                            divisions: 24,
+                            label: _blurRy.toStringAsFixed(2),
+                            onChanged: (v) => setState(() => _blurRy = v),
                           ),
                         ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  _blur2d
-                      ? '24×16 scalar field smoothed in-place via blur2() and '
-                            'rendered with Viridis.'
-                      : 'Raw noisy waveform (gray) vs 3-pass box-blur '
-                            'approximation via blur(values, r).',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: cs.onSurfaceVariant,
+                      ],
+                    ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 170,
+                    width: double.infinity,
+                    child: RepaintBoundary(
+                      child: _blur2d
+                          ? CustomPaint(
+                              painter: _Blur2Painter(
+                                data: blurred2dData.data,
+                                width: _gridW,
+                                height: _gridH,
+                              ),
+                            )
+                          : CustomPaint(
+                              painter: _Blur1Painter(
+                                raw: _signal1d,
+                                smoothed: blurred1d,
+                                rawColor: cs.outline.withValues(alpha: 0.6),
+                                smoothColor: cs.primary,
+                              ),
+                            ),
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 6),
+                  Text(
+                    _blur2d
+                        ? '24×16 scalar field smoothed in-place via blur2() '
+                              'and rendered with Viridis.'
+                        : 'Raw noisy waveform (gray) vs 3-pass box-blur '
+                              'approximation via blur(values, r).',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: cs.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

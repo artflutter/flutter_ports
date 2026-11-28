@@ -217,9 +217,9 @@ class _ChromaticDemoPageState()
                   ),
                 ),
                 const SizedBox(height: 20),
-                _buildHeatmapCard(theme),
+                RepaintBoundary(child: _buildHeatmapCard(theme)),
                 const SizedBox(height: 16),
-                _buildSchemeBrowserCard(theme),
+                RepaintBoundary(child: _buildSchemeBrowserCard(theme)),
               ],
             ),
           ),
@@ -318,14 +318,16 @@ class _ChromaticDemoPageState()
                           onPanUpdate: (d) => move(d.localPosition),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(14),
-                            child: AnimatedBuilder(
-                              animation: _waveAnim,
-                              builder: (context, _) => CustomPaint(
-                                size: size,
-                                painter: _HeatmapPainter(
-                                  ramp: rampFn,
-                                  phase: _waveAnim.value * math.pi * 2,
-                                  hotspot: _hotspot,
+                            child: RepaintBoundary(
+                              child: AnimatedBuilder(
+                                animation: _waveAnim,
+                                builder: (context, _) => CustomPaint(
+                                  size: size,
+                                  painter: _HeatmapPainter(
+                                    ramp: rampFn,
+                                    phase: _waveAnim.value * math.pi * 2,
+                                    hotspot: _hotspot,
+                                  ),
                                 ),
                               ),
                             ),
@@ -340,7 +342,9 @@ class _ChromaticDemoPageState()
                     child: SizedBox(
                       height: 18,
                       width: double.infinity,
-                      child: CustomPaint(painter: _RampStripPainter(rampFn)),
+                      child: RepaintBoundary(
+                        child: CustomPaint(painter: _RampStripPainter(rampFn)),
+                      ),
                     ),
                   ),
                 ],
@@ -525,7 +529,9 @@ class _ChromaticDemoPageState()
                 child: SizedBox(
                   height: 10,
                   width: double.infinity,
-                  child: CustomPaint(painter: _RampStripPainter(interp)),
+                  child: RepaintBoundary(
+                    child: CustomPaint(painter: _RampStripPainter(interp)),
+                  ),
                 ),
               ),
             ],
@@ -552,7 +558,9 @@ class _ChromaticDemoPageState()
             borderRadius: BorderRadius.circular(6),
             child: SizedBox(
               height: 24,
-              child: CustomPaint(painter: _RampStripPainter(interp)),
+              child: RepaintBoundary(
+                child: CustomPaint(painter: _RampStripPainter(interp)),
+              ),
             ),
           ),
         ),
@@ -573,7 +581,9 @@ class _ChromaticDemoPageState()
         SizedBox(
           width: 160,
           height: 160,
-          child: CustomPaint(painter: _CyclicWheelPainter(interp)),
+          child: RepaintBoundary(
+            child: CustomPaint(painter: _CyclicWheelPainter(interp)),
+          ),
         ),
         const SizedBox(height: 10),
         ClipRRect(
@@ -581,7 +591,9 @@ class _ChromaticDemoPageState()
           child: SizedBox(
             height: 16,
             width: 220,
-            child: CustomPaint(painter: _RampStripPainter(interp)),
+            child: RepaintBoundary(
+              child: CustomPaint(painter: _RampStripPainter(interp)),
+            ),
           ),
         ),
       ],

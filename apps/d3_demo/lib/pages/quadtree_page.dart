@@ -217,213 +217,222 @@ class _QuadtreeDemoPageState() extends State<QuadtreeDemoPage> {
         const SizedBox(height: 16),
 
         // Controls card
-        Card.outlined(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final dist in _PointDistribution.values)
-                            ChoiceChip(
-                              label: Text(dist.label),
-                              selected: _distribution == dist,
-                              onSelected: (_) => _rebuild(distribution: dist),
-                            ),
-                        ],
+        RepaintBoundary(
+          child: Card.outlined(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final dist in _PointDistribution.values)
+                              ChoiceChip(
+                                label: Text(dist.label),
+                                selected: _distribution == dist,
+                                onSelected: (_) => _rebuild(distribution: dist),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    FilledButton.tonalIcon(
-                      onPressed: () => _rebuild(seed: _seed + 1),
-                      icon: const Icon(Icons.refresh, size: 18),
-                      label: const Text('Resample'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 20,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    SizedBox(
-                      width: 280,
-                      child: Row(
-                        children: [
-                          Text('Points: $_pointCount'),
-                          Expanded(
-                            child: Slider(
-                              value: _pointCount.toDouble(),
-                              min: 500,
-                              max: 5000,
-                              divisions: 18,
-                              label: '$_pointCount',
-                              onChanged: (v) =>
-                                  _rebuild(count: (v / 250).round() * 250),
-                            ),
-                          ),
-                        ],
+                      const SizedBox(width: 8),
+                      FilledButton.tonalIcon(
+                        onPressed: () => _rebuild(seed: _seed + 1),
+                        icon: const Icon(Icons.refresh, size: 18),
+                        label: const Text('Resample'),
                       ),
-                    ),
-                    SizedBox(
-                      width: 290,
-                      child: Row(
-                        children: [
-                          Text(
-                            _unboundedRadius
-                                ? 'Radius: ∞'
-                                : 'Radius: ${_searchRadius.round()}',
-                          ),
-                          Expanded(
-                            child: Slider(
-                              value: _searchRadius,
-                              min: 20,
-                              max: 250,
-                              divisions: 46,
-                              label: '${_searchRadius.round()}',
-                              onChanged: _unboundedRadius
-                                  ? null
-                                  : (v) => setState(() => _searchRadius = v),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 20,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 280,
+                        child: Row(
+                          children: [
+                            Text('Points: $_pointCount'),
+                            Expanded(
+                              child: Slider(
+                                value: _pointCount.toDouble(),
+                                min: 500,
+                                max: 5000,
+                                divisions: 18,
+                                label: '$_pointCount',
+                                onChanged: (v) =>
+                                    _rebuild(count: (v / 250).round() * 250),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    FilterChip(
-                      label: const Text('Unbounded radius'),
-                      selected: _unboundedRadius,
-                      onSelected: (v) => setState(() => _unboundedRadius = v),
-                    ),
-                    FilterChip(
-                      label: const Text('Subdivision grid'),
-                      selected: _showGrid,
-                      onSelected: (v) => setState(() => _showGrid = v),
-                    ),
-                  ],
-                ),
-              ],
+                      SizedBox(
+                        width: 290,
+                        child: Row(
+                          children: [
+                            Text(
+                              _unboundedRadius
+                                  ? 'Radius: ∞'
+                                  : 'Radius: ${_searchRadius.round()}',
+                            ),
+                            Expanded(
+                              child: Slider(
+                                value: _searchRadius,
+                                min: 20,
+                                max: 250,
+                                divisions: 46,
+                                label: '${_searchRadius.round()}',
+                                onChanged: _unboundedRadius
+                                    ? null
+                                    : (v) => setState(() => _searchRadius = v),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      FilterChip(
+                        label: const Text('Unbounded radius'),
+                        selected: _unboundedRadius,
+                        onSelected: (v) => setState(() => _unboundedRadius = v),
+                      ),
+                      FilterChip(
+                        label: const Text('Subdivision grid'),
+                        selected: _showGrid,
+                        onSelected: (v) => setState(() => _showGrid = v),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
         const SizedBox(height: 16),
 
         // Interactive Canvas Card
-        Card.outlined(
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final canvasWidth = constraints.maxWidth;
-                  final canvasHeight = math.min<double>(
-                    520,
-                    canvasWidth * 0.68,
-                  );
-                  final canvasSize = Size(canvasWidth, canvasHeight);
-                  return MouseRegion(
-                    cursor: SystemMouseCursors.precise,
-                    onHover: (event) {
-                      setState(() {
-                        _cursor = _toWorld(event.localPosition, canvasSize);
-                      });
-                    },
-                    child: GestureDetector(
-                      onTapDown: (details) {
+        RepaintBoundary(
+          child: Card.outlined(
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final canvasWidth = constraints.maxWidth;
+                    final canvasHeight = math.min<double>(
+                      520,
+                      canvasWidth * 0.68,
+                    );
+                    final canvasSize = Size(canvasWidth, canvasHeight);
+                    return MouseRegion(
+                      cursor: SystemMouseCursors.precise,
+                      onHover: (event) {
                         setState(() {
-                          _cursor = _toWorld(details.localPosition, canvasSize);
+                          _cursor = _toWorld(event.localPosition, canvasSize);
                         });
                       },
-                      onPanStart: (details) {
-                        final (wx, wy) = _toWorld(
-                          details.localPosition,
-                          canvasSize,
-                        );
-                        setState(() {
-                          _dragStart = Offset(wx, wy);
-                          _cursor = (wx, wy);
-                          _selection = Rect.fromPoints(
-                            _dragStart!,
-                            _dragStart!,
+                      child: GestureDetector(
+                        onTapDown: (details) {
+                          setState(() {
+                            _cursor = _toWorld(
+                              details.localPosition,
+                              canvasSize,
+                            );
+                          });
+                        },
+                        onPanStart: (details) {
+                          final (wx, wy) = _toWorld(
+                            details.localPosition,
+                            canvasSize,
                           );
-                        });
-                      },
-                      onPanUpdate: (details) {
-                        final (wx, wy) = _toWorld(
-                          details.localPosition,
-                          canvasSize,
-                        );
-                        final start = _dragStart ?? Offset(wx, wy);
-                        setState(() {
-                          _cursor = (wx, wy);
-                          _selection = Rect.fromPoints(start, Offset(wx, wy));
-                        });
-                      },
-                      onPanEnd: (_) => _dragStart = null,
-                      child: SizedBox(
-                        width: canvasWidth,
-                        height: canvasHeight,
-                        child: CustomPaint(
-                          painter: _QuadtreePainter(
-                            worldSize: _worldSize,
-                            points: _points,
-                            allQuads: _summary.allRects,
-                            visitedQuads: visitedQuads,
-                            prunedQuads: prunedQuads,
-                            selectedPoints: selectedPoints,
-                            selection: _selection,
-                            cursor: _cursor,
-                            nearest: nearest,
-                            radius: radius,
-                            showGrid: _showGrid,
-                            colorScheme: cs,
+                          setState(() {
+                            _dragStart = Offset(wx, wy);
+                            _cursor = (wx, wy);
+                            _selection = Rect.fromPoints(
+                              _dragStart!,
+                              _dragStart!,
+                            );
+                          });
+                        },
+                        onPanUpdate: (details) {
+                          final (wx, wy) = _toWorld(
+                            details.localPosition,
+                            canvasSize,
+                          );
+                          final start = _dragStart ?? Offset(wx, wy);
+                          setState(() {
+                            _cursor = (wx, wy);
+                            _selection = Rect.fromPoints(start, Offset(wx, wy));
+                          });
+                        },
+                        onPanEnd: (_) => _dragStart = null,
+                        child: SizedBox(
+                          width: canvasWidth,
+                          height: canvasHeight,
+                          child: RepaintBoundary(
+                            child: CustomPaint(
+                              painter: _QuadtreePainter(
+                                worldSize: _worldSize,
+                                points: _points,
+                                allQuads: _summary.allRects,
+                                visitedQuads: visitedQuads,
+                                prunedQuads: prunedQuads,
+                                selectedPoints: selectedPoints,
+                                selection: _selection,
+                                cursor: _cursor,
+                                nearest: nearest,
+                                radius: radius,
+                                showGrid: _showGrid,
+                                colorScheme: cs,
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  );
-                },
-              ),
-              const Divider(height: 1),
-              Padding(
-                padding: const EdgeInsets.all(14),
-                child: Wrap(
-                  spacing: 20,
-                  runSpacing: 8,
-                  children: [
-                    _StatPill(
-                      label: 'Tree nodes',
-                      value:
-                          '$totalNodes (${_summary.internalNodes} branch, '
-                          '${_summary.leafNodes} leaf)',
-                    ),
-                    _StatPill(
-                      label: 'Nearest find',
-                      value: nearest == null
-                          ? 'none within radius ${_searchRadius.round()}'
-                          : '(${nearest.$1.toStringAsFixed(1)}, '
-                                '${nearest.$2.toStringAsFixed(1)}) · '
-                                'd = ${nearestDist!.toStringAsFixed(1)}',
-                    ),
-                    _StatPill(
-                      label: 'Range visit',
-                      value:
-                          '${selectedPoints.length} pts · '
-                          '${visitedQuads.length} visited · '
-                          '${prunedQuads.length} pruned '
-                          '(${skippedPct.toStringAsFixed(1)}% tree skipped)',
-                    ),
-                  ],
+                    );
+                  },
                 ),
-              ),
-            ],
+                const Divider(height: 1),
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Wrap(
+                    spacing: 20,
+                    runSpacing: 8,
+                    children: [
+                      _StatPill(
+                        label: 'Tree nodes',
+                        value:
+                            '$totalNodes (${_summary.internalNodes} branch, '
+                            '${_summary.leafNodes} leaf)',
+                      ),
+                      _StatPill(
+                        label: 'Nearest find',
+                        value: nearest == null
+                            ? 'none within radius ${_searchRadius.round()}'
+                            : '(${nearest.$1.toStringAsFixed(1)}, '
+                                  '${nearest.$2.toStringAsFixed(1)}) · '
+                                  'd = ${nearestDist!.toStringAsFixed(1)}',
+                      ),
+                      _StatPill(
+                        label: 'Range visit',
+                        value:
+                            '${selectedPoints.length} pts · '
+                            '${visitedQuads.length} visited · '
+                            '${prunedQuads.length} pruned '
+                            '(${skippedPct.toStringAsFixed(1)}% tree skipped)',
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ],

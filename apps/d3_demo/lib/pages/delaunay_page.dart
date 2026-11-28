@@ -217,169 +217,176 @@ class _DelaunayDemoPageState() extends State<DelaunayDemoPage> {
           ),
         ),
         const SizedBox(height: 16),
-        Card.outlined(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    SizedBox(
-                      width: 260,
-                      child: Row(
-                        children: [
-                          Text('Sites: $_pointCount'),
-                          Expanded(
-                            child: Slider(
-                              value: _pointCount.toDouble(),
-                              min: 20,
-                              max: 500,
-                              divisions: 24,
-                              label: '$_pointCount',
-                              onChanged: (v) =>
-                                  _rebuild(count: (v / 20).round() * 20),
+        RepaintBoundary(
+          child: Card.outlined(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 260,
+                        child: Row(
+                          children: [
+                            Text('Sites: $_pointCount'),
+                            Expanded(
+                              child: Slider(
+                                value: _pointCount.toDouble(),
+                                min: 20,
+                                max: 500,
+                                divisions: 24,
+                                label: '$_pointCount',
+                                onChanged: (v) =>
+                                    _rebuild(count: (v / 20).round() * 20),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    FilledButton.icon(
-                      onPressed: _stepLloyd,
-                      icon: const Icon(Icons.auto_fix_high, size: 18),
-                      label: Text(
-                        _lloydSteps == 0
-                            ? "Lloyd's step"
-                            : "Lloyd's step ($_lloydSteps)",
+                      FilledButton.icon(
+                        onPressed: _stepLloyd,
+                        icon: const Icon(Icons.auto_fix_high, size: 18),
+                        label: Text(
+                          _lloydSteps == 0
+                              ? "Lloyd's step"
+                              : "Lloyd's step ($_lloydSteps)",
+                        ),
                       ),
-                    ),
-                    FilledButton.tonalIcon(
-                      onPressed: () => _rebuild(seed: _seed + 1),
-                      icon: const Icon(Icons.refresh, size: 18),
-                      label: const Text('Resample'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    FilterChip(
-                      label: const Text('Voronoi cells'),
-                      selected: _showVoronoi,
-                      onSelected: (v) => setState(() => _showVoronoi = v),
-                    ),
-                    FilterChip(
-                      label: const Text('Delaunay mesh'),
-                      selected: _showDelaunay,
-                      onSelected: (v) => setState(() => _showDelaunay = v),
-                    ),
-                    FilterChip(
-                      label: const Text('Convex hull'),
-                      selected: _showHull,
-                      onSelected: (v) => setState(() => _showHull = v),
-                    ),
-                    FilterChip(
-                      label: const Text('Circumcenters'),
-                      selected: _showCircumcenters,
-                      onSelected: (v) => setState(() => _showCircumcenters = v),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final p in _DelaunayPalette.values)
-                      ChoiceChip(
-                        label: Text(p.label),
-                        selected: _palette == p,
-                        onSelected: (_) => setState(() => _palette = p),
+                      FilledButton.tonalIcon(
+                        onPressed: () => _rebuild(seed: _seed + 1),
+                        icon: const Icon(Icons.refresh, size: 18),
+                        label: const Text('Resample'),
                       ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      FilterChip(
+                        label: const Text('Voronoi cells'),
+                        selected: _showVoronoi,
+                        onSelected: (v) => setState(() => _showVoronoi = v),
+                      ),
+                      FilterChip(
+                        label: const Text('Delaunay mesh'),
+                        selected: _showDelaunay,
+                        onSelected: (v) => setState(() => _showDelaunay = v),
+                      ),
+                      FilterChip(
+                        label: const Text('Convex hull'),
+                        selected: _showHull,
+                        onSelected: (v) => setState(() => _showHull = v),
+                      ),
+                      FilterChip(
+                        label: const Text('Circumcenters'),
+                        selected: _showCircumcenters,
+                        onSelected: (v) =>
+                            setState(() => _showCircumcenters = v),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final p in _DelaunayPalette.values)
+                        ChoiceChip(
+                          label: Text(p.label),
+                          selected: _palette == p,
+                          onSelected: (_) => setState(() => _palette = p),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
         const SizedBox(height: 16),
-        Card.outlined(
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final width = constraints.maxWidth;
-                  final height = math.min<double>(540, width * 0.62);
-                  final size = Size(width, height);
-                  return MouseRegion(
-                    cursor: SystemMouseCursors.precise,
-                    onHover: (e) => _updateHover(e.localPosition, size),
-                    child: GestureDetector(
-                      onTapDown: (d) => _updateHover(d.localPosition, size),
-                      onPanUpdate: (d) => _updateHover(d.localPosition, size),
-                      child: SizedBox(
-                        width: width,
-                        height: height,
-                        child: CustomPaint(
-                          painter: _DelaunayPainter(
-                            worldW: _worldW,
-                            worldH: _worldH,
-                            delaunay: _delaunay,
-                            voronoi: _voronoi,
-                            cellAreas: _cellAreas,
-                            palette: _palette,
-                            showVoronoi: _showVoronoi,
-                            showDelaunay: _showDelaunay,
-                            showHull: _showHull,
-                            showCircumcenters: _showCircumcenters,
-                            hoveredSite: site,
-                            voronoiNeighbors: voronoiNeighbors,
-                            colorScheme: cs,
+        RepaintBoundary(
+          child: Card.outlined(
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final width = constraints.maxWidth;
+                    final height = math.min<double>(540, width * 0.62);
+                    final size = Size(width, height);
+                    return MouseRegion(
+                      cursor: SystemMouseCursors.precise,
+                      onHover: (e) => _updateHover(e.localPosition, size),
+                      child: GestureDetector(
+                        onTapDown: (d) => _updateHover(d.localPosition, size),
+                        onPanUpdate: (d) => _updateHover(d.localPosition, size),
+                        child: SizedBox(
+                          width: width,
+                          height: height,
+                          child: RepaintBoundary(
+                            child: CustomPaint(
+                              painter: _DelaunayPainter(
+                                worldW: _worldW,
+                                worldH: _worldH,
+                                delaunay: _delaunay,
+                                voronoi: _voronoi,
+                                cellAreas: _cellAreas,
+                                palette: _palette,
+                                showVoronoi: _showVoronoi,
+                                showDelaunay: _showDelaunay,
+                                showHull: _showHull,
+                                showCircumcenters: _showCircumcenters,
+                                hoveredSite: site,
+                                voronoiNeighbors: voronoiNeighbors,
+                                colorScheme: cs,
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  );
-                },
-              ),
-              const Divider(height: 1),
-              Padding(
-                padding: const EdgeInsets.all(14),
-                child: Wrap(
-                  spacing: 20,
-                  runSpacing: 8,
-                  children: [
-                    _StatPill(label: 'Triangles', value: '$triangleCount'),
-                    _StatPill(
-                      label: 'Hull vertices',
-                      value: '${_delaunay.hull.length}',
-                    ),
-                    _StatPill(
-                      label: 'Nearest site',
-                      value: site >= 0
-                          ? '#$site '
-                                '(${_coords[2 * site].toStringAsFixed(0)}, '
-                                '${_coords[2 * site + 1].toStringAsFixed(0)})'
-                          : 'none',
-                    ),
-                    _StatPill(
-                      label: 'Neighbors',
-                      value:
-                          '${voronoiNeighbors.length} Voronoi · '
-                          '${delaunayNeighbors.length} Delaunay',
-                    ),
-                    _StatPill(label: 'Lloyd steps', value: '$_lloydSteps'),
-                  ],
+                    );
+                  },
                 ),
-              ),
-            ],
+                const Divider(height: 1),
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Wrap(
+                    spacing: 20,
+                    runSpacing: 8,
+                    children: [
+                      _StatPill(label: 'Triangles', value: '$triangleCount'),
+                      _StatPill(
+                        label: 'Hull vertices',
+                        value: '${_delaunay.hull.length}',
+                      ),
+                      _StatPill(
+                        label: 'Nearest site',
+                        value: site >= 0
+                            ? '#$site '
+                                  '(${_coords[2 * site].toStringAsFixed(0)}, '
+                                  '${_coords[2 * site + 1].toStringAsFixed(0)})'
+                            : 'none',
+                      ),
+                      _StatPill(
+                        label: 'Neighbors',
+                        value:
+                            '${voronoiNeighbors.length} Voronoi · '
+                            '${delaunayNeighbors.length} Delaunay',
+                      ),
+                      _StatPill(label: 'Lloyd steps', value: '$_lloydSteps'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ],

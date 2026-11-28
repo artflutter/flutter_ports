@@ -191,451 +191,477 @@ class _TimeFormatDemoPageState() extends State<TimeFormatDemoPage> {
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1120),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Directive Playground, 34 Built-In Locales & Multi-Scale Tick '
-                'Labels',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
+      child: RepaintBoundary(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1120),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Directive Playground, 34 Built-In Locales & Multi-Scale '
+                  'Tick Labels',
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Pure Dart port of d3-time-format '
-                'v${d3tf.d3TimeFormatVersion} with zero JS runtime: all 32 '
-                'strftime/strptime directives, pad modifiers, isoFormat / '
-                'isoParse, and all 34 upstream locales as const Dart objects.',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: cs.onSurfaceVariant,
+                const SizedBox(height: 6),
+                Text(
+                  'Pure Dart port of d3-time-format '
+                  'v${d3tf.d3TimeFormatVersion} with zero JS runtime: all 32 '
+                  'strftime/strptime directives, pad modifiers, isoFormat / '
+                  'isoParse, and all 34 upstream locales as const Dart '
+                  'objects.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: cs.onSurfaceVariant,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 16),
 
-              // 1. Live Directive Playground + Round-Trip Verification
-              Card.outlined(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 12,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        alignment: WrapAlignment.spaceBetween,
+                // 1. Live Directive Playground + Round-Trip Verification
+                RepaintBoundary(
+                  child: Card.outlined(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Live Directive Playground',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          SegmentedButton<bool>(
-                            segments: const [
-                              ButtonSegment<bool>(
-                                value: true,
-                                label: Text('UTC'),
-                                icon: Icon(Icons.public, size: 18),
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 12,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            alignment: WrapAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Live Directive Playground',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
-                              ButtonSegment<bool>(
-                                value: false,
-                                label: Text('Local'),
-                                icon: Icon(Icons.schedule, size: 18),
+                              SegmentedButton<bool>(
+                                segments: const [
+                                  ButtonSegment<bool>(
+                                    value: true,
+                                    label: Text('UTC'),
+                                    icon: Icon(Icons.public, size: 18),
+                                  ),
+                                  ButtonSegment<bool>(
+                                    value: false,
+                                    label: Text('Local'),
+                                    icon: Icon(Icons.schedule, size: 18),
+                                  ),
+                                ],
+                                selected: <bool>{_isUtc},
+                                onSelectionChanged: (s) =>
+                                    setState(() => _isUtc = s.first),
                               ),
                             ],
-                            selected: <bool>{_isUtc},
-                            onSelectionChanged: (s) =>
-                                setState(() => _isUtc = s.first),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 12,
-                        children: [
-                          SizedBox(
-                            width: 300,
-                            child: TextField(
-                              controller: _specController,
-                              decoration: const InputDecoration(
-                                labelText: 'Time format specifier',
-                                hintText: 'e.g. %Y-%m-%d %H:%M:%S %Z',
-                                border: OutlineInputBorder(),
-                                isDense: true,
-                                contentPadding: EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 12,
-                                ),
-                              ),
-                              onChanged: (v) => setState(() => _specText = v),
-                            ),
-                          ),
-                          SizedBox(
-                            width: 220,
-                            child: InputDecorator(
-                              decoration: const InputDecoration(
-                                labelText: 'Locale (all 34)',
-                                border: OutlineInputBorder(),
-                                isDense: true,
-                                contentPadding: EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 12,
-                                ),
-                              ),
-                              child: DropdownButtonHideUnderline(
-                                child: DropdownButton<String>(
-                                  isExpanded: true,
-                                  isDense: true,
-                                  value: _localeTag,
-                                  items: [
-                                    for (final tag in allTags)
-                                      DropdownMenuItem(
-                                        value: tag,
-                                        child: Text(tag),
-                                      ),
-                                  ],
-                                  onChanged: (tag) {
-                                    if (tag != null) {
-                                      setState(() => _localeTag = tag);
-                                    }
-                                  },
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          for (final (spec, label) in _specPresets)
-                            ChoiceChip(
-                              label: Text('$label ($spec)'),
-                              selected: _specText == spec,
-                              onSelected: (_) => _selectSpec(spec),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          for (final tag in _quickLocales)
-                            ActionChip(
-                              label: Text(tag),
-                              backgroundColor: _localeTag == tag
-                                  ? cs.secondaryContainer
-                                  : null,
-                              onPressed: () => setState(() => _localeTag = tag),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          for (var i = 0; i < _sampleDatesUtc.length; ++i)
-                            ChoiceChip(
-                              label: Text(_sampleDatesUtc[i].$1),
-                              selected: _sampleIndex == i,
-                              onSelected: (_) =>
-                                  setState(() => _sampleIndex = i),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 16,
-                        ),
-                        decoration: BoxDecoration(
-                          color: cs.surfaceContainerHighest.withValues(
-                            alpha: 0.6,
-                          ),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: SelectableText(
-                                formatted,
-                                style: theme.textTheme.headlineSmall?.copyWith(
-                                  fontFamily: 'monospace',
-                                  fontWeight: FontWeight.w700,
-                                  color: cs.primary,
-                                ),
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: 'Copy formatted output',
-                              icon: const Icon(Icons.copy_outlined),
-                              onPressed: () => _copy(formatted),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: roundTripped == null
-                              ? cs.errorContainer.withValues(alpha: 0.45)
-                              : exactMatch
-                              ? cs.primaryContainer.withValues(alpha: 0.45)
-                              : cs.secondaryContainer.withValues(alpha: 0.45),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Icon(
-                                  roundTripped == null
-                                      ? Icons.warning_amber_rounded
-                                      : exactMatch
-                                      ? Icons.verified_outlined
-                                      : Icons.check_circle_outline,
-                                  size: 18,
-                                  color: roundTripped == null
-                                      ? cs.error
-                                      : cs.primary,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    roundTripped == null
-                                        ? 'Round-trip '
-                                              '${_isUtc ? 'utc' : 'time'}'
-                                              'Parse: returned null'
-                                              ' (unparseable specifier)'
-                                        : exactMatch
-                                        ? 'Round-trip '
-                                              '${_isUtc ? 'utc' : 'time'}'
-                                              'Parse: exact millisecond match'
-                                        : sameSecond
-                                        ? 'Round-trip '
-                                              '${_isUtc ? 'utc' : 'time'}'
-                                              'Parse: parsed'
-                                              ' (sub-second truncated)'
-                                        : 'Round-trip '
-                                              '${_isUtc ? 'utc' : 'time'}'
-                                              'Parse: parsed partial fields',
-                                    style: theme.textTheme.labelLarge?.copyWith(
-                                      fontWeight: FontWeight.w600,
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 12,
+                            children: [
+                              SizedBox(
+                                width: 300,
+                                child: TextField(
+                                  controller: _specController,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Time format specifier',
+                                    hintText: 'e.g. %Y-%m-%d %H:%M:%S %Z',
+                                    border: OutlineInputBorder(),
+                                    isDense: true,
+                                    contentPadding: EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 12,
                                     ),
+                                  ),
+                                  onChanged: (v) =>
+                                      setState(() => _specText = v),
+                                ),
+                              ),
+                              SizedBox(
+                                width: 220,
+                                child: InputDecorator(
+                                  decoration: const InputDecoration(
+                                    labelText: 'Locale (all 34)',
+                                    border: OutlineInputBorder(),
+                                    isDense: true,
+                                    contentPadding: EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 12,
+                                    ),
+                                  ),
+                                  child: DropdownButtonHideUnderline(
+                                    child: DropdownButton<String>(
+                                      isExpanded: true,
+                                      isDense: true,
+                                      value: _localeTag,
+                                      items: [
+                                        for (final tag in allTags)
+                                          DropdownMenuItem(
+                                            value: tag,
+                                            child: Text(tag),
+                                          ),
+                                      ],
+                                      onChanged: (tag) {
+                                        if (tag != null) {
+                                          setState(() => _localeTag = tag);
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              for (final (spec, label) in _specPresets)
+                                ChoiceChip(
+                                  label: Text('$label ($spec)'),
+                                  selected: _specText == spec,
+                                  onSelected: (_) => _selectSpec(spec),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              for (final tag in _quickLocales)
+                                ActionChip(
+                                  label: Text(tag),
+                                  backgroundColor: _localeTag == tag
+                                      ? cs.secondaryContainer
+                                      : null,
+                                  onPressed: () =>
+                                      setState(() => _localeTag = tag),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              for (var i = 0; i < _sampleDatesUtc.length; ++i)
+                                ChoiceChip(
+                                  label: Text(_sampleDatesUtc[i].$1),
+                                  selected: _sampleIndex == i,
+                                  onSelected: (_) =>
+                                      setState(() => _sampleIndex = i),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 16,
+                            ),
+                            decoration: BoxDecoration(
+                              color: cs.surfaceContainerHighest.withValues(
+                                alpha: 0.6,
+                              ),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: SelectableText(
+                                    formatted,
+                                    style: theme.textTheme.headlineSmall
+                                        ?.copyWith(
+                                          fontFamily: 'monospace',
+                                          fontWeight: FontWeight.w700,
+                                          color: cs.primary,
+                                        ),
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Copy formatted output',
+                                  icon: const Icon(Icons.copy_outlined),
+                                  onPressed: () => _copy(formatted),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: roundTripped == null
+                                  ? cs.errorContainer.withValues(alpha: 0.45)
+                                  : exactMatch
+                                  ? cs.primaryContainer.withValues(alpha: 0.45)
+                                  : cs.secondaryContainer.withValues(
+                                      alpha: 0.45,
+                                    ),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      roundTripped == null
+                                          ? Icons.warning_amber_rounded
+                                          : exactMatch
+                                          ? Icons.verified_outlined
+                                          : Icons.check_circle_outline,
+                                      size: 18,
+                                      color: roundTripped == null
+                                          ? cs.error
+                                          : cs.primary,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        roundTripped == null
+                                            ? 'Round-trip '
+                                                  '${_isUtc ? 'utc' : 'time'}'
+                                                  'Parse: returned null'
+                                                  ' (unparseable '
+                                                  'specifier)'
+                                            : exactMatch
+                                            ? 'Round-trip '
+                                                  '${_isUtc ? 'utc' : 'time'}'
+                                                  'Parse: exact '
+                                                  'millisecond match'
+                                            : sameSecond
+                                            ? 'Round-trip '
+                                                  '${_isUtc ? 'utc' : 'time'}'
+                                                  'Parse: parsed'
+                                                  ' (sub-second truncated)'
+                                            : 'Round-trip '
+                                                  '${_isUtc ? 'utc' : 'time'}'
+                                                  'Parse: parsed partial '
+                                                  'fields',
+                                        style: theme.textTheme.labelLarge
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'Input isoFormat:  ${d3tf.isoFormat(sample)}',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    fontFamily: 'monospace',
+                                  ),
+                                ),
+                                Text(
+                                  'Parsed result:    $parsedIso',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    fontFamily: 'monospace',
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Input isoFormat:  ${d3tf.isoFormat(sample)}',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                fontFamily: 'monospace',
-                              ),
-                            ),
-                            Text(
-                              'Parsed result:    $parsedIso',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                fontFamily: 'monospace',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // 2. Multi-Scale Tick Label Preview (d3-time + d3-time-format)
-              Card.outlined(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Multi-Scale Tick Label Preview '
-                        '(d3-time + d3-time-format)',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Combines ${_isUtc ? 'utcTicks' : 'timeTicks'} from '
-                        'flutter_d3_time_port with a conditional multi-scale '
-                        'formatter in locale $_localeTag.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: cs.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          for (final s in _TickScale.values)
-                            ChoiceChip(
-                              label: Text(s.label),
-                              selected: _tickScale == s,
-                              onSelected: (_) => setState(() => _tickScale = s),
-                            ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Target ticks: $_targetTicks',
-                            style: theme.textTheme.labelMedium,
-                          ),
-                          SizedBox(
-                            width: 160,
-                            child: Slider(
-                              value: _targetTicks.toDouble(),
-                              min: 4,
-                              max: 12,
-                              divisions: 8,
-                              onChanged: (v) =>
-                                  setState(() => _targetTicks = v.round()),
-                            ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        height: 82,
-                        width: double.infinity,
-                        child: CustomPaint(
-                          painter: _TickAxisPainter(
-                            startMs: tickStart.millisecondsSinceEpoch,
-                            stopMs: tickStop.millisecondsSinceEpoch,
-                            ticks: ticks,
-                            labels: tickLabels,
-                            axisColor: cs.outline,
-                            tickColor: cs.primary,
-                            labelColor: cs.onSurface,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // 2. Multi-Scale Tick Label Preview (d3-time + d3-time-format)
+                RepaintBoundary(
+                  child: Card.outlined(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          for (var i = 0; i < ticks.length; ++i)
-                            Chip(
-                              label: Text(
-                                '${tickLabels[i]}  '
-                                '(${_multiScaleSpec(ticks[i], _isUtc)})',
-                                style: const TextStyle(
-                                  fontFamily: 'monospace',
-                                  fontSize: 12,
+                          Text(
+                            'Multi-Scale Tick Label Preview '
+                            '(d3-time + d3-time-format)',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Combines '
+                            '${_isUtc ? 'utcTicks' : 'timeTicks'} from '
+                            'flutter_d3_time_port with a conditional '
+                            'multi-scale '
+                            'formatter in locale $_localeTag.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              for (final s in _TickScale.values)
+                                ChoiceChip(
+                                  label: Text(s.label),
+                                  selected: _tickScale == s,
+                                  onSelected: (_) =>
+                                      setState(() => _tickScale = s),
+                                ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Target ticks: $_targetTicks',
+                                style: theme.textTheme.labelMedium,
+                              ),
+                              SizedBox(
+                                width: 160,
+                                child: Slider(
+                                  value: _targetTicks.toDouble(),
+                                  min: 4,
+                                  max: 12,
+                                  divisions: 8,
+                                  onChanged: (v) =>
+                                      setState(() => _targetTicks = v.round()),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            height: 82,
+                            width: double.infinity,
+                            child: RepaintBoundary(
+                              child: CustomPaint(
+                                painter: _TickAxisPainter(
+                                  startMs: tickStart.millisecondsSinceEpoch,
+                                  stopMs: tickStop.millisecondsSinceEpoch,
+                                  ticks: ticks,
+                                  labels: tickLabels,
+                                  axisColor: cs.outline,
+                                  tickColor: cs.primary,
+                                  labelColor: cs.onSurface,
                                 ),
                               ),
                             ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // 3. Locale Spotlight Matrix
-              Card.outlined(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Locale Spotlight (%c across 10 locales)',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
-                        children: [
-                          for (final tag in _quickLocales)
-                            Builder(
-                              builder: (context) {
-                                final loc = d3tf.timeFormatLocale(
-                                  d3tf.timeFormatLocales[tag]!,
-                                );
-                                final text = (_isUtc
-                                    ? loc.utcFormat('%c')
-                                    : loc.format('%c'))(sample);
-                                final selected = tag == _localeTag;
-                                return InkWell(
-                                  borderRadius: BorderRadius.circular(10),
-                                  onTap: () => setState(() => _localeTag = tag),
-                                  child: Container(
-                                    width: 330,
-                                    padding: const EdgeInsets.all(12),
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(10),
-                                      border: Border.all(
-                                        color: selected
-                                            ? cs.primary
-                                            : cs.outlineVariant,
-                                      ),
-                                      color: selected
-                                          ? cs.primaryContainer.withValues(
-                                              alpha: 0.35,
-                                            )
-                                          : null,
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          tag,
-                                          style: theme.textTheme.labelMedium
-                                              ?.copyWith(
-                                                fontWeight: FontWeight.w700,
-                                                color: cs.primary,
-                                              ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          text,
-                                          style: theme.textTheme.bodyMedium
-                                              ?.copyWith(
-                                                fontFamily: 'monospace',
-                                              ),
-                                        ),
-                                      ],
+                          ),
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (var i = 0; i < ticks.length; ++i)
+                                Chip(
+                                  label: Text(
+                                    '${tickLabels[i]}  '
+                                    '(${_multiScaleSpec(ticks[i], _isUtc)})',
+                                    style: const TextStyle(
+                                      fontFamily: 'monospace',
+                                      fontSize: 12,
                                     ),
                                   ),
-                                );
-                              },
-                            ),
+                                ),
+                            ],
+                          ),
                         ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 16),
+
+                // 3. Locale Spotlight Matrix
+                RepaintBoundary(
+                  child: Card.outlined(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Locale Spotlight (%c across 10 locales)',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            children: [
+                              for (final tag in _quickLocales)
+                                Builder(
+                                  builder: (context) {
+                                    final loc = d3tf.timeFormatLocale(
+                                      d3tf.timeFormatLocales[tag]!,
+                                    );
+                                    final text = (_isUtc
+                                        ? loc.utcFormat('%c')
+                                        : loc.format('%c'))(sample);
+                                    final selected = tag == _localeTag;
+                                    return InkWell(
+                                      borderRadius: BorderRadius.circular(10),
+                                      onTap: () =>
+                                          setState(() => _localeTag = tag),
+                                      child: Container(
+                                        width: 330,
+                                        padding: const EdgeInsets.all(12),
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
+                                          border: Border.all(
+                                            color: selected
+                                                ? cs.primary
+                                                : cs.outlineVariant,
+                                          ),
+                                          color: selected
+                                              ? cs.primaryContainer.withValues(
+                                                  alpha: 0.35,
+                                                )
+                                              : null,
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              tag,
+                                              style: theme.textTheme.labelMedium
+                                                  ?.copyWith(
+                                                    fontWeight: FontWeight.w700,
+                                                    color: cs.primary,
+                                                  ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              text,
+                                              style: theme.textTheme.bodyMedium
+                                                  ?.copyWith(
+                                                    fontFamily: 'monospace',
+                                                  ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

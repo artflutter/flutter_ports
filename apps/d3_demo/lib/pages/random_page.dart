@@ -194,220 +194,227 @@ class _RandomDemoPageState() extends State<RandomDemoPage> {
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1080),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Probability Distributions, Seeded LCG & Live Histogram '
-                'Sampler',
-                style: tt.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Sample any of 12 distributions backed by bit-exact '
-                'randomLcg(seed) and inspect the live d3-array bin histogram '
-                'and summary statistics.',
-                style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
-              ),
-              const SizedBox(height: 16),
-              Card(
-                elevation: 0,
-                color: cs.surfaceContainerLow,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Distribution',
-                        style: tt.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final kind in _DistKind.values)
-                            ChoiceChip(
-                              label: Text(kind.label),
-                              selected: _dist == kind,
-                              onSelected: (_) => _selectDist(kind),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Wrap(
-                        spacing: 24,
-                        runSpacing: 8,
-                        children: [
-                          SizedBox(
-                            width: 300,
-                            child: _LabeledSlider(
-                              label: p1Label,
-                              valueText: _dist == _DistKind.binomial
-                                  ? '${_p1.round()}'
-                                  : _p1.toStringAsFixed(2),
-                              value: _p1.clamp(p1Min, p1Max),
-                              min: p1Min,
-                              max: p1Max,
-                              divisions: _dist == _DistKind.binomial
-                                  ? (p1Max - p1Min).round()
-                                  : 100,
-                              onChanged: (v) => setState(() => _p1 = v),
-                            ),
+      child: RepaintBoundary(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1080),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Probability Distributions, Seeded LCG & Live Histogram '
+                  'Sampler',
+                  style: tt.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Sample any of 12 distributions backed by bit-exact '
+                  'randomLcg(seed) and inspect the live d3-array bin histogram '
+                  'and summary statistics.',
+                  style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+                ),
+                const SizedBox(height: 16),
+                Card(
+                  elevation: 0,
+                  color: cs.surfaceContainerLow,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Distribution',
+                          style: tt.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
                           ),
-                          if (p2Spec != null)
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final kind in _DistKind.values)
+                              ChoiceChip(
+                                label: Text(kind.label),
+                                selected: _dist == kind,
+                                onSelected: (_) => _selectDist(kind),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        Wrap(
+                          spacing: 24,
+                          runSpacing: 8,
+                          children: [
                             SizedBox(
                               width: 300,
                               child: _LabeledSlider(
-                                label: p2Spec.$1,
-                                valueText: _p2.toStringAsFixed(2),
-                                value: _p2.clamp(p2Spec.$2, p2Spec.$3),
-                                min: p2Spec.$2,
-                                max: p2Spec.$3,
-                                divisions: 100,
-                                onChanged: (v) => setState(() => _p2 = v),
+                                label: p1Label,
+                                valueText: _dist == _DistKind.binomial
+                                    ? '${_p1.round()}'
+                                    : _p1.toStringAsFixed(2),
+                                value: _p1.clamp(p1Min, p1Max),
+                                min: p1Min,
+                                max: p1Max,
+                                divisions: _dist == _DistKind.binomial
+                                    ? (p1Max - p1Min).round()
+                                    : 100,
+                                onChanged: (v) => setState(() => _p1 = v),
                               ),
                             ),
-                          SizedBox(
-                            width: 300,
-                            child: _LabeledSlider(
-                              label: 'Samples',
-                              valueText: '$_sampleCount',
-                              value: _sampleCount.toDouble(),
-                              min: 500,
-                              max: 10000,
-                              divisions: 19,
-                              onChanged: (v) =>
-                                  setState(() => _sampleCount = v.round()),
+                            if (p2Spec != null)
+                              SizedBox(
+                                width: 300,
+                                child: _LabeledSlider(
+                                  label: p2Spec.$1,
+                                  valueText: _p2.toStringAsFixed(2),
+                                  value: _p2.clamp(p2Spec.$2, p2Spec.$3),
+                                  min: p2Spec.$2,
+                                  max: p2Spec.$3,
+                                  divisions: 100,
+                                  onChanged: (v) => setState(() => _p2 = v),
+                                ),
+                              ),
+                            SizedBox(
+                              width: 300,
+                              child: _LabeledSlider(
+                                label: 'Samples',
+                                valueText: '$_sampleCount',
+                                value: _sampleCount.toDouble(),
+                                min: 500,
+                                max: 10000,
+                                divisions: 19,
+                                onChanged: (v) =>
+                                    setState(() => _sampleCount = v.round()),
+                              ),
                             ),
-                          ),
-                          SizedBox(
-                            width: 340,
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: _LabeledSlider(
-                                    label: 'LCG seed',
-                                    valueText: _seed.toStringAsFixed(2),
-                                    value: _seed,
-                                    min: 0,
-                                    max: 0.99,
-                                    divisions: 99,
-                                    onChanged: (v) => setState(() => _seed = v),
+                            SizedBox(
+                              width: 340,
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: _LabeledSlider(
+                                      label: 'LCG seed',
+                                      valueText: _seed.toStringAsFixed(2),
+                                      value: _seed,
+                                      min: 0,
+                                      max: 0.99,
+                                      divisions: 99,
+                                      onChanged: (v) =>
+                                          setState(() => _seed = v),
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 8),
-                                FilledButton.tonal(
-                                  onPressed: () {
-                                    setState(() {
-                                      _seed =
-                                          ((_seed * 100).round() + 17) %
-                                          100 /
-                                          100.0;
-                                    });
-                                  },
-                                  child: const Text('Reseed'),
-                                ),
-                              ],
+                                  const SizedBox(width: 8),
+                                  FilledButton.tonal(
+                                    onPressed: () {
+                                      setState(() {
+                                        _seed =
+                                            ((_seed * 100).round() + 17) %
+                                            100 /
+                                            100.0;
+                                      });
+                                    },
+                                    child: const Text('Reseed'),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ],
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  _StatCard(label: 'Mean', value: _fmtStat(sampleMean)),
-                  _StatCard(label: 'Median', value: _fmtStat(sampleMedian)),
-                  _StatCard(label: 'Std dev', value: _fmtStat(sampleDev)),
-                  _StatCard(label: 'Bins', value: '${bins.length}'),
-                  _StatCard(
-                    label: 'Type',
-                    value: _dist.isDiscrete ? 'int (discrete)' : 'double',
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Card(
-                elevation: 0,
-                color: cs.surfaceContainerLow,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              '${_dist.label} Histogram (n = $_sampleCount)',
-                              style: tt.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    _StatCard(label: 'Mean', value: _fmtStat(sampleMean)),
+                    _StatCard(label: 'Median', value: _fmtStat(sampleMedian)),
+                    _StatCard(label: 'Std dev', value: _fmtStat(sampleDev)),
+                    _StatCard(label: 'Bins', value: '${bins.length}'),
+                    _StatCard(
+                      label: 'Type',
+                      value: _dist.isDiscrete ? 'int (discrete)' : 'double',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Card(
+                  elevation: 0,
+                  color: cs.surfaceContainerLow,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${_dist.label} Histogram (n = $_sampleCount)',
+                                style: tt.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            if (_dist.isHeavyTailed)
+                              Text(
+                                'View clipped to 2nd–98th percentile',
+                                style: tt.labelSmall?.copyWith(
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          height: 280,
+                          width: double.infinity,
+                          child: RepaintBoundary(
+                            child: CustomPaint(
+                              painter: _HistogramPainter(
+                                bins: bins,
+                                domainMin: domainMin,
+                                domainMax: domainMax,
+                                sampleMean: sampleMean,
+                                sampleMedian: sampleMedian,
+                                barColor: cs.primary,
+                                meanColor: cs.tertiary,
+                                medianColor: cs.secondary,
+                                gridColor: cs.outlineVariant,
+                                textColor: cs.onSurfaceVariant,
                               ),
                             ),
                           ),
-                          if (_dist.isHeavyTailed)
-                            Text(
-                              'View clipped to 2nd–98th percentile',
-                              style: tt.labelSmall?.copyWith(
-                                color: cs.onSurfaceVariant,
-                              ),
+                        ),
+                        const SizedBox(height: 10),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: cs.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            _codeSnippet(),
+                            style: tt.bodySmall?.copyWith(
+                              fontFamily: 'monospace',
                             ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        height: 280,
-                        width: double.infinity,
-                        child: CustomPaint(
-                          painter: _HistogramPainter(
-                            bins: bins,
-                            domainMin: domainMin,
-                            domainMax: domainMax,
-                            sampleMean: sampleMean,
-                            sampleMedian: sampleMedian,
-                            barColor: cs.primary,
-                            meanColor: cs.tertiary,
-                            medianColor: cs.secondary,
-                            gridColor: cs.outlineVariant,
-                            textColor: cs.onSurfaceVariant,
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 10),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: cs.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          _codeSnippet(),
-                          style: tt.bodySmall?.copyWith(
-                            fontFamily: 'monospace',
-                          ),
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

@@ -151,11 +151,11 @@ class _InterpolateDemoPageState()
                   ),
                 ),
                 const SizedBox(height: 20),
-                _buildZoomCard(theme),
+                RepaintBoundary(child: _buildZoomCard(theme)),
                 const SizedBox(height: 16),
-                _buildColorShowdownCard(theme),
+                RepaintBoundary(child: _buildColorShowdownCard(theme)),
                 const SizedBox(height: 16),
-                _buildTransformCard(theme),
+                RepaintBoundary(child: _buildTransformCard(theme)),
               ],
             ),
           ),
@@ -220,12 +220,14 @@ class _InterpolateDemoPageState()
             child: SizedBox(
               height: 250,
               width: double.infinity,
-              child: CustomPaint(
-                painter: _ZoomMapPainter(
-                  view: _currentView,
-                  stars: _stars,
-                  landmarks: _landmarks,
-                  selectedLandmark: _selectedLandmark,
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _ZoomMapPainter(
+                    view: _currentView,
+                    stars: _stars,
+                    landmarks: _landmarks,
+                    selectedLandmark: _selectedLandmark,
+                  ),
                 ),
               ),
             ),
@@ -356,8 +358,10 @@ class _InterpolateDemoPageState()
                         borderRadius: BorderRadius.circular(8),
                         child: SizedBox(
                           height: 26,
-                          child: CustomPaint(
-                            painter: _GradientBarPainter(sample),
+                          child: RepaintBoundary(
+                            child: CustomPaint(
+                              painter: _GradientBarPainter(sample),
+                            ),
                           ),
                         ),
                       ),

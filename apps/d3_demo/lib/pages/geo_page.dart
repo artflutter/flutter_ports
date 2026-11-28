@@ -596,16 +596,18 @@ class _GeoDemoPageState()
                         child: SizedBox(
                           width: width,
                           height: height,
-                          child: CustomPaint(
-                            painter: _GeoMapPainter(
-                              projection: projection,
-                              graticule: _graticule,
-                              showGraticule: _showGraticule,
-                              showTissot: _showTissot,
-                              circleRadius: _circleRadius,
-                              fromCity: fromCity,
-                              toCity: toCity,
-                              scheme: scheme,
+                          child: RepaintBoundary(
+                            child: CustomPaint(
+                              painter: _GeoMapPainter(
+                                projection: projection,
+                                graticule: _graticule,
+                                showGraticule: _showGraticule,
+                                showTissot: _showTissot,
+                                circleRadius: _circleRadius,
+                                fromCity: fromCity,
+                                toCity: toCity,
+                                scheme: scheme,
+                              ),
                             ),
                           ),
                         ),
