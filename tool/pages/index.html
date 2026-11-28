@@ -91,6 +91,12 @@
     .builds a:focus-visible { outline: 3px solid var(--channel); outline-offset: 2px; }
     .card.docs { min-height: 0; height: auto; margin-top: 16px; --channel: #4f46e5; }
     .card.docs .what { margin-bottom: 0; }
+    /* A wide card puts the JavaScript link beside the two WebAssembly links. */
+    @media (min-width: 820px) {
+      .targets { display: grid; grid-template-columns: 2fr 1fr; column-gap: 8px; }
+      .targets .target { grid-column: 1 / -1; }
+      .targets .builds + .builds { margin-top: 6px; }
+    }
     footer {
       display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px;
       margin-top: clamp(20px, 4vw, 28px); color: #64748b; font-size: 13px;
@@ -167,26 +173,30 @@
     <div class="card docs">
       <span class="name">Documentation</span>
       <p class="what">Chart.js for Flutter, with live charts.</p>
-      <p class="target">WebAssembly</p>
-      <p class="builds">
-        <a href="docs/?build=wasm">Skia<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-        <a href="docs/?build=wasm&amp;renderer=wimp">Impeller<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-      </p>
-      <p class="builds">
-        <a href="docs/?build=js">JavaScript<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-      </p>
+      <div class="targets">
+        <p class="target">WebAssembly</p>
+        <p class="builds">
+          <a href="docs/?build=wasm">Skia<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <a href="docs/?build=wasm&amp;renderer=wimp">Impeller<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </p>
+        <p class="builds">
+          <a href="docs/?build=js">JavaScript<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </p>
+      </div>
     </div>
     <div class="card docs">
       <span class="name">API ergonomics</span>
       <p class="what">One feature of the typed line chart API on each card: the chart and its code.</p>
-      <p class="target">WebAssembly</p>
-      <p class="builds">
-        <a href="ergonomics/?build=wasm">Skia<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-        <a href="ergonomics/?build=wasm&amp;renderer=wimp">Impeller<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-      </p>
-      <p class="builds">
-        <a href="ergonomics/?build=js">JavaScript<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-      </p>
+      <div class="targets">
+        <p class="target">WebAssembly</p>
+        <p class="builds">
+          <a href="ergonomics/?build=wasm">Skia<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <a href="ergonomics/?build=wasm&amp;renderer=wimp">Impeller<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </p>
+        <p class="builds">
+          <a href="ergonomics/?build=js">JavaScript<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </p>
+      </div>
     </div>
     <a class="card docs" href="d3/">
       <span class="name">D3 for Flutter<svg class="arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
