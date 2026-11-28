@@ -67,7 +67,9 @@
       margin: auto 0 0; font-size: 14px; font-weight: 600;
       font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
     }
-    .builds { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; }
+    .target { margin: 16px 0 0; color: #5b5870; font-size: 13px; font-weight: 600; }
+    .builds { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
+    .target + .builds { margin-top: 6px; }
     .builds a {
       flex: 1 1 0; display: flex; align-items: center; justify-content: space-between;
       gap: 6px; min-height: 44px; padding: 8px 14px;
@@ -118,8 +120,12 @@
           <span class="name"><span class="dot"></span>Stable</span>
           <p class="what">The newest stable release of Flutter.</p>
           <p class="flutter">{{stable}}</p>
+          <p class="target">WebAssembly</p>
           <p class="builds">
-            <a href="stable/?build=wasm">WebAssembly<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <a href="stable/?build=wasm">Skia<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <a href="stable/?build=wasm&amp;renderer=wimp">Impeller<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </p>
+          <p class="builds">
             <a href="stable/?build=js">JavaScript<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
           </p>
         </div>
@@ -129,8 +135,12 @@
           <span class="name"><span class="dot"></span>Beta</span>
           <p class="what">The newest beta release of Flutter.</p>
           <p class="flutter">{{beta}}</p>
+          <p class="target">WebAssembly</p>
           <p class="builds">
-            <a href="beta/?build=wasm">WebAssembly<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <a href="beta/?build=wasm">Skia<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <a href="beta/?build=wasm&amp;renderer=wimp">Impeller<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </p>
+          <p class="builds">
             <a href="beta/?build=js">JavaScript<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
           </p>
         </div>
@@ -140,8 +150,12 @@
           <span class="name"><span class="dot"></span>Master</span>
           <p class="what">The head of the Flutter master branch.</p>
           <p class="flutter">{{master}}</p>
+          <p class="target">WebAssembly</p>
           <p class="builds">
-            <a href="master/?build=wasm">WebAssembly<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <a href="master/?build=wasm">Skia<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <a href="master/?build=wasm&amp;renderer=wimp">Impeller<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </p>
+          <p class="builds">
             <a href="master/?build=js">JavaScript<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
           </p>
         </div>
