@@ -1,8 +1,9 @@
 // Original code, not ported from D3: flutter_d3_array_port interactive demo.
 
 import 'dart:math' as math;
-import 'dart:typed_data';
+import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_d3_array_port/flutter_d3_array_port.dart' as d3;
 import 'package:flutter_d3_scale_chromatic_port/flutter_d3_scale_chromatic_port.dart'
     as chromatic;
@@ -21,6 +22,40 @@ enum _ThresholdRule(final String label) {
   freedmanDiaconis('Freedman-Diaconis'),
   custom('Custom'),
 }
+
+/// The histogram of the sample under the current threshold rule.
+typedef _BinView = ({List<d3.Bin<double>> bins, List<double> axisTicks});
+
+/// The summary statistics of the sample.
+typedef _StatsView = ({
+  double min,
+  double max,
+  double q1,
+  double median,
+  double q3,
+  double mean,
+  double deviation,
+  double variance,
+  double sum,
+  int sturges,
+  int scott,
+  int freedmanDiaconis,
+});
+
+/// The axis of the ticks card.
+typedef _TickView = ({
+  double rawStart,
+  double rawStop,
+  (double, double) niced,
+  double start,
+  double stop,
+  List<double> ticks,
+  double step,
+  double increment,
+});
+
+/// The 1D blur result and the colors of the 2D blur cells.
+typedef _BlurView = ({List<double> blurred1d, List<Color> cells2d});
 
 /// Interactive showcase of `flutter_d3_array_port`: live histogram/binning
 /// explorer with Sturges/Scott/Freedman-Diaconis & custom bin count, live
@@ -54,6 +89,126 @@ class _ArrayDemoPageState() extends State<ArrayDemoPage> {
   late List<double> _sample = _generateSample(_distribution, _sampleSeed);
   late final List<double> _signal1d = _generateSignal1d();
   late final Float64List _grid2d = _generateGrid2d();
+
+  // The d3 results, computed again only when their inputs change.
+  late _BinView _binView = _computeBins();
+  late _StatsView _statsView = _computeStats();
+  late _TickView _tickView = _computeTicks();
+  late _BlurView _blurView = _computeBlur();
+
+  // The laid-out labels of the painters, and the 2D blur image.
+  _Labels? _histogramLabels;
+  _Labels? _boxPlotLabels;
+  _Labels? _tickLabels;
+  final _CellImage _blur2Image = _CellImage();
+
+  @override
+  void dispose() {
+    _histogramLabels?.dispose();
+    _boxPlotLabels?.dispose();
+    _tickLabels?.dispose();
+    _blur2Image.dispose();
+    super.dispose();
+  }
+
+  _BinView _computeBins() {
+    final binGen = switch (_rule) {
+      _ThresholdRule.sturges => d3.bin<double>(
+        thresholdsCount: d3.thresholdSturges,
+      ),
+      _ThresholdRule.scott => d3.bin<double>(
+        thresholdsCount: d3.thresholdScott,
+      ),
+      _ThresholdRule.freedmanDiaconis => d3.bin<double>(
+        thresholdsCount: d3.thresholdFreedmanDiaconis,
+      ),
+      _ThresholdRule.custom =>
+        d3.bin<double>()..thresholdsCountConst(_customBins),
+    };
+    final bins = binGen(_sample);
+    final axisTicks = bins.isEmpty
+        ? const <double>[]
+        : d3.ticks(bins.first.x0, bins.last.x1, 6);
+    return (bins: bins, axisTicks: axisTicks);
+  }
+
+  _StatsView _computeStats() {
+    final (sampleMin, sampleMax) = d3.extent(_sample)!;
+    return (
+      min: sampleMin,
+      max: sampleMax,
+      q1: d3.quantile(_sample, 0.25)!,
+      median: d3.median(_sample)!,
+      q3: d3.quantile(_sample, 0.75)!,
+      mean: d3.mean(_sample)!,
+      deviation: d3.deviation(_sample)!,
+      variance: d3.variance(_sample)!,
+      sum: d3.fsum(_sample),
+      sturges: d3.thresholdSturges(_sample),
+      scott: d3.thresholdScott(_sample, sampleMin, sampleMax),
+      freedmanDiaconis: d3.thresholdFreedmanDiaconis(
+        _sample,
+        sampleMin,
+        sampleMax,
+      ),
+    );
+  }
+
+  _TickView _computeTicks() {
+    final rawStart = math.min(_tickStart, _tickStop - 1.0);
+    final rawStop = math.max(_tickStop, rawStart + 1.0);
+    final niced = d3.nice(rawStart, rawStop, _tickCount);
+    final start = _applyNice ? niced.$1 : rawStart;
+    final stop = _applyNice ? niced.$2 : rawStop;
+    return (
+      rawStart: rawStart,
+      rawStop: rawStop,
+      niced: niced,
+      start: start,
+      stop: stop,
+      ticks: d3.ticks(start, stop, _tickCount),
+      step: d3.tickStep(start, stop, _tickCount),
+      increment: d3.tickIncrement(start, stop, _tickCount),
+    );
+  }
+
+  _BlurView _computeBlur() {
+    final blurred1d = d3.blur(List<double>.of(_signal1d), _blurRx);
+    final blurred2dData = d3.Blur2Data(
+      data: Float64List.fromList(_grid2d),
+      width: _gridW,
+      height: _gridH,
+    );
+    d3.blur2(blurred2dData, _blurRx, _blurRy);
+    return (
+      blurred1d: blurred1d,
+      cells2d: [
+        for (final value in blurred2dData.data) _viridis(value.clamp(0.0, 1.0)),
+      ],
+    );
+  }
+
+  static Color _viridis(double v) {
+    final rgb = chromatic.interpolateViridis(v).rgb();
+    return Color.fromARGB(
+      255,
+      rgb.r.round().clamp(0, 255),
+      rgb.g.round().clamp(0, 255),
+      rgb.b.round().clamp(0, 255),
+    );
+  }
+
+  /// [old] when it has [texts] in [style], else new labels.
+  static _Labels _labels(_Labels? old, List<String> texts, TextStyle style) {
+    if (old != null && old.style == style && listEquals(old.texts, texts)) {
+      return old;
+    }
+    old?.dispose();
+    return _Labels(texts, style);
+  }
+
+  static String _tickText(double t) =>
+      t == t.roundToDouble() ? t.round().toString() : t.toStringAsFixed(1);
 
   static const int _gridW = 24;
   static const int _gridH = 16;
@@ -113,6 +268,8 @@ class _ArrayDemoPageState() extends State<ArrayDemoPage> {
     setState(() {
       _distribution = dist;
       _sample = _generateSample(dist, _sampleSeed);
+      _binView = _computeBins();
+      _statsView = _computeStats();
     });
   }
 
@@ -120,6 +277,8 @@ class _ArrayDemoPageState() extends State<ArrayDemoPage> {
     setState(() {
       _sampleSeed += 1;
       _sample = _generateSample(_distribution, _sampleSeed);
+      _binView = _computeBins();
+      _statsView = _computeStats();
     });
   }
 
@@ -128,35 +287,20 @@ class _ArrayDemoPageState() extends State<ArrayDemoPage> {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
 
-    final binGen = switch (_rule) {
-      _ThresholdRule.sturges => d3.bin<double>(
-        thresholdsCount: d3.thresholdSturges,
-      ),
-      _ThresholdRule.scott => d3.bin<double>(
-        thresholdsCount: d3.thresholdScott,
-      ),
-      _ThresholdRule.freedmanDiaconis => d3.bin<double>(
-        thresholdsCount: d3.thresholdFreedmanDiaconis,
-      ),
-      _ThresholdRule.custom =>
-        d3.bin<double>()..thresholdsCountConst(_customBins),
-    };
-    final bins = binGen(_sample);
-
-    final ext = d3.extent(_sample)!;
-    final sampleMin = ext.$1;
-    final sampleMax = ext.$2;
-    final q1 = d3.quantile(_sample, 0.25)!;
-    final med = d3.median(_sample)!;
-    final q3 = d3.quantile(_sample, 0.75)!;
-    final avg = d3.mean(_sample)!;
-    final sd = d3.deviation(_sample)!;
-    final vr = d3.variance(_sample)!;
-    final exactSum = d3.fsum(_sample);
-
-    final sturgesCount = d3.thresholdSturges(_sample);
-    final scottCount = d3.thresholdScott(_sample, sampleMin, sampleMax);
-    final fdCount = d3.thresholdFreedmanDiaconis(_sample, sampleMin, sampleMax);
+    final (:bins, :axisTicks) = _binView;
+    final stats = _statsView;
+    final sampleMin = stats.min;
+    final sampleMax = stats.max;
+    final q1 = stats.q1;
+    final med = stats.median;
+    final q3 = stats.q3;
+    final avg = stats.mean;
+    final sd = stats.deviation;
+    final vr = stats.variance;
+    final exactSum = stats.sum;
+    final sturgesCount = stats.sturges;
+    final scottCount = stats.scott;
+    final fdCount = stats.freedmanDiaconis;
 
     // Classic Shewchuk fsum vs IEEE naive sum comparison.
     const cancellationDemo = <double>[1, 1e20, 1, -1e20];
@@ -164,23 +308,33 @@ class _ArrayDemoPageState() extends State<ArrayDemoPage> {
     final exactCancel = d3.fsum(cancellationDemo);
 
     // Ticks / nice preview.
-    final rawStart = math.min(_tickStart, _tickStop - 1.0);
-    final rawStop = math.max(_tickStop, rawStart + 1.0);
-    final niced = d3.nice(rawStart, rawStop, _tickCount);
-    final dispStart = _applyNice ? niced.$1 : rawStart;
-    final dispStop = _applyNice ? niced.$2 : rawStop;
-    final tickVals = d3.ticks(dispStart, dispStop, _tickCount);
-    final step = d3.tickStep(dispStart, dispStop, _tickCount);
-    final inc = d3.tickIncrement(dispStart, dispStop, _tickCount);
+    final (
+      :rawStart,
+      :rawStop,
+      :niced,
+      start: dispStart,
+      stop: dispStop,
+      ticks: tickVals,
+      :step,
+      increment: inc,
+    ) = _tickView;
 
-    // Blur data.
-    final blurred1d = d3.blur(List<double>.of(_signal1d), _blurRx);
-    final blurred2dData = d3.Blur2Data(
-      data: Float64List.fromList(_grid2d),
-      width: _gridW,
-      height: _gridH,
-    );
-    d3.blur2(blurred2dData, _blurRx, _blurRy);
+    _histogramLabels = _labels(_histogramLabels, [
+      for (final t in axisTicks) _tickText(t),
+    ], TextStyle(fontSize: 11, color: cs.onSurfaceVariant));
+    _boxPlotLabels = _labels(_boxPlotLabels, [
+      for (final (lbl, val) in <(String, double)>[
+        ('min', sampleMin),
+        ('Q1', q1),
+        ('med', med),
+        ('Q3', q3),
+        ('max', sampleMax),
+      ])
+        '$lbl ${val.toStringAsFixed(0)}',
+    ], TextStyle(fontSize: 10, color: cs.onSurfaceVariant));
+    _tickLabels = _labels(_tickLabels, [
+      for (final t in tickVals) _tickText(t),
+    ], TextStyle(fontSize: 11, color: cs.onSurface));
 
     return ListView(
       padding: const EdgeInsets.all(20),
@@ -250,7 +404,10 @@ class _ArrayDemoPageState() extends State<ArrayDemoPage> {
                         FilterChip(
                           label: Text(rule.label),
                           selected: _rule == rule,
-                          onSelected: (_) => setState(() => _rule = rule),
+                          onSelected: (_) => setState(() {
+                            _rule = rule;
+                            _binView = _computeBins();
+                          }),
                         ),
                     ],
                   ),
@@ -266,8 +423,10 @@ class _ArrayDemoPageState() extends State<ArrayDemoPage> {
                             max: 36,
                             divisions: 33,
                             label: '$_customBins',
-                            onChanged: (v) =>
-                                setState(() => _customBins = v.round()),
+                            onChanged: (v) => setState(() {
+                              _customBins = v.round();
+                              _binView = _computeBins();
+                            }),
                           ),
                         ),
                       ],
@@ -281,9 +440,10 @@ class _ArrayDemoPageState() extends State<ArrayDemoPage> {
                       child: CustomPaint(
                         painter: _HistogramPainter(
                           bins: bins,
+                          axisTicks: axisTicks,
+                          labels: _histogramLabels!,
                           barColor: cs.primary,
                           axisColor: cs.outline,
-                          labelColor: cs.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -336,7 +496,7 @@ class _ArrayDemoPageState() extends State<ArrayDemoPage> {
                           primary: cs.primary,
                           secondary: cs.tertiary,
                           outline: cs.outline,
-                          labelColor: cs.onSurfaceVariant,
+                          labels: _boxPlotLabels!,
                         ),
                       ),
                     ),
@@ -404,7 +564,10 @@ class _ArrayDemoPageState() extends State<ArrayDemoPage> {
                           const SizedBox(width: 6),
                           Switch(
                             value: _applyNice,
-                            onChanged: (v) => setState(() => _applyNice = v),
+                            onChanged: (v) => setState(() {
+                              _applyNice = v;
+                              _tickView = _computeTicks();
+                            }),
                           ),
                         ],
                       ),
@@ -422,7 +585,10 @@ class _ArrayDemoPageState() extends State<ArrayDemoPage> {
                           value: _tickStart,
                           min: -120,
                           max: 40,
-                          onChanged: (v) => setState(() => _tickStart = v),
+                          onChanged: (v) => setState(() {
+                            _tickStart = v;
+                            _tickView = _computeTicks();
+                          }),
                         ),
                       ),
                     ],
@@ -438,7 +604,10 @@ class _ArrayDemoPageState() extends State<ArrayDemoPage> {
                           value: _tickStop,
                           min: 45,
                           max: 240,
-                          onChanged: (v) => setState(() => _tickStop = v),
+                          onChanged: (v) => setState(() {
+                            _tickStop = v;
+                            _tickView = _computeTicks();
+                          }),
                         ),
                       ),
                     ],
@@ -452,8 +621,10 @@ class _ArrayDemoPageState() extends State<ArrayDemoPage> {
                           min: 2,
                           max: 20,
                           divisions: 18,
-                          onChanged: (v) =>
-                              setState(() => _tickCount = v.round()),
+                          onChanged: (v) => setState(() {
+                            _tickCount = v.round();
+                            _tickView = _computeTicks();
+                          }),
                         ),
                       ),
                     ],
@@ -469,7 +640,7 @@ class _ArrayDemoPageState() extends State<ArrayDemoPage> {
                           stop: dispStop,
                           ticks: tickVals,
                           axisColor: cs.primary,
-                          labelColor: cs.onSurface,
+                          labels: _tickLabels!,
                         ),
                       ),
                     ),
@@ -546,7 +717,10 @@ class _ArrayDemoPageState() extends State<ArrayDemoPage> {
                           max: 6,
                           divisions: 24,
                           label: _blurRx.toStringAsFixed(2),
-                          onChanged: (v) => setState(() => _blurRx = v),
+                          onChanged: (v) => setState(() {
+                            _blurRx = v;
+                            _blurView = _computeBlur();
+                          }),
                         ),
                       ),
                     ],
@@ -564,7 +738,10 @@ class _ArrayDemoPageState() extends State<ArrayDemoPage> {
                             max: 6,
                             divisions: 24,
                             label: _blurRy.toStringAsFixed(2),
-                            onChanged: (v) => setState(() => _blurRy = v),
+                            onChanged: (v) => setState(() {
+                              _blurRy = v;
+                              _blurView = _computeBlur();
+                            }),
                           ),
                         ),
                       ],
@@ -577,15 +754,19 @@ class _ArrayDemoPageState() extends State<ArrayDemoPage> {
                       child: _blur2d
                           ? CustomPaint(
                               painter: _Blur2Painter(
-                                data: blurred2dData.data,
+                                image: _blur2Image,
+                                cells: _blurView.cells2d,
                                 width: _gridW,
                                 height: _gridH,
+                                pixelRatio: MediaQuery.devicePixelRatioOf(
+                                  context,
+                                ),
                               ),
                             )
                           : CustomPaint(
                               painter: _Blur1Painter(
                                 raw: _signal1d,
-                                smoothed: blurred1d,
+                                smoothed: _blurView.blurred1d,
                                 rawColor: cs.outline.withValues(alpha: 0.6),
                                 smoothColor: cs.primary,
                               ),
@@ -647,11 +828,32 @@ class const _StatChip(
   }
 }
 
+/// Text labels laid out once, kept across paints and card re-entries.
+class _Labels(final List<String> texts, final TextStyle style) {
+  List<TextPainter>? _painters;
+
+  /// The label [i], laid out at its first paint.
+  TextPainter operator [](int i) => (_painters ??= [
+    for (final text in texts)
+      TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: TextDirection.ltr,
+      )..layout(),
+  ])[i];
+
+  void dispose() {
+    for (final p in _painters ?? const <TextPainter>[]) {
+      p.dispose();
+    }
+  }
+}
+
 class _HistogramPainter({
   required final List<d3.Bin<double>> bins,
+  required final List<double> axisTicks,
+  required final _Labels labels,
   required final Color barColor,
   required final Color axisColor,
-  required final Color labelColor,
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -701,26 +903,20 @@ class _HistogramPainter({
       axisPaint,
     );
 
-    final axisTicks = d3.ticks(xMin, xMax, 6);
-    for (final t in axisTicks) {
-      final x = padLeft + (t - xMin) / span * plotW;
+    for (var i = 0; i < axisTicks.length; ++i) {
+      final x = padLeft + (axisTicks[i] - xMin) / span * plotW;
       canvas.drawLine(Offset(x, baseY), Offset(x, baseY + 5), axisPaint);
-      final tp = TextPainter(
-        text: TextSpan(
-          text: t == t.roundToDouble()
-              ? t.round().toString()
-              : t.toStringAsFixed(1),
-          style: TextStyle(fontSize: 11, color: labelColor),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      final tp = labels[i];
       tp.paint(canvas, Offset(x - tp.width / 2, baseY + 7));
     }
   }
 
   @override
   bool shouldRepaint(covariant _HistogramPainter oldDelegate) =>
-      oldDelegate.bins != bins || oldDelegate.barColor != barColor;
+      oldDelegate.bins != bins ||
+      oldDelegate.labels != labels ||
+      oldDelegate.barColor != barColor ||
+      oldDelegate.axisColor != axisColor;
 }
 
 class _BoxPlotPainter({
@@ -734,7 +930,7 @@ class _BoxPlotPainter({
   required final Color primary,
   required final Color secondary,
   required final Color outline,
-  required final Color labelColor,
+  required final _Labels labels,
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -803,27 +999,28 @@ class _BoxPlotPainter({
       )
       ..drawPath(diamond, Paint()..color = secondary);
 
-    for (final (lbl, val) in <(String, double)>[
-      ('min', minVal),
-      ('Q1', q1),
-      ('med', median),
-      ('Q3', q3),
-      ('max', maxVal),
-    ]) {
-      final tp = TextPainter(
-        text: TextSpan(
-          text: '$lbl ${val.toStringAsFixed(0)}',
-          style: TextStyle(fontSize: 10, color: labelColor),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+    final values = [minVal, q1, median, q3, maxVal];
+    for (var i = 0; i < values.length; ++i) {
+      final val = values[i];
+      final tp = labels[i];
       final tx = (xOf(val) - tp.width / 2).clamp(0.0, size.width - tp.width);
       tp.paint(canvas, Offset(tx, cy + 22));
     }
   }
 
   @override
-  bool shouldRepaint(covariant _BoxPlotPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _BoxPlotPainter oldDelegate) =>
+      oldDelegate.minVal != minVal ||
+      oldDelegate.q1 != q1 ||
+      oldDelegate.median != median ||
+      oldDelegate.q3 != q3 ||
+      oldDelegate.maxVal != maxVal ||
+      oldDelegate.mean != mean ||
+      oldDelegate.deviation != deviation ||
+      oldDelegate.primary != primary ||
+      oldDelegate.secondary != secondary ||
+      oldDelegate.outline != outline ||
+      oldDelegate.labels != labels;
 }
 
 class _TicksPainter({
@@ -831,7 +1028,7 @@ class _TicksPainter({
   required final double stop,
   required final List<double> ticks,
   required final Color axisColor,
-  required final Color labelColor,
+  required final _Labels labels,
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -846,24 +1043,21 @@ class _TicksPainter({
       ..strokeWidth = 2;
     canvas.drawLine(Offset(padX, y), Offset(padX + w, y), paint);
 
-    for (final t in ticks) {
-      final x = padX + ((t - start) / span).clamp(0.0, 1.0) * w;
+    for (var i = 0; i < ticks.length; ++i) {
+      final x = padX + ((ticks[i] - start) / span).clamp(0.0, 1.0) * w;
       canvas.drawLine(Offset(x, y - 6), Offset(x, y + 6), paint);
-      final tp = TextPainter(
-        text: TextSpan(
-          text: t == t.roundToDouble()
-              ? t.round().toString()
-              : t.toStringAsFixed(1),
-          style: TextStyle(fontSize: 11, color: labelColor),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      final tp = labels[i];
       tp.paint(canvas, Offset(x - tp.width / 2, y + 10));
     }
   }
 
   @override
-  bool shouldRepaint(covariant _TicksPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _TicksPainter oldDelegate) =>
+      oldDelegate.start != start ||
+      oldDelegate.stop != stop ||
+      oldDelegate.ticks != ticks ||
+      oldDelegate.axisColor != axisColor ||
+      oldDelegate.labels != labels;
 }
 
 class _Blur1Painter({
@@ -912,37 +1106,94 @@ class _Blur1Painter({
   }
 
   @override
-  bool shouldRepaint(covariant _Blur1Painter oldDelegate) => true;
+  bool shouldRepaint(covariant _Blur1Painter oldDelegate) =>
+      oldDelegate.raw != raw ||
+      oldDelegate.smoothed != smoothed ||
+      oldDelegate.rawColor != rawColor ||
+      oldDelegate.smoothColor != smoothColor;
 }
 
-class _Blur2Painter({
-  required final List<double> data,
-  required final int width,
-  required final int height,
-}) extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
+/// The 2D blur cells as an image at device resolution.
+///
+/// The grid has 384 cells: it is drawn once for each set of colors, size and
+/// pixel ratio, and each paint (each scroll frame) draws one image. The cells
+/// reach 0.5 px past the box, as the direct drawing did, so the image does
+/// too.
+class _CellImage() {
+  static const _overhang = 0.5;
+
+  Object? _key;
+  ui.Image? _image;
+
+  ui.Image imageFor(
+    List<Color> cells,
+    int width,
+    int height,
+    Size size,
+    double pixelRatio,
+  ) {
+    final key = (cells, width, height, size, pixelRatio);
+    final cached = _image;
+    if (cached != null && key == _key) return cached;
+    cached?.dispose();
+    _key = key;
+
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder)..scale(pixelRatio);
     final cellW = size.width / width;
     final cellH = size.height / height;
     final paint = Paint();
     for (var y = 0; y < height; ++y) {
       for (var x = 0; x < width; ++x) {
-        final v = data[y * width + x].clamp(0.0, 1.0);
-        final rgb = chromatic.interpolateViridis(v).rgb();
-        paint.color = Color.fromARGB(
-          255,
-          rgb.r.round().clamp(0, 255),
-          rgb.g.round().clamp(0, 255),
-          rgb.b.round().clamp(0, 255),
-        );
+        paint.color = cells[y * width + x];
         canvas.drawRect(
           Rect.fromLTWH(x * cellW, y * cellH, cellW + 0.5, cellH + 0.5),
           paint,
         );
       }
     }
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(
+      ((size.width + _overhang) * pixelRatio).ceil(),
+      ((size.height + _overhang) * pixelRatio).ceil(),
+    );
+    picture.dispose();
+    return _image = image;
+  }
+
+  void dispose() {
+    _image?.dispose();
+    _image = null;
+  }
+}
+
+class _Blur2Painter({
+  required final _CellImage image,
+  required final List<Color> cells,
+  required final int width,
+  required final int height,
+  required final double pixelRatio,
+}) extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cellImage = image.imageFor(cells, width, height, size, pixelRatio);
+    final drawn = Size(
+      size.width + _CellImage._overhang,
+      size.height + _CellImage._overhang,
+    );
+    canvas.drawImageRect(
+      cellImage,
+      Offset.zero & (drawn * pixelRatio),
+      Offset.zero & drawn,
+      Paint(),
+    );
   }
 
   @override
-  bool shouldRepaint(covariant _Blur2Painter oldDelegate) => true;
+  bool shouldRepaint(covariant _Blur2Painter oldDelegate) =>
+      oldDelegate.image != image ||
+      oldDelegate.cells != cells ||
+      oldDelegate.width != width ||
+      oldDelegate.height != height ||
+      oldDelegate.pixelRatio != pixelRatio;
 }
