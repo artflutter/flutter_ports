@@ -1,6 +1,8 @@
 // Original code, not ported from D3: flutter_d3_chord_port interactive demo.
 
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter_d3_chord_port/flutter_d3_chord_port.dart' as d3;
 import 'package:flutter_d3_scale_chromatic_port/flutter_d3_scale_chromatic_port.dart'
@@ -640,6 +642,9 @@ final class _ChordPaintCache() {
   List<Path> ribbons = const [];
   List<Path> arcs = const [];
 
+  /// The tick line of each group, as point pairs for one `drawRawPoints`.
+  Float32List ticks = Float32List(0);
+
   Object? _labelKey;
   List<TextPainter> labels = const [];
 
@@ -678,6 +683,20 @@ final class _ChordPaintCache() {
           ..endAngle = ((g) => g.endAngle)
           ..padAngleConst(0);
     arcs = [for (final g in chords.groups) groupArc.toUiPath(g)];
+
+    final groups = chords.groups;
+    ticks = Float32List(groups.length * 4);
+    for (var gi = 0; gi < groups.length; ++gi) {
+      final g = groups[gi];
+      final midAngle = (g.startAngle + g.endAngle) / 2 - math.pi / 2;
+      final cosA = math.cos(midAngle);
+      final sinA = math.sin(midAngle);
+      ticks
+        ..[gi * 4] = outerRadius * cosA
+        ..[gi * 4 + 1] = outerRadius * sinA
+        ..[gi * 4 + 2] = (outerRadius + 6) * cosA
+        ..[gi * 4 + 3] = (outerRadius + 6) * sinA;
+    }
   }
 
   /// Lays out the label of each group of [chords].
@@ -781,38 +800,40 @@ final class _ChordDiagramPainter({
     }
 
     // 2. Draw the outer group arcs (cached flutter_d3_shape_port arc paths).
-    final arcStroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..color = surfaceColor
-      ..strokeWidth = 1.5;
-
-    final tickPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..color = outlineColor
-      ..strokeWidth = 1;
-
+    // The arcs do not overlap each other, so all fills come first, then the
+    // outlines (one stroked path of all arcs differs in antialiasing, so each
+    // outline stays its own draw), then the tick lines of all groups in one
+    // `drawRawPoints`, with the pixels of the per-group order.
     final groups = chords.groups;
     for (var gi = 0; gi < groups.length; ++gi) {
       final g = groups[gi];
       final isDimmed = activeGroup != null && activeGroup != g.index;
       final baseColor = colors[g.index % colors.length];
       fillPaint.color = baseColor.withValues(alpha: isDimmed ? 0.28 : 0.95);
+      canvas.drawPath(cache.arcs[gi], fillPaint);
+    }
+    final arcStroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..color = surfaceColor
+      ..strokeWidth = 1.5;
+    for (final arc in cache.arcs) {
+      canvas.drawPath(arc, arcStroke);
+    }
+    canvas.drawRawPoints(
+      ui.PointMode.lines,
+      cache.ticks,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..color = outlineColor
+        ..strokeWidth = 1,
+    );
 
-      final path = cache.arcs[gi];
-      canvas
-        ..drawPath(path, fillPaint)
-        ..drawPath(path, arcStroke);
-
-      // Draw group label outside the outer ring.
+    // 3. Draw each group label outside the outer ring.
+    for (var gi = 0; gi < groups.length; ++gi) {
+      final g = groups[gi];
       final midAngle = (g.startAngle + g.endAngle) / 2 - math.pi / 2;
       final cosA = math.cos(midAngle);
       final sinA = math.sin(midAngle);
-      canvas.drawLine(
-        Offset(outerRadius * cosA, outerRadius * sinA),
-        Offset((outerRadius + 6) * cosA, (outerRadius + 6) * sinA),
-        tickPaint,
-      );
-
       final tp = cache.labels[gi];
       final labelR = outerRadius + 10;
       final lx = labelR * cosA;
