@@ -1,6 +1,7 @@
 // Original code, not ported from D3: flutter_d3_color_port interactive demo.
 
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_d3_color_port/flutter_d3_color_port.dart' as d3;
@@ -33,9 +34,13 @@ class _ColorDemoPageState() extends State<ColorDemoPage> {
   d3.Hcl _hcl = d3.Hcl.parse('steelblue');
   String? _parseError;
 
+  /// The gamut grid of the current lightness, kept across builds.
+  final _GamutGridPicture _gamutGrid = _GamutGridPicture();
+
   @override
   void dispose() {
     _input.dispose();
+    _gamutGrid.dispose();
     super.dispose();
   }
 
@@ -344,13 +349,22 @@ class _ColorDemoPageState() extends State<ColorDemoPage> {
                       borderRadius: BorderRadius.circular(12),
                       child: RepaintBoundary(
                         child: CustomPaint(
-                          size: size,
                           painter: _HclGamutPainter(
+                            grid: _gamutGrid,
                             lightness: l,
-                            selectedHue: h,
-                            selectedChroma: c,
                             outOfGamutColor:
                                 theme.colorScheme.surfaceContainerHighest,
+                          ),
+                          // The rings repaint alone while hue or chroma
+                          // changes; the grid repaints only for a new L*.
+                          child: RepaintBoundary(
+                            child: CustomPaint(
+                              size: size,
+                              painter: _GamutSelectionPainter(
+                                selectedHue: h,
+                                selectedChroma: c,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -512,18 +526,34 @@ class _ColorDemoPageState() extends State<ColorDemoPage> {
 }
 
 class const _CheckerColorPainter(final Color color) extends CustomPainter {
+  static final Paint _light = Paint()..color = const Color(0xFFE5E7EB);
+  static final Paint _dark = Paint()..color = const Color(0xFFCBD5E1);
+  static Size? _cellsSize;
+  static final Path _lightCells = Path();
+  static final Path _darkCells = Path();
+
   @override
   void paint(Canvas canvas, Size size) {
-    const cell = 10.0;
-    final light = Paint()..color = const Color(0xFFE5E7EB);
-    final dark = Paint()..color = const Color(0xFFCBD5E1);
-    for (var y = 0.0; y < size.height; y += cell) {
-      for (var x = 0.0; x < size.width; x += cell) {
-        final odd = ((x ~/ cell) + (y ~/ cell)).isOdd;
-        canvas.drawRect(Rect.fromLTWH(x, y, cell, cell), odd ? dark : light);
+    if (_cellsSize != size) {
+      _cellsSize = size;
+      _lightCells.reset();
+      _darkCells.reset();
+      const cell = 10.0;
+      for (var y = 0.0; y < size.height; y += cell) {
+        for (var x = 0.0; x < size.width; x += cell) {
+          final odd = ((x ~/ cell) + (y ~/ cell)).isOdd;
+          (odd ? _darkCells : _lightCells).addRect(
+            Rect.fromLTWH(x, y, cell, cell),
+          );
+        }
       }
     }
-    canvas.drawRect(Offset.zero & size, Paint()..color = color);
+    // The clip blends each draw at the rounded corners: the checker stays
+    // under an opaque color too, for the same corner pixels.
+    canvas
+      ..drawPath(_lightCells, _light)
+      ..drawPath(_darkCells, _dark)
+      ..drawRect(Offset.zero & size, Paint()..color = color);
   }
 
   @override
@@ -531,61 +561,103 @@ class const _CheckerColorPainter(final Color color) extends CustomPainter {
       oldDelegate.color != color;
 }
 
-class const _HclGamutPainter({
-  required final double lightness,
-  required final double selectedHue,
-  required final double selectedChroma,
-  required final Color outOfGamutColor,
-}) extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    const cols = 90;
-    const rows = 42;
-    final cw = size.width / cols;
-    final ch = size.height / rows;
+/// The HCL gamut grid of one lightness as a recorded picture.
+///
+/// The grid has about 1-2k cells: their colors are computed and recorded
+/// once for each lightness, size and background color, and each paint
+/// replays the picture in place (the same pixels as drawing the cells).
+class _GamutGridPicture() {
+  static const _cols = 90;
+  static const _rows = 42;
+
+  double? _lightness;
+  Size? _size;
+  Color? _background;
+  ui.Picture? _picture;
+
+  ui.Picture pictureFor(double lightness, Size size, Color background) {
+    final cached = _picture;
+    if (cached != null &&
+        lightness == _lightness &&
+        size == _size &&
+        background == _background) {
+      return cached;
+    }
+    cached?.dispose();
+    _lightness = lightness;
+    _size = size;
+    _background = background;
+
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    final cw = size.width / _cols;
+    final ch = size.height / _rows;
     final paint = Paint();
-
-    canvas.drawRect(Offset.zero & size, Paint()..color = outOfGamutColor);
-
-    for (var r = 0; r < rows; r++) {
-      final chroma = (1.0 - (r + 0.5) / rows) * 140.0;
-      for (var c = 0; c < cols; c++) {
-        final hue = (c + 0.5) / cols * 360.0;
-        final color = d3.Hcl(hue, chroma, lightness);
-        if (!color.displayable()) continue;
-        paint.color = color.toUiColor();
+    canvas.drawRect(Offset.zero & size, Paint()..color = background);
+    for (var r = 0; r < _rows; r++) {
+      final chroma = (1.0 - (r + 0.5) / _rows) * 140.0;
+      for (var c = 0; c < _cols; c++) {
+        final hue = (c + 0.5) / _cols * 360.0;
+        // One conversion for each cell: the Rgb serves both calls.
+        final rgb = d3.Hcl(hue, chroma, lightness).rgb();
+        if (!rgb.displayable()) continue;
+        paint.color = rgb.toUiColor();
         canvas.drawRect(
           Rect.fromLTWH(c * cw, r * ch, cw + 0.6, ch + 0.6),
           paint,
         );
       }
     }
+    return _picture = recorder.endRecording();
+  }
 
-    final sx = (selectedHue / 360.0).clamp(0.0, 1.0) * size.width;
-    final sy = (1.0 - (selectedChroma / 140.0).clamp(0.0, 1.0)) * size.height;
-    canvas
-      ..drawCircle(
-        Offset(sx, sy),
-        7,
-        Paint()
-          ..color = const Color(0xFFFFFFFF)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.5,
-      )
-      ..drawCircle(
-        Offset(sx, sy),
-        8.5,
-        Paint()
-          ..color = const Color(0xFF000000)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1,
-      );
+  void dispose() {
+    _picture?.dispose();
+    _picture = null;
+  }
+}
+
+class const _HclGamutPainter({
+  required final _GamutGridPicture grid,
+  required final double lightness,
+  required final Color outOfGamutColor,
+}) extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawPicture(grid.pictureFor(lightness, size, outOfGamutColor));
   }
 
   @override
   bool shouldRepaint(_HclGamutPainter oldDelegate) =>
+      oldDelegate.grid != grid ||
       oldDelegate.lightness != lightness ||
-      oldDelegate.selectedHue != selectedHue ||
-      oldDelegate.selectedChroma != selectedChroma ||
       oldDelegate.outOfGamutColor != outOfGamutColor;
+}
+
+class const _GamutSelectionPainter({
+  required final double selectedHue,
+  required final double selectedChroma,
+}) extends CustomPainter {
+  static final Paint _inner = Paint()
+    ..color = const Color(0xFFFFFFFF)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 2.5;
+  static final Paint _outer = Paint()
+    ..color = const Color(0xFF000000)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final sx = (selectedHue / 360.0).clamp(0.0, 1.0) * size.width;
+    final sy = (1.0 - (selectedChroma / 140.0).clamp(0.0, 1.0)) * size.height;
+    canvas
+      ..drawCircle(Offset(sx, sy), 7, _inner)
+      ..drawCircle(Offset(sx, sy), 8.5, _outer);
+  }
+
+  @override
+  bool shouldRepaint(_GamutSelectionPainter oldDelegate) =>
+      oldDelegate.selectedHue != selectedHue ||
+      oldDelegate.selectedChroma != selectedChroma;
 }
