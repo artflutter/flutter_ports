@@ -2,9 +2,9 @@
 
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:flutter_d3_chord_port/flutter_d3_chord_port.dart' as d3;
+import 'package:flutter_d3_path_port/flutter_d3_path_port.dart' as d3p;
 import 'package:flutter_d3_scale_chromatic_port/flutter_d3_scale_chromatic_port.dart'
     as chromatic;
 import 'package:flutter_d3_shape_port/flutter_d3_shape_port.dart' as d3s;
@@ -637,13 +637,23 @@ class _ChordDemoPageState() extends State<ChordDemoPage> {
 
 /// The paths and the label layouts of [_ChordDiagramPainter], made again
 /// only when their inputs change.
+///
+/// Each stroke and each line is a fill path of its outline (one quad for each
+/// segment and one join polygon for each corner), kept here, so each paint
+/// draws the same path objects and the renderer keeps their triangles.
 final class _ChordPaintCache() {
   Object? _geometryKey;
   List<Path> ribbons = const [];
+
+  /// The outline of the 0.8 px stroke of each ribbon.
+  List<Path> ribbonStrokes = const [];
   List<Path> arcs = const [];
 
-  /// The tick line of each group, as point pairs for one `drawRawPoints`.
-  Float32List ticks = Float32List(0);
+  /// The outlines of the 1.5 px strokes of all group arcs.
+  Path arcStrokes = Path();
+
+  /// The 1 px tick line of each group, as quads.
+  Path ticks = Path();
 
   Object? _labelKey;
   List<TextPainter> labels = const [];
@@ -672,6 +682,13 @@ final class _ChordPaintCache() {
           )
         : d3.ribbon(radius: ribbonRadius, padAngle: 0.004);
     ribbons = [for (final c in chords) ribGen.toUiPath(c)];
+    final strokes = <Path>[];
+    for (final c in chords) {
+      final lines = _Polylines();
+      ribGen.draw(c, lines);
+      strokes.add(_strokeOutline(lines, 0.8));
+    }
+    ribbonStrokes = strokes;
 
     final groupArc =
         d3s.arc<d3.ChordGroup>(
@@ -683,20 +700,32 @@ final class _ChordPaintCache() {
           ..endAngle = ((g) => g.endAngle)
           ..padAngleConst(0);
     arcs = [for (final g in chords.groups) groupArc.toUiPath(g)];
+    final arcLines = _Polylines();
+    groupArc.context = arcLines;
+    chords.groups.forEach(groupArc.call);
+    groupArc.context = null;
+    arcStrokes = _strokeOutline(arcLines, 1.5);
 
-    final groups = chords.groups;
-    ticks = Float32List(groups.length * 4);
-    for (var gi = 0; gi < groups.length; ++gi) {
-      final g = groups[gi];
+    final tickPath = Path();
+    for (final g in chords.groups) {
       final midAngle = (g.startAngle + g.endAngle) / 2 - math.pi / 2;
       final cosA = math.cos(midAngle);
       final sinA = math.sin(midAngle);
-      ticks
-        ..[gi * 4] = outerRadius * cosA
-        ..[gi * 4 + 1] = outerRadius * sinA
-        ..[gi * 4 + 2] = (outerRadius + 6) * cosA
-        ..[gi * 4 + 3] = (outerRadius + 6) * sinA;
+      // The normal of the tick, half of its 1 px width long.
+      final nx = -sinA * 0.5;
+      final ny = cosA * 0.5;
+      final x0 = outerRadius * cosA;
+      final y0 = outerRadius * sinA;
+      final x1 = (outerRadius + 6) * cosA;
+      final y1 = (outerRadius + 6) * sinA;
+      _addPolygon(tickPath, [
+        Offset(x0 + nx, y0 + ny),
+        Offset(x1 + nx, y1 + ny),
+        Offset(x1 - nx, y1 - ny),
+        Offset(x0 - nx, y0 - ny),
+      ]);
     }
+    ticks = tickPath;
   }
 
   /// Lays out the label of each group of [chords].
@@ -746,6 +775,289 @@ final class _ChordPaintCache() {
   }
 }
 
+/// The commands of a D3 generator as polylines: each curve and each arc is
+/// cut into segments within 0.025 px of it, as the outline of a stroke needs.
+///
+/// The subpath rules are those of `UiPathContext`.
+final class _Polylines() implements d3p.CanvasPath {
+  static const double _tolerance = 0.025;
+  static const double _epsilon = 1e-6;
+  static const double _tau = 2 * math.pi;
+
+  /// The points of each subpath, as x, y pairs.
+  final List<List<double>> contours = [];
+
+  /// Whether each subpath of [contours] is closed.
+  final List<bool> closed = [];
+
+  List<double>? _current;
+  bool _hasPoint = false;
+  double _x0 = 0;
+  double _y0 = 0;
+  double _x1 = 0;
+  double _y1 = 0;
+
+  void _start(double x, double y) {
+    final c = <double>[x, y];
+    _current = c;
+    contours.add(c);
+    closed.add(false);
+    _x0 = _x1 = x;
+    _y0 = _y1 = y;
+    _hasPoint = true;
+  }
+
+  void _add(double x, double y) {
+    // After a close, the next subpath starts at the current point.
+    if (_current == null) _start(_x1, _y1);
+    _current!
+      ..add(x)
+      ..add(y);
+    _x1 = x;
+    _y1 = y;
+  }
+
+  @override
+  void moveTo(double x, double y) {
+    if (!x.isFinite || !y.isFinite) return;
+    _start(x, y);
+  }
+
+  @override
+  void closePath() {
+    if (!_hasPoint) return;
+    if (_current != null) closed[closed.length - 1] = true;
+    _current = null;
+    _x1 = _x0;
+    _y1 = _y0;
+  }
+
+  @override
+  void lineTo(double x, double y) {
+    if (!x.isFinite || !y.isFinite) return;
+    if (!_hasPoint) {
+      _start(x, y);
+      return;
+    }
+    _add(x, y);
+  }
+
+  @override
+  void quadraticCurveTo(double x1, double y1, double x, double y) {
+    if (!x1.isFinite || !y1.isFinite || !x.isFinite || !y.isFinite) return;
+    if (!_hasPoint) _start(x1, y1);
+    final x0 = _x1;
+    final y0 = _y1;
+    final ddx = x0 - 2 * x1 + x;
+    final ddy = y0 - 2 * y1 + y;
+    final dd = math.sqrt(ddx * ddx + ddy * ddy);
+    final n = math.max(1, math.sqrt(dd / (4 * _tolerance)).ceil());
+    for (var k = 1; k <= n; ++k) {
+      final t = k / n;
+      final mt = 1 - t;
+      _add(
+        mt * mt * x0 + 2 * mt * t * x1 + t * t * x,
+        mt * mt * y0 + 2 * mt * t * y1 + t * t * y,
+      );
+    }
+  }
+
+  @override
+  void bezierCurveTo(
+    double x1,
+    double y1,
+    double x2,
+    double y2,
+    double x,
+    double y,
+  ) {
+    if (!x1.isFinite ||
+        !y1.isFinite ||
+        !x2.isFinite ||
+        !y2.isFinite ||
+        !x.isFinite ||
+        !y.isFinite) {
+      return;
+    }
+    if (!_hasPoint) _start(x1, y1);
+    final x0 = _x1;
+    final y0 = _y1;
+    final ax = x0 - 2 * x1 + x2;
+    final ay = y0 - 2 * y1 + y2;
+    final bx = x1 - 2 * x2 + x;
+    final by = y1 - 2 * y2 + y;
+    final dd = math.max(
+      math.sqrt(ax * ax + ay * ay),
+      math.sqrt(bx * bx + by * by),
+    );
+    final n = math.max(1, math.sqrt(3 * dd / (4 * _tolerance)).ceil());
+    for (var k = 1; k <= n; ++k) {
+      final t = k / n;
+      final mt = 1 - t;
+      final a = mt * mt * mt;
+      final b = 3 * mt * mt * t;
+      final c = 3 * mt * t * t;
+      final d = t * t * t;
+      _add(a * x0 + b * x1 + c * x2 + d * x, a * y0 + b * y1 + c * y2 + d * y);
+    }
+  }
+
+  @override
+  void arcTo(double x1, double y1, double x2, double y2, double r) =>
+      throw UnsupportedError('arcTo is not used by the chord generators');
+
+  @override
+  void arc(
+    double x,
+    double y,
+    double r,
+    double a0,
+    double a1, [
+    bool ccw = false,
+  ]) {
+    if (!x.isFinite ||
+        !y.isFinite ||
+        !r.isFinite ||
+        !a0.isFinite ||
+        !a1.isFinite) {
+      return;
+    }
+    if (r < 0) throw RangeError.value(r, 'r', 'negative radius: $r');
+    final x0 = x + r * math.cos(a0);
+    final y0 = y + r * math.sin(a0);
+    if (!_hasPoint) {
+      _start(x0, y0);
+    } else if ((_x1 - x0).abs() > _epsilon || (_y1 - y0).abs() > _epsilon) {
+      _add(x0, y0);
+    }
+    if (r == 0) return;
+    var da = ccw ? a0 - a1 : a1 - a0;
+    if (da < 0) da = da.remainder(_tau) + _tau;
+    if (da > _tau - _epsilon) {
+      da = _tau;
+    } else if (!(da > _epsilon)) {
+      return;
+    }
+    final cosStep = 1 - _tolerance / r;
+    final step = cosStep <= -1 ? math.pi : 2 * math.acos(cosStep);
+    final n = math.max(1, (da / step).ceil());
+    final sweep = ccw ? -da : da;
+    for (var k = 1; k <= n; ++k) {
+      final a = a0 + sweep * k / n;
+      _add(x + r * math.cos(a), y + r * math.sin(a));
+    }
+  }
+
+  @override
+  void rect(double x, double y, double w, double h) {
+    if (!x.isFinite || !y.isFinite || !w.isFinite || !h.isFinite) return;
+    _start(x, y);
+    _add(x + w, y);
+    _add(x + w, y + h);
+    _add(x, y + h);
+    closePath();
+  }
+}
+
+/// Adds [points] to [path] as a closed polygon with a positive area, so the
+/// polygons of one path add up under the nonzero rule.
+void _addPolygon(Path path, List<Offset> points) {
+  var area = 0.0;
+  for (var i = 0; i < points.length; ++i) {
+    final p = points[i];
+    final q = points[(i + 1) % points.length];
+    area += p.dx * q.dy - q.dx * p.dy;
+  }
+  if (area.abs() < 1e-12) return;
+  path.addPolygon(area < 0 ? points.reversed.toList() : points, true);
+}
+
+/// The fill path of the outline of a stroke of [width] along [lines]: a quad
+/// for each segment and a miter join (bevel beyond the miter limit 4 of the
+/// canvas) at each corner, with butt caps.
+Path _strokeOutline(_Polylines lines, double width) {
+  final path = Path();
+  final h = width / 2;
+  for (var ci = 0; ci < lines.contours.length; ++ci) {
+    final raw = lines.contours[ci];
+    final isClosed = lines.closed[ci];
+    final xs = <double>[];
+    final ys = <double>[];
+    for (var i = 0; i < raw.length; i += 2) {
+      final x = raw[i];
+      final y = raw[i + 1];
+      if (xs.isNotEmpty &&
+          (x - xs.last).abs() < 1e-9 &&
+          (y - ys.last).abs() < 1e-9) {
+        continue;
+      }
+      xs.add(x);
+      ys.add(y);
+    }
+    if (isClosed &&
+        xs.length > 1 &&
+        (xs.last - xs.first).abs() < 1e-9 &&
+        (ys.last - ys.first).abs() < 1e-9) {
+      xs.removeLast();
+      ys.removeLast();
+    }
+    final n = xs.length;
+    if (n < 2) continue;
+    final segments = isClosed ? n : n - 1;
+    final ux = Float64List(segments);
+    final uy = Float64List(segments);
+    for (var s = 0; s < segments; ++s) {
+      final e = (s + 1) % n;
+      final dx = xs[e] - xs[s];
+      final dy = ys[e] - ys[s];
+      final len = math.sqrt(dx * dx + dy * dy);
+      ux[s] = dx / len;
+      uy[s] = dy / len;
+      final nx = -uy[s] * h;
+      final ny = ux[s] * h;
+      _addPolygon(path, [
+        Offset(xs[s] + nx, ys[s] + ny),
+        Offset(xs[e] + nx, ys[e] + ny),
+        Offset(xs[e] - nx, ys[e] - ny),
+        Offset(xs[s] - nx, ys[s] - ny),
+      ]);
+    }
+    final first = isClosed ? 0 : 1;
+    final last = isClosed ? n - 1 : n - 2;
+    for (var v = first; v <= last; ++v) {
+      final a = (v - 1 + segments) % segments;
+      final b = v % segments;
+      final cross = ux[a] * uy[b] - uy[a] * ux[b];
+      final dot = ux[a] * ux[b] + uy[a] * uy[b];
+      // Below a turn of 0.1 rad, the gap of the join is under 0.04 px wide:
+      // the quads alone give the pixels of the stroke.
+      if (cross.abs() < 0.1 && dot > 0) continue;
+      // The outer side of the corner is the side away from the turn.
+      final side = cross > 0 ? -1.0 : 1.0;
+      final o1x = -uy[a] * side;
+      final o1y = ux[a] * side;
+      final o2x = -uy[b] * side;
+      final o2y = ux[b] * side;
+      final vx = xs[v];
+      final vy = ys[v];
+      final p1 = Offset(vx + o1x * h, vy + o1y * h);
+      final p2 = Offset(vx + o2x * h, vy + o2y * h);
+      if (1 + dot < 0.125) {
+        _addPolygon(path, [Offset(vx, vy), p1, p2]);
+      } else {
+        final k = h / (1 + dot);
+        _addPolygon(path, [
+          Offset(vx, vy),
+          p1,
+          Offset(vx + (o1x + o2x) * k, vy + (o1y + o2y) * k),
+          p2,
+        ]);
+      }
+    }
+  }
+  return path;
+}
+
 final class _ChordDiagramPainter({
   required final _ChordPaintCache cache,
   required final int fontGeneration,
@@ -772,13 +1084,13 @@ final class _ChordDiagramPainter({
       ..save()
       ..translate(center.dx, center.dy);
 
-    // 1. Draw the ribbons (cached UiPathContext paths).
+    // 1. Draw the ribbons (cached UiPathContext paths). The stroke of each
+    // ribbon is the cached fill path of its outline, drawn right after the
+    // fill of the ribbon, in the order of the chords.
     final fillPaint = Paint()..style = PaintingStyle.fill;
-    final strokePaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.8;
 
     final ribbons = cache.ribbons;
+    final ribbonStrokes = cache.ribbonStrokes;
     var ci = 0;
     for (final c in chords) {
       final isHighlighted =
@@ -786,24 +1098,23 @@ final class _ChordDiagramPainter({
           c.source.index == activeGroup ||
           c.target.index == activeGroup;
       final baseColor = colors[c.source.index % colors.length];
-      fillPaint.color = baseColor.withValues(
+      final fillColor = baseColor.withValues(
         alpha: activeGroup == null ? 0.62 : (isHighlighted ? 0.82 : 0.08),
       );
-      strokePaint.color = baseColor.withValues(
+      final strokeColor = baseColor.withValues(
         alpha: activeGroup == null ? 0.85 : (isHighlighted ? 0.95 : 0.12),
       );
 
-      final path = ribbons[ci++];
       canvas
-        ..drawPath(path, fillPaint)
-        ..drawPath(path, strokePaint);
+        ..drawPath(ribbons[ci], fillPaint..color = fillColor)
+        ..drawPath(ribbonStrokes[ci], fillPaint..color = strokeColor);
+      ci++;
     }
 
     // 2. Draw the outer group arcs (cached flutter_d3_shape_port arc paths).
     // The arcs do not overlap each other, so all fills come first, then the
-    // outlines (one stroked path of all arcs differs in antialiasing, so each
-    // outline stays its own draw), then the tick lines of all groups in one
-    // `drawRawPoints`, with the pixels of the per-group order.
+    // outlines of all arc strokes in one fill path of the opaque surface
+    // color, then the tick lines of all groups in one fill path.
     final groups = chords.groups;
     for (var gi = 0; gi < groups.length; ++gi) {
       final g = groups[gi];
@@ -812,21 +1123,9 @@ final class _ChordDiagramPainter({
       fillPaint.color = baseColor.withValues(alpha: isDimmed ? 0.28 : 0.95);
       canvas.drawPath(cache.arcs[gi], fillPaint);
     }
-    final arcStroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..color = surfaceColor
-      ..strokeWidth = 1.5;
-    for (final arc in cache.arcs) {
-      canvas.drawPath(arc, arcStroke);
-    }
-    canvas.drawRawPoints(
-      ui.PointMode.lines,
-      cache.ticks,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..color = outlineColor
-        ..strokeWidth = 1,
-    );
+    canvas
+      ..drawPath(cache.arcStrokes, fillPaint..color = surfaceColor)
+      ..drawPath(cache.ticks, fillPaint..color = outlineColor);
 
     // 3. Draw each group label outside the outer ring.
     for (var gi = 0; gi < groups.length; ++gi) {

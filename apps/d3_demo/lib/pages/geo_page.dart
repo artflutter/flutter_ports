@@ -1,12 +1,21 @@
 // Original code, not ported from D3: flutter_d3_geo_port interactive demo.
 
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter_d3_geo_port/flutter_d3_geo_port.dart' as d3g;
 import 'package:flutter_d3_path_port/flutter_d3_path_port.dart' as d3p;
 import 'package:material_ui/material_ui.dart';
 
 const double _earthRadiusKm = 6371.0088;
+
+// The stroke widths of the map layers. Each stroke is drawn as filled
+// geometry (`_StrokeOutline`), so a scroll frame draws cached fill paths.
+const double _sphereStrokeWidth = 1.25;
+const double _graticuleStrokeWidth = 0.75;
+const double _landStrokeWidth = 0.9;
+const double _tissotStrokeWidth = 1.1;
+const double _arcStrokeWidth = 2.5;
 
 enum _GeoProjectionKind(final String label) {
   orthographic('Orthographic'),
@@ -485,11 +494,32 @@ class _GeoDemoPageState()
     return p;
   }
 
-  /// Streams [object] through the projection into a new [Path].
-  Path _trace(d3g.GeoJsonObject object) {
+  /// Streams [object] through the projection into a new [Path], and into
+  /// [outline] when given.
+  Path _trace(d3g.GeoJsonObject object, [_StrokeOutline? outline]) {
     _ctx.reset();
-    _pathGen.draw(object, _ctx);
+    if (outline == null) {
+      _pathGen.draw(object, _ctx);
+    } else {
+      outline.forward = _ctx;
+      _pathGen.draw(object, outline);
+      outline
+        ..finish()
+        ..forward = null;
+    }
     return Path.from(_ctx.path);
+  }
+
+  /// Streams [object] through the projection into the filled stroke outline
+  /// of [width] only.
+  Path _outline(
+    d3g.GeoJsonObject object,
+    double width, {
+    bool roundCaps = false,
+  }) {
+    final outline = _StrokeOutline(width, roundCaps: roundCaps);
+    _pathGen.draw(object, outline);
+    return (outline..finish()).path;
   }
 
   /// The projected scene for [size] and the current inputs, from the cache
@@ -514,10 +544,14 @@ class _GeoDemoPageState()
     final fromCity = _cities[_cityA];
     final toCity = _cities[_cityB];
 
-    final sphere = _trace(const d3g.GeoSphere());
-    final graticule = _showGraticule ? _trace(_graticule) : null;
-    final land = _trace(_worldLand);
-    final tissot = <Path>[];
+    final sphereOutline = _StrokeOutline(_sphereStrokeWidth);
+    final sphere = _trace(const d3g.GeoSphere(), sphereOutline);
+    final graticule = _showGraticule
+        ? _outline(_graticule, _graticuleStrokeWidth)
+        : null;
+    final landOutline = _StrokeOutline(_landStrokeWidth);
+    final land = _trace(_worldLand, landOutline);
+    final tissot = <(Path, Path)>[];
     if (_showTissot) {
       final circleGen = d3g.geoCircle(radius: _circleRadius, precision: 6);
       // Selected city range circle + classic Tissot grid
@@ -532,7 +566,8 @@ class _GeoDemoPageState()
       ];
       for (final c in centers) {
         circleGen.center = c;
-        tissot.add(_trace(circleGen()));
+        final outline = _StrokeOutline(_tissotStrokeWidth);
+        tissot.add((_trace(circleGen(), outline), outline.path));
       }
     }
 
@@ -541,7 +576,11 @@ class _GeoDemoPageState()
     final arcCoords = <d3g.GeoPosition>[
       for (var i = 0; i <= steps; ++i) interp(i / steps),
     ];
-    final arc = _trace(d3g.GeoLineString(arcCoords));
+    final arc = _outline(
+      d3g.GeoLineString(arcCoords),
+      _arcStrokeWidth,
+      roundCaps: true,
+    );
 
     // City markers, clipped by the projection stream (hidden on the far
     // side of the globe).
@@ -562,8 +601,10 @@ class _GeoDemoPageState()
     return _scene = _GeoScene(
       projection: projection,
       sphere: sphere,
+      sphereOutline: sphereOutline.path,
       graticule: graticule,
       land: land,
+      landOutline: landOutline.path,
       tissot: tissot,
       arc: arc,
       markers: markers,
@@ -836,12 +877,19 @@ class _GeoDemoPageState()
 
 /// The projected geometry of one map state: the paths and the visible city
 /// markers, ready to draw.
+///
+/// Each stroke of the map is a fill path of its outline (`_StrokeOutline`):
+/// [sphereOutline], [graticule], [landOutline], the second path of each
+/// [tissot] circle and [arc]. The scene keeps the paths, so each paint draws
+/// the same Path objects.
 final class _GeoScene({
   required final d3g.GeoProjection projection,
   required final Path sphere,
+  required final Path sphereOutline,
   required final Path? graticule,
   required final Path land,
-  required final List<Path> tissot,
+  required final Path landOutline,
+  required final List<(Path, Path)> tissot,
   required final Path arc,
   required final List<(Offset, _City)> markers,
   required final _City fromCity,
@@ -872,61 +920,35 @@ final class _GeoMapPainter({
       ..drawRect(Offset.zero & size, Paint()..color = bgColor)
       // 1. Sphere (ocean backdrop + horizon outline)
       ..drawPath(scene.sphere, Paint()..color = oceanColor)
-      ..drawPath(
-        scene.sphere,
-        Paint()
-          ..color = scheme.outline
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.25,
-      );
+      ..drawPath(scene.sphereOutline, Paint()..color = scheme.outline);
 
     // 2. Graticule
     final graticule = scene.graticule;
     if (graticule != null) {
-      canvas.drawPath(
-        graticule,
-        Paint()
-          ..color = gratColor
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.75,
-      );
+      canvas.drawPath(graticule, Paint()..color = gratColor);
     }
 
     // 3. Embedded Natural Earth low-res landmass polygons
     canvas
       ..drawPath(scene.land, Paint()..color = landFill)
-      ..drawPath(
-        scene.land,
-        Paint()
-          ..color = landStroke
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.9,
-      );
+      ..drawPath(scene.landOutline, Paint()..color = landStroke);
 
-    // 4. Optional Tissot / spherical geoCircle radius overlays
+    // 4. Optional Tissot / spherical geoCircle radius overlays. Each circle
+    // draws its fill and then its outline, in order: the translucent fills
+    // overlap.
     if (scene.tissot.isNotEmpty) {
       final tissotFill = Paint()
         ..color = scheme.tertiary.withValues(alpha: 0.20);
-      final tissotStroke = Paint()
-        ..color = scheme.tertiary
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.1;
-      for (final path in scene.tissot) {
+      final tissotStroke = Paint()..color = scheme.tertiary;
+      for (final (fill, outline) in scene.tissot) {
         canvas
-          ..drawPath(path, tissotFill)
-          ..drawPath(path, tissotStroke);
+          ..drawPath(fill, tissotFill)
+          ..drawPath(outline, tissotStroke);
       }
     }
 
     // 5. Great-circle geoInterpolate flight path between clicked cities
-    canvas.drawPath(
-      scene.arc,
-      Paint()
-        ..color = scheme.error
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5
-        ..strokeCap = StrokeCap.round,
-    );
+    canvas.drawPath(scene.arc, Paint()..color = scheme.error);
 
     // 6. Clickable city markers (clipped automatically via geoPath/stream)
     final markerPaint = Paint()..color = scheme.primary;
@@ -955,4 +977,176 @@ final class _GeoMapPainter({
       !identical(fromLabel, oldDelegate.fromLabel) ||
       !identical(toLabel, oldDelegate.toLabel) ||
       scheme != oldDelegate.scheme;
+}
+
+/// A [d3p.CanvasPath] that builds the outline of a stroke of [width] of the
+/// lines streamed into it as one fill [path]: a quad for each segment, a
+/// miter join (miter limit 4, else a bevel, as the default [Paint]) at each
+/// bend that shows, and round caps at the ends of open lines when
+/// [roundCaps] is set (else butt caps).
+///
+/// Skia keeps the triangles of a fill path across frames; a stroked path pays
+/// its stroke on each frame. Each part is added clockwise, so the nonzero
+/// fill is the union of the parts, as a stroke is.
+///
+/// Each call also goes to [forward] when set, so one stream builds a fill
+/// path and its outline.
+final class _StrokeOutline(final double width, {final bool roundCaps = false})
+    implements d3p.CanvasPath {
+  /// The filled outline.
+  final Path path = Path();
+
+  /// The context that gets each call too.
+  d3p.CanvasPath? forward;
+
+  final List<double> _xs = [];
+  final List<double> _ys = [];
+
+  /// Adds the open line in progress.
+  void finish() => _flush(closed: false);
+
+  @override
+  void moveTo(double x, double y) {
+    forward?.moveTo(x, y);
+    if (!x.isFinite || !y.isFinite) return;
+    _flush(closed: false);
+    _xs.add(x);
+    _ys.add(y);
+  }
+
+  @override
+  void lineTo(double x, double y) {
+    forward?.lineTo(x, y);
+    if (!x.isFinite || !y.isFinite) return;
+    final n = _xs.length;
+    if (n > 0 && _xs[n - 1] == x && _ys[n - 1] == y) return;
+    _xs.add(x);
+    _ys.add(y);
+  }
+
+  @override
+  void closePath() {
+    forward?.closePath();
+    _flush(closed: true);
+  }
+
+  @override
+  void quadraticCurveTo(double x1, double y1, double x, double y) =>
+      throw UnsupportedError('geoPath streams only lines here');
+
+  @override
+  void bezierCurveTo(
+    double x1,
+    double y1,
+    double x2,
+    double y2,
+    double x,
+    double y,
+  ) => throw UnsupportedError('geoPath streams only lines here');
+
+  @override
+  void arcTo(double x1, double y1, double x2, double y2, double r) =>
+      throw UnsupportedError('geoPath streams only lines here');
+
+  @override
+  void arc(
+    double x,
+    double y,
+    double r,
+    double a0,
+    double a1, [
+    bool ccw = false,
+  ]) => throw UnsupportedError('geoPath streams only lines here');
+
+  @override
+  void rect(double x, double y, double w, double h) =>
+      throw UnsupportedError('geoPath streams only lines here');
+
+  void _flush({required bool closed}) {
+    final xs = _xs;
+    final ys = _ys;
+    var n = xs.length;
+    if (closed && n > 1 && xs[n - 1] == xs[0] && ys[n - 1] == ys[0]) n--;
+    if (n < 2) {
+      xs.clear();
+      ys.clear();
+      return;
+    }
+    final hw = width / 2;
+    final segments = closed ? n : n - 1;
+    final ux = Float64List(segments);
+    final uy = Float64List(segments);
+    for (var i = 0; i < segments; ++i) {
+      final j = i + 1 == n ? 0 : i + 1;
+      final dx = xs[j] - xs[i];
+      final dy = ys[j] - ys[i];
+      final len = math.sqrt(dx * dx + dy * dy);
+      final ax = ux[i] = dx / len;
+      final ay = uy[i] = dy / len;
+      // The left normal (-ay, ax) by hw: p0 - n, p1 - n, p1 + n, p0 + n is
+      // clockwise.
+      final nx = -ay * hw;
+      final ny = ax * hw;
+      path.addPolygon([
+        Offset(xs[i] - nx, ys[i] - ny),
+        Offset(xs[j] - nx, ys[j] - ny),
+        Offset(xs[j] + nx, ys[j] + ny),
+        Offset(xs[i] + nx, ys[i] + ny),
+      ], true);
+    }
+    for (var k = closed ? 0 : 1; k < (closed ? n : n - 1); ++k) {
+      final incoming = k == 0 ? segments - 1 : k - 1;
+      _join(xs[k], ys[k], ux[incoming], uy[incoming], ux[k], uy[k], hw);
+    }
+    if (roundCaps && !closed) {
+      path
+        ..addOval(Rect.fromCircle(center: Offset(xs[0], ys[0]), radius: hw))
+        ..addOval(
+          Rect.fromCircle(center: Offset(xs[n - 1], ys[n - 1]), radius: hw),
+        );
+    }
+    xs.clear();
+    ys.clear();
+  }
+
+  /// Fills the outer wedge of the bend at (x, y) from the unit direction
+  /// (ax, ay) to (bx, by).
+  void _join(
+    double x,
+    double y,
+    double ax,
+    double ay,
+    double bx,
+    double by,
+    double hw,
+  ) {
+    final cross = ax * by - ay * bx;
+    final dot = ax * bx + ay * by;
+    // The wedge of a slight bend covers less than 1/100 of a pixel.
+    if (dot > 0 && hw * hw * cross.abs() < 0.01) return;
+    // The outer side is the right side of a left turn.
+    final s = cross > 0 ? -hw : hw;
+    final pa = Offset(x - ay * s, y + ax * s);
+    final pb = Offset(x - by * s, y + bx * s);
+    final v = Offset(x, y);
+    // Miter while its length is at most 4 widths: 1 / cos(turn / 2) <= 4.
+    final points = 1 + dot >= 0.125
+        ? [
+            v,
+            pa,
+            Offset(
+              x - (ay + by) * s / (1 + dot),
+              y + (ax + bx) * s / (1 + dot),
+            ),
+            pb,
+          ]
+        : [v, pa, pb];
+    var area = 0.0;
+    for (var i = 0; i < points.length; ++i) {
+      final p = points[i];
+      final q = points[(i + 1) % points.length];
+      area += p.dx * q.dy - q.dx * p.dy;
+    }
+    path.addPolygon(area < 0 ? points.reversed.toList() : points, true);
+  }
 }

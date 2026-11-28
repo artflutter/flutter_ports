@@ -2,7 +2,6 @@
 
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'dart:ui';
 
 import 'package:flutter_d3_contour_port/flutter_d3_contour_port.dart' as d3;
 import 'package:flutter_d3_scale_chromatic_port/flutter_d3_scale_chromatic_port.dart'
@@ -86,6 +85,9 @@ class _ContourDemoPageState() extends State<ContourDemoPage> {
 
   late Float64List _scalarGrid = _generateTerrain(_terrain);
   late List<(double, double)> _points = _generateClusters(_clusterSeed);
+
+  /// The paths of the canvas, kept between paints.
+  final _ContourPaths _paths = _ContourPaths();
 
   static Float64List _generateTerrain(_TerrainPreset preset) {
     final out = Float64List(_gridW * _gridH);
@@ -454,6 +456,7 @@ class _ContourDemoPageState() extends State<ContourDemoPage> {
                             points: _mode == _ContourMode.density && _showPoints
                                 ? _points
                                 : const <(double, double)>[],
+                            paths: _paths,
                           ),
                         ),
                       ),
@@ -528,173 +531,40 @@ class _ContourCanvasPainter({
   required final _ContourPalette palette,
   required final bool showIsolines,
   required final List<(double, double)> points,
+  required final _ContourPaths paths,
 }) extends CustomPainter {
   static final Paint _strokePaint = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 0.85
     ..color = Colors.black.withValues(alpha: 0.24);
   static final Paint _dotBg = Paint()
-    ..color = Colors.black.withValues(alpha: 0.45)
-    ..strokeCap = StrokeCap.round
-    ..strokeWidth = 2 * 2.4;
+    ..color = Colors.black.withValues(alpha: 0.45);
   static final Paint _dotFg = Paint()
-    ..color = Colors.white.withValues(alpha: 0.88)
-    ..strokeCap = StrokeCap.round
-    ..strokeWidth = 2 * 1.5;
-
-  /// The dots are drawn in batches of dots that are apart: each dot goes to
-  /// the batch after the last batch of an earlier dot that it overlaps, so a
-  /// later dot still covers an earlier one, and each batch is one round-cap
-  /// point call for the halos and one for the cores.
-  static const double _dotApart = 2 * 2.4 + 1.5;
+    ..color = Colors.white.withValues(alpha: 0.88);
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.width <= 0 || size.height <= 0) return;
-    final sx = size.width / domainW;
-    final sy = size.height / domainH;
+    paths.update(
+      contours: contours,
+      domainW: domainW,
+      domainH: domainH,
+      sx: size.width / domainW,
+      sy: size.height / domainH,
+      showIsolines: showIsolines,
+      points: points,
+    );
     final count = contours.length;
-
     final fillPaint = Paint()..style = PaintingStyle.fill;
-    // One stroke path for all levels, drawn after the fills. The isolines of
-    // two levels do not cross, so a later fill covered no earlier isoline
-    // inside the domain. On the domain border, a later fill covered the
-    // inner half of the earlier strokes, so only the first level strokes the
-    // border: the later levels add their rings without the border segments.
-    final strokes = showIsolines ? Path() : null;
-    var firstLevel = true;
-
-    for (var idx = 0; idx < count; ++idx) {
-      final mp = contours[idx];
-      if (mp.coordinates.isEmpty) continue;
+    for (final (idx, path) in paths.fills) {
       final t = count <= 1 ? 1.0 : (idx + 1) / count;
       fillPaint.color = palette.sample(t);
-
-      final path = Path()..fillType = PathFillType.evenOdd;
-      for (final poly in mp.coordinates) {
-        for (final ring in poly) {
-          if (ring.isEmpty) continue;
-          path.moveTo(ring[0].$1 * sx, ring[0].$2 * sy);
-          for (var i = 1; i < ring.length; ++i) {
-            path.lineTo(ring[i].$1 * sx, ring[i].$2 * sy);
-          }
-          path.close();
-        }
-      }
       canvas.drawPath(path, fillPaint);
-      if (strokes != null) {
-        if (firstLevel) {
-          strokes.addPath(path, Offset.zero);
-        } else {
-          for (final poly in mp.coordinates) {
-            for (final ring in poly) {
-              _addInnerSegments(strokes, ring, sx, sy);
-            }
-          }
-        }
-      }
-      firstLevel = false;
     }
+    final strokes = paths.strokes;
     if (strokes != null) canvas.drawPath(strokes, _strokePaint);
-
-    if (points.isNotEmpty) {
-      final n = points.length;
-      final xs = Float64List(n);
-      final ys = Float64List(n);
-      final batch = Int32List(n);
-      var batches = 0;
-      const apart2 = _dotApart * _dotApart;
-      for (var i = 0; i < n; ++i) {
-        final (px, py) = points[i];
-        final x = px * sx;
-        final y = py * sy;
-        xs[i] = x;
-        ys[i] = y;
-        var b = 0;
-        for (var j = 0; j < i; ++j) {
-          if (batch[j] < b) continue;
-          final dx = xs[j] - x;
-          final dy = ys[j] - y;
-          if (dx * dx + dy * dy < apart2) b = batch[j] + 1;
-        }
-        batch[i] = b;
-        if (b + 1 > batches) batches = b + 1;
-      }
-      // The points of each batch, in batch order, as one flat list.
-      final start = Int32List(batches + 1);
-      for (var i = 0; i < n; ++i) {
-        start[batch[i] + 1]++;
-      }
-      for (var b = 0; b < batches; ++b) {
-        start[b + 1] += start[b];
-      }
-      final fill = Int32List.fromList(start);
-      final flat = Float32List(2 * n);
-      for (var i = 0; i < n; ++i) {
-        final k = fill[batch[i]]++;
-        flat[2 * k] = xs[i];
-        flat[2 * k + 1] = ys[i];
-      }
-      for (var b = 0; b < batches; ++b) {
-        final run = Float32List.sublistView(
-          flat,
-          2 * start[b],
-          2 * start[b + 1],
-        );
-        canvas
-          ..drawRawPoints(PointMode.points, run, _dotBg)
-          ..drawRawPoints(PointMode.points, run, _dotFg);
-      }
-    }
-  }
-
-  bool _onBorder((double, double) a, (double, double) b) =>
-      (a.$1 == 0 && b.$1 == 0) ||
-      (a.$1 == domainW && b.$1 == domainW) ||
-      (a.$2 == 0 && b.$2 == 0) ||
-      (a.$2 == domainH && b.$2 == domainH);
-
-  /// Adds [ring] to [out] without its segments on the domain border: a closed
-  /// ring when it has none, else one open run for each stretch between them.
-  void _addInnerSegments(
-    Path out,
-    List<(double, double)> ring,
-    double sx,
-    double sy,
-  ) {
-    final n = ring.length;
-    if (n == 0) return;
-    // Segment i joins point i and point (i + 1) % n.
-    var firstBorder = -1;
-    for (var i = 0; i < n; ++i) {
-      if (_onBorder(ring[i], ring[(i + 1) % n])) {
-        firstBorder = i;
-        break;
-      }
-    }
-    if (firstBorder < 0) {
-      out.moveTo(ring[0].$1 * sx, ring[0].$2 * sy);
-      for (var i = 1; i < n; ++i) {
-        out.lineTo(ring[i].$1 * sx, ring[i].$2 * sy);
-      }
-      out.close();
-      return;
-    }
-    var open = false;
-    for (var k = 1; k <= n; ++k) {
-      final i = (firstBorder + k) % n;
-      final a = ring[i];
-      final b = ring[(i + 1) % n];
-      if (_onBorder(a, b)) {
-        open = false;
-        continue;
-      }
-      if (a == b) continue;
-      if (!open) {
-        out.moveTo(a.$1 * sx, a.$2 * sy);
-        open = true;
-      }
-      out.lineTo(b.$1 * sx, b.$2 * sy);
+    for (final (halos, cores) in paths.dots) {
+      canvas
+        ..drawPath(halos, _dotBg)
+        ..drawPath(cores, _dotFg);
     }
   }
 
@@ -704,4 +574,273 @@ class _ContourCanvasPainter({
       oldDelegate.palette != palette ||
       oldDelegate.showIsolines != showIsolines ||
       oldDelegate.points != points;
+}
+
+/// The paths of the contour canvas, built once for each set of inputs and
+/// kept in the state, so that each paint draws the same Path objects: Skia
+/// keeps the triangles of a fill path between frames. The isolines and the
+/// dots are filled shapes too, as a stroke or a point call pays its geometry
+/// on each frame.
+class _ContourPaths() {
+  static const double _strokeWidth = 0.85;
+  static const double _miterLimit = 4;
+  static const double _haloRadius = 2.4;
+  static const double _coreRadius = 1.5;
+
+  /// The dots are drawn in batches of dots that are apart: each dot goes to
+  /// the batch after the last batch of an earlier dot that it overlaps, so a
+  /// later dot still covers an earlier one, and each batch is one fill path
+  /// for the halos and one for the cores.
+  static const double _dotApart = 2 * _haloRadius + 1.5;
+
+  List<d3.ContourMultiPolygon>? _contours;
+  List<(double, double)>? _points;
+  double _sx = 0;
+  double _sy = 0;
+  bool _showIsolines = false;
+  double _domainW = 0;
+  double _domainH = 0;
+
+  /// The fill path of each level with polygons, with its level index.
+  final List<(int, Path)> fills = <(int, Path)>[];
+
+  /// The isolines of all levels as one fill path of thin quads.
+  Path? strokes;
+
+  /// The halo path and the core path of each batch of dots.
+  final List<(Path, Path)> dots = <(Path, Path)>[];
+
+  void update({
+    required List<d3.ContourMultiPolygon> contours,
+    required double domainW,
+    required double domainH,
+    required double sx,
+    required double sy,
+    required bool showIsolines,
+    required List<(double, double)> points,
+  }) {
+    if (identical(contours, _contours) &&
+        identical(points, _points) &&
+        sx == _sx &&
+        sy == _sy &&
+        showIsolines == _showIsolines &&
+        domainW == _domainW &&
+        domainH == _domainH) {
+      return;
+    }
+    _contours = contours;
+    _points = points;
+    _sx = sx;
+    _sy = sy;
+    _showIsolines = showIsolines;
+    _domainW = domainW;
+    _domainH = domainH;
+    _buildFills();
+    _buildDots();
+  }
+
+  void _buildFills() {
+    final contours = _contours!;
+    final sx = _sx;
+    final sy = _sy;
+    fills.clear();
+    // One path for the isolines of all levels, drawn after the fills. The
+    // isolines of two levels do not cross, so a later fill covered no earlier
+    // isoline inside the domain. On the domain border, a later fill covered
+    // the inner half of the earlier strokes, so only the first level strokes
+    // the border: the later levels add their rings without the border
+    // segments.
+    final strokes = _showIsolines ? Path() : null;
+    var firstLevel = true;
+    for (var idx = 0; idx < contours.length; ++idx) {
+      final mp = contours[idx];
+      if (mp.coordinates.isEmpty) continue;
+      final path = Path()..fillType = PathFillType.evenOdd;
+      for (final poly in mp.coordinates) {
+        for (final ring in poly) {
+          if (ring.isEmpty) continue;
+          path.moveTo(ring[0].$1 * sx, ring[0].$2 * sy);
+          for (var i = 1; i < ring.length; ++i) {
+            path.lineTo(ring[i].$1 * sx, ring[i].$2 * sy);
+          }
+          path.close();
+          if (strokes != null) {
+            if (firstLevel) {
+              _addStroke(strokes, [
+                for (final p in ring) Offset(p.$1 * sx, p.$2 * sy),
+              ], closed: true);
+            } else {
+              _addInnerSegments(strokes, ring);
+            }
+          }
+        }
+      }
+      fills.add((idx, path));
+      firstLevel = false;
+    }
+    this.strokes = strokes;
+  }
+
+  void _buildDots() {
+    dots.clear();
+    final points = _points!;
+    if (points.isEmpty) return;
+    final n = points.length;
+    final xs = Float64List(n);
+    final ys = Float64List(n);
+    final batch = Int32List(n);
+    var batches = 0;
+    const apart2 = _dotApart * _dotApart;
+    for (var i = 0; i < n; ++i) {
+      final (px, py) = points[i];
+      final x = px * _sx;
+      final y = py * _sy;
+      xs[i] = x;
+      ys[i] = y;
+      var b = 0;
+      for (var j = 0; j < i; ++j) {
+        if (batch[j] < b) continue;
+        final dx = xs[j] - x;
+        final dy = ys[j] - y;
+        if (dx * dx + dy * dy < apart2) b = batch[j] + 1;
+      }
+      batch[i] = b;
+      if (b + 1 > batches) batches = b + 1;
+    }
+    for (var b = 0; b < batches; ++b) {
+      dots.add((Path(), Path()));
+    }
+    for (var i = 0; i < n; ++i) {
+      final c = Offset(xs[i], ys[i]);
+      final (halos, cores) = dots[batch[i]];
+      halos.addOval(Rect.fromCircle(center: c, radius: _haloRadius));
+      cores.addOval(Rect.fromCircle(center: c, radius: _coreRadius));
+    }
+  }
+
+  bool _onBorder((double, double) a, (double, double) b) =>
+      (a.$1 == 0 && b.$1 == 0) ||
+      (a.$1 == _domainW && b.$1 == _domainW) ||
+      (a.$2 == 0 && b.$2 == 0) ||
+      (a.$2 == _domainH && b.$2 == _domainH);
+
+  /// Adds the stroke of [ring] to [out] without its segments on the domain
+  /// border: a closed ring when it has none, else one open run for each
+  /// stretch between them.
+  void _addInnerSegments(Path out, List<(double, double)> ring) {
+    final n = ring.length;
+    if (n == 0) return;
+    Offset at((double, double) p) => Offset(p.$1 * _sx, p.$2 * _sy);
+    // Segment i joins point i and point (i + 1) % n.
+    var firstBorder = -1;
+    for (var i = 0; i < n; ++i) {
+      if (_onBorder(ring[i], ring[(i + 1) % n])) {
+        firstBorder = i;
+        break;
+      }
+    }
+    if (firstBorder < 0) {
+      _addStroke(out, [for (final p in ring) at(p)], closed: true);
+      return;
+    }
+    var run = <Offset>[];
+    for (var k = 1; k <= n; ++k) {
+      final i = (firstBorder + k) % n;
+      final a = ring[i];
+      final b = ring[(i + 1) % n];
+      if (_onBorder(a, b)) {
+        _addStroke(out, run, closed: false);
+        run = <Offset>[];
+        continue;
+      }
+      if (a == b) continue;
+      if (run.isEmpty) run.add(at(a));
+      run.add(at(b));
+    }
+    _addStroke(out, run, closed: false);
+  }
+
+  /// Adds the stroke of the polyline [input] to [out] as filled shapes: a
+  /// quad for each segment and a miter (or a bevel past the miter limit) at
+  /// each join, all with the same winding, so the nonzero fill gives their
+  /// union, as the stroke of one path does. An open polyline has butt ends.
+  static void _addStroke(Path out, List<Offset> input, {required bool closed}) {
+    final pts = <Offset>[];
+    for (final p in input) {
+      if (pts.isEmpty || pts.last != p) pts.add(p);
+    }
+    if (closed && pts.length > 1 && pts.first == pts.last) pts.removeLast();
+    final m = pts.length;
+    if (m < 2) return;
+    const h = _strokeWidth / 2;
+    final segs = closed ? m : m - 1;
+    // The unit normal of each segment, times h.
+    final nx = Float64List(segs);
+    final ny = Float64List(segs);
+    for (var i = 0; i < segs; ++i) {
+      final a = pts[i];
+      final b = pts[(i + 1) % m];
+      final dx = b.dx - a.dx;
+      final dy = b.dy - a.dy;
+      final len = math.sqrt(dx * dx + dy * dy);
+      nx[i] = -dy / len * h;
+      ny[i] = dx / len * h;
+      // a + n, b + n, b - n, a - n: the same winding for each direction.
+      out
+        ..moveTo(a.dx + nx[i], a.dy + ny[i])
+        ..lineTo(b.dx + nx[i], b.dy + ny[i])
+        ..lineTo(b.dx - nx[i], b.dy - ny[i])
+        ..lineTo(a.dx - nx[i], a.dy - ny[i])
+        ..close();
+    }
+    final firstJoin = closed ? 0 : 1;
+    final lastJoin = closed ? m - 1 : m - 2;
+    for (var j = firstJoin; j <= lastJoin; ++j) {
+      final s1 = (j - 1 + segs) % segs;
+      final s2 = j % segs;
+      final p = pts[j];
+      final n1x = nx[s1];
+      final n1y = ny[s1];
+      final n2x = nx[s2];
+      final n2y = ny[s2];
+      // The turn: the outer side of the join is away from it.
+      final cross = n1x * n2y - n1y * n2x;
+      if (cross.abs() < 1e-12) continue;
+      final side = cross > 0 ? -1.0 : 1.0;
+      final ax = p.dx + side * n1x;
+      final ay = p.dy + side * n1y;
+      final bx = p.dx + side * n2x;
+      final by = p.dy + side * n2y;
+      final mx = n1x + n2x;
+      final my = n1y + n2y;
+      final m2 = mx * mx + my * my;
+      final xs = <double>[p.dx, ax];
+      final ys = <double>[p.dy, ay];
+      // The miter length over the width is 2h / |n1 + n2|.
+      if (m2 * _miterLimit * _miterLimit >= 4 * h * h) {
+        final k = 2 * h * h / m2;
+        xs.add(p.dx + side * mx * k);
+        ys.add(p.dy + side * my * k);
+      }
+      xs.add(bx);
+      ys.add(by);
+      var area = 0.0;
+      for (var i = 0; i < xs.length; ++i) {
+        final i2 = (i + 1) % xs.length;
+        area += xs[i] * ys[i2] - xs[i2] * ys[i];
+      }
+      if (area > 0) {
+        out.moveTo(xs[0], ys[0]);
+        for (var i = xs.length - 1; i > 0; --i) {
+          out.lineTo(xs[i], ys[i]);
+        }
+      } else {
+        out.moveTo(xs[0], ys[0]);
+        for (var i = 1; i < xs.length; ++i) {
+          out.lineTo(xs[i], ys[i]);
+        }
+      }
+      out.close();
+    }
+  }
 }
