@@ -96,6 +96,25 @@ class _D3DemoAppState() extends State<D3DemoApp> {
     ('Geo', 'd3-geo', Icons.public_outlined, Icons.public),
   ];
 
+  static const _pages = <Widget>[
+    ColorDemoPage(),
+    InterpolateDemoPage(),
+    ChromaticDemoPage(),
+    PathDemoPage(),
+    ShapeDemoPage(),
+    FormatDemoPage(),
+    ArrayDemoPage(),
+    ContourDemoPage(),
+    QuadtreeDemoPage(),
+    HierarchyDemoPage(),
+    ChordDemoPage(),
+    DelaunayDemoPage(),
+    TimeDemoPage(),
+    TimeFormatDemoPage(),
+    RandomDemoPage(),
+    GeoDemoPage(),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final lightTheme = ThemeData(
@@ -122,23 +141,11 @@ class _D3DemoAppState() extends State<D3DemoApp> {
           final body = IndexedStack(
             key: _bodyKey,
             index: _index,
-            children: const [
-              ColorDemoPage(),
-              InterpolateDemoPage(),
-              ChromaticDemoPage(),
-              PathDemoPage(),
-              ShapeDemoPage(),
-              FormatDemoPage(),
-              ArrayDemoPage(),
-              ContourDemoPage(),
-              QuadtreeDemoPage(),
-              HierarchyDemoPage(),
-              ChordDemoPage(),
-              DelaunayDemoPage(),
-              TimeDemoPage(),
-              TimeFormatDemoPage(),
-              RandomDemoPage(),
-              GeoDemoPage(),
+            children: [
+              // A hidden page keeps its state but stops its animations: the
+              // IndexedStack gives its hidden children no TickerMode.
+              for (final (i, page) in _pages.indexed)
+                TickerMode(enabled: i == _index, child: page),
             ],
           );
           final (_, pkg, _, _) = _destinations[_index];
