@@ -1,5 +1,6 @@
 // Original code, not ported from D3: entry point of the combined D3 demo app.
 
+import 'package:d3_demo/device_pixel_scroll.dart';
 import 'package:d3_demo/pages/array_page.dart';
 import 'package:d3_demo/pages/chord_page.dart';
 import 'package:d3_demo/pages/chromatic_page.dart';
@@ -151,7 +152,9 @@ class _D3DemoAppState() extends State<D3DemoApp> {
               for (final (i, page) in _pages.indexed)
                 TickerMode(
                   enabled: i == _index,
-                  child: _visited.contains(i) ? page : const SizedBox.shrink(),
+                  child: _visited.contains(i)
+                      ? DevicePixelScroll(child: page)
+                      : const SizedBox.shrink(),
                 ),
             ],
           );
