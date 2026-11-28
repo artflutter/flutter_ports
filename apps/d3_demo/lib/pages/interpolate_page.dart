@@ -1,6 +1,8 @@
 // Original code, not ported from D3: flutter_d3_interpolate_port demo.
 
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui';
 
 import 'package:flutter_d3_color_port/flutter_d3_color_port.dart' as d3;
 import 'package:flutter_d3_interpolate_port/flutter_d3_interpolate_port.dart'
@@ -677,61 +679,78 @@ class const _ZoomMapPainter({
   required final List<TextPainter> labels,
   required final int selectedLandmark,
 }) extends CustomPainter {
+  static final Paint _background = Paint()..color = const Color(0xFF0F172A);
+  static final Paint _gridPaint = Paint()
+    ..color = const Color(0xFF1E293B)
+    ..strokeWidth = 1;
+  static final Paint _starPaint = Paint();
+  static final Paint _haloPaint = Paint();
+  static final Paint _ringPaint = Paint()..style = PaintingStyle.stroke;
+
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()..color = const Color(0xFF0F172A),
-    );
+    canvas.drawRect(Offset.zero & size, _background);
     final (cx, cy, w) = view;
     final k = math.min(size.width, size.height) / w;
+    double px(double x) => size.width / 2 + (x - cx) * k;
+    double py(double y) => size.height / 2 + (y - cy) * k;
 
-    Offset project(double x, double y) =>
-        Offset(size.width / 2 + (x - cx) * k, size.height / 2 + (y - cy) * k);
-
-    final gridPaint = Paint()
-      ..color = const Color(0xFF1E293B)
-      ..strokeWidth = 1;
+    // The 22 grid lines as one point list: one drawRawPoints call, which
+    // draws each segment as a drawLine does.
+    final grid = Float32List(22 * 4);
+    var n = 0;
     for (var g = 0.0; g <= 1000; g += 100) {
-      canvas
-        ..drawLine(project(g, 0), project(g, 1000), gridPaint)
-        ..drawLine(project(0, g), project(1000, g), gridPaint);
+      final gx = px(g);
+      final gy = py(g);
+      grid
+        ..[n] = gx
+        ..[n + 1] = py(0)
+        ..[n + 2] = gx
+        ..[n + 3] = py(1000)
+        ..[n + 4] = px(0)
+        ..[n + 5] = gy
+        ..[n + 6] = px(1000)
+        ..[n + 7] = gy;
+      n += 8;
     }
+    canvas.drawRawPoints(PointMode.lines, grid, _gridPaint);
 
-    final starPaint = Paint();
+    // The stars in one path for each color: one drawPath per color.
+    final starPaths = <Color, Path>{};
     for (final (x, y, r, color) in stars) {
-      final p = project(x, y);
+      final p = Offset(px(x), py(y));
       if (p.dx < -10 ||
           p.dx > size.width + 10 ||
           p.dy < -10 ||
           p.dy > size.height + 10) {
         continue;
       }
-      starPaint.color = color;
-      canvas.drawCircle(p, (r * k).clamp(1.2, 12.0), starPaint);
+      final radius = (r * k).clamp(1.2, 12.0);
+      (starPaths[color] ??= Path()).addOval(
+        Rect.fromCircle(center: p, radius: radius),
+      );
+    }
+    for (final MapEntry(key: color, value: path) in starPaths.entries) {
+      canvas.drawPath(path, _starPaint..color = color);
     }
 
     for (var i = 1; i < landmarks.length; i++) {
       final (_, (lx, ly, lw), color) = landmarks[i];
-      final p = project(lx, ly);
+      final p = Offset(px(lx), py(ly));
       final radius = (lw * 0.34 * k).clamp(8.0, 220.0);
+      final selected = i == selectedLandmark;
       canvas
         ..drawCircle(
           p,
           radius,
-          Paint()
-            ..color = color.withValues(alpha: 0.14)
-            ..style = PaintingStyle.fill,
+          _haloPaint..color = color.withValues(alpha: 0.14),
         )
         ..drawCircle(
           p,
           radius,
-          Paint()
-            ..color = color.withValues(
-              alpha: i == selectedLandmark ? 0.95 : 0.6,
-            )
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = i == selectedLandmark ? 2.2 : 1.2,
+          _ringPaint
+            ..color = color.withValues(alpha: selected ? 0.95 : 0.6)
+            ..strokeWidth = selected ? 2.2 : 1.2,
         );
       final tp = labels[i];
       tp.paint(canvas, Offset(p.dx - tp.width / 2, p.dy - tp.height / 2));
@@ -750,14 +769,61 @@ class const _GradientBarPainter(final List<Color> colors)
   /// The number of color steps of a bar.
   static const steps = 128;
 
+  // The quads of each color list, for the last size it was painted at. The
+  // colors change only with the pair or the gamma.
+  static final Expando<(Size, Vertices)> _quads = Expando();
+  static final Paint _paint = Paint();
+
+  /// One flat-colored quad for each step, in one [Vertices] object: one draw
+  /// call in place of [steps] rects.
+  Vertices _buildQuads(Size size) {
+    final sw = size.width / steps;
+    final positions = Float32List(steps * 8);
+    final vertexColors = Int32List(steps * 4);
+    final indices = Uint16List(steps * 6);
+    for (var i = 0; i < steps; i++) {
+      final x0 = i * sw;
+      final x1 = x0 + sw + (i == steps - 1 ? 0.6 : 0);
+      final p = i * 8;
+      positions
+        ..[p] = x0
+        ..[p + 1] = 0
+        ..[p + 2] = x1
+        ..[p + 3] = 0
+        ..[p + 4] = x1
+        ..[p + 5] = size.height
+        ..[p + 6] = x0
+        ..[p + 7] = size.height;
+      final argb = colors[i].toARGB32();
+      vertexColors.fillRange(i * 4, i * 4 + 4, argb);
+      final v = i * 4;
+      indices
+        ..[i * 6] = v
+        ..[i * 6 + 1] = v + 1
+        ..[i * 6 + 2] = v + 2
+        ..[i * 6 + 3] = v
+        ..[i * 6 + 4] = v + 2
+        ..[i * 6 + 5] = v + 3;
+    }
+    return Vertices.raw(
+      VertexMode.triangles,
+      positions,
+      colors: vertexColors,
+      indices: indices,
+    );
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
-    final sw = size.width / steps;
-    final paint = Paint();
-    for (var i = 0; i < steps; i++) {
-      paint.color = colors[i];
-      canvas.drawRect(Rect.fromLTWH(i * sw, 0, sw + 0.6, size.height), paint);
+    final cached = _quads[colors];
+    final Vertices quads;
+    if (cached != null && cached.$1 == size) {
+      quads = cached.$2;
+    } else {
+      quads = _buildQuads(size);
+      _quads[colors] = (size, quads);
     }
+    canvas.drawVertices(quads, BlendMode.dst, _paint);
   }
 
   @override
