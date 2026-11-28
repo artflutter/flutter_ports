@@ -349,8 +349,6 @@ class _GeoDemoPageState()
     extends State<GeoDemoPage>
     with SingleTickerProviderStateMixin {
   _GeoProjectionKind _kind = _GeoProjectionKind.orthographic;
-  double _rotLon = 10;
-  double _rotLat = -22;
   bool _autoSpin = false;
   bool _showGraticule = true;
   bool _showTissot = false;
@@ -358,21 +356,43 @@ class _GeoDemoPageState()
   int _cityA = 0; // San Francisco
   int _cityB = 3; // Tokyo
 
+  /// The rotation `(lon, lat)`. A drag or a spin tick changes only this, so
+  /// only the map and the rotation chip rebuild, not the whole page.
+  final ValueNotifier<(double, double)> _rotation = ValueNotifier((10, -22));
+
   late final AnimationController _spinController =
       AnimationController(vsync: this, duration: const Duration(seconds: 24))
         ..addListener(() {
           if (!mounted || !_autoSpin) return;
-          setState(() {
-            _rotLon = (_rotLon + 0.45) % 360;
-            if (_rotLon > 180) _rotLon -= 360;
-          });
+          final (lon, lat) = _rotation.value;
+          var next = (lon + 0.45) % 360;
+          if (next > 180) next -= 360;
+          _rotation.value = (next, lat);
         });
 
   final d3g.GeoMultiLineString _graticule = d3g.geoGraticule10();
 
+  // One projection, one geoPath and one path context for the page, so the
+  // stream caches of the library hit across the layers of a scene.
+  d3g.GeoProjection? _projection;
+  _GeoProjectionKind? _projectionKind;
+  final d3g.GeoPath _pathGen = d3g.geoPath();
+  final d3p.UiPathContext _ctx = d3p.UiPathContext();
+
+  // The projected scene, rebuilt only when one of its inputs changes.
+  _GeoScene? _scene;
+  Object? _sceneKey;
+
+  // The laid-out city labels, by city name and brightness.
+  final Map<(String, bool), TextPainter> _labels = {};
+
   @override
   void dispose() {
     _spinController.dispose();
+    _rotation.dispose();
+    for (final label in _labels.values) {
+      label.dispose();
+    }
     super.dispose();
   }
 
@@ -387,57 +407,179 @@ class _GeoDemoPageState()
     });
   }
 
-  d3g.GeoProjection _buildProjection(Size size) {
+  d3g.GeoProjection _projectionFor(Size size) {
     final w = size.width;
     final h = size.height;
     final minDim = math.min(w, h);
     const pad = 16.0;
     final extent = ((pad, pad), (w - pad, h - pad));
+    final (rotLon, rotLat) = _rotation.value;
+
+    var p = _projection;
+    if (p == null || _projectionKind != _kind) {
+      p = _projection = switch (_kind) {
+        _GeoProjectionKind.orthographic => d3g.geoOrthographic(),
+        _GeoProjectionKind.naturalEarth1 => d3g.geoNaturalEarth1(),
+        _GeoProjectionKind.equalEarth => d3g.geoEqualEarth(),
+        _GeoProjectionKind.mercator => d3g.geoMercator(),
+        _GeoProjectionKind.stereographic => d3g.geoStereographic(),
+        _GeoProjectionKind.albers => d3g.geoAlbers(),
+        _GeoProjectionKind.conicEqualArea =>
+          d3g.geoConicEqualArea()..parallels = const (20, 60),
+      };
+      _projectionKind = _kind;
+      _pathGen.projection = p;
+    }
 
     switch (_kind) {
       case _GeoProjectionKind.orthographic:
-        return d3g.geoOrthographic()
-          ..rotate = (_rotLon, _rotLat, 0)
+        p
+          ..rotate = (rotLon, rotLat, 0)
           ..translate = (w / 2, h / 2)
           ..scale = minDim * 0.43;
       case _GeoProjectionKind.naturalEarth1:
-        return d3g.geoNaturalEarth1()
-          ..rotate = (_rotLon, 0, 0)
-          ..fitExtent(extent, const d3g.GeoSphere());
       case _GeoProjectionKind.equalEarth:
-        return d3g.geoEqualEarth()
-          ..rotate = (_rotLon, 0, 0)
+        p
+          ..rotate = (rotLon, 0, 0)
           ..fitExtent(extent, const d3g.GeoSphere());
       case _GeoProjectionKind.mercator:
-        return d3g.geoMercator()
-          ..rotate = (_rotLon, 0, 0)
+        p
+          ..rotate = (rotLon, 0, 0)
           ..translate = (w / 2, h / 2)
           ..scale = minDim * 0.165
           ..clipExtent = extent;
       case _GeoProjectionKind.stereographic:
-        return d3g.geoStereographic()
-          ..rotate = (_rotLon, _rotLat, 0)
+        p
+          ..rotate = (rotLon, rotLat, 0)
           ..translate = (w / 2, h / 2)
           ..scale = minDim * 0.34
           ..clipExtent = extent;
       case _GeoProjectionKind.albers:
-        return d3g.geoAlbers()
-          ..rotate = (_rotLon + 96, 0, 0)
+        p
+          ..rotate = (rotLon + 96, 0, 0)
           ..translate = (w / 2, h / 2)
           ..scale = minDim * 0.48
           ..clipExtent = extent;
       case _GeoProjectionKind.conicEqualArea:
-        return d3g.geoConicEqualArea()
-          ..rotate = (_rotLon, 0, 0)
-          ..parallels = const (20, 60)
+        p
+          ..rotate = (rotLon, 0, 0)
           ..translate = (w / 2, h / 2)
           ..scale = minDim * 0.34
           ..clipExtent = extent;
     }
+    return p;
   }
 
+  /// Streams [object] through the projection into a new [Path].
+  Path _trace(d3g.GeoJsonObject object) {
+    _ctx.reset();
+    _pathGen.draw(object, _ctx);
+    return Path.from(_ctx.path);
+  }
+
+  /// The projected scene for [size] and the current inputs, from the cache
+  /// when no input changed.
+  _GeoScene _sceneFor(Size size) {
+    final (rotLon, rotLat) = _rotation.value;
+    final key = (
+      _kind,
+      rotLon,
+      rotLat,
+      size,
+      _showGraticule,
+      _showTissot,
+      _circleRadius,
+      _cityA,
+      _cityB,
+    );
+    final cached = _scene;
+    if (cached != null && key == _sceneKey) return cached;
+
+    final projection = _projectionFor(size);
+    final fromCity = _cities[_cityA];
+    final toCity = _cities[_cityB];
+
+    final sphere = _trace(const d3g.GeoSphere());
+    final graticule = _showGraticule ? _trace(_graticule) : null;
+    final land = _trace(_worldLand);
+    final tissot = <Path>[];
+    if (_showTissot) {
+      final circleGen = d3g.geoCircle(radius: _circleRadius, precision: 6);
+      // Selected city range circle + classic Tissot grid
+      final centers = <d3g.GeoPosition>[
+        fromCity.coords,
+        toCity.coords,
+        const (-90, 0),
+        const (0, 0),
+        const (90, 0),
+        const (0, 45),
+        const (0, -45),
+      ];
+      for (final c in centers) {
+        circleGen.center = c;
+        tissot.add(_trace(circleGen()));
+      }
+    }
+
+    final interp = d3g.geoInterpolate(fromCity.coords, toCity.coords);
+    const steps = 64;
+    final arcCoords = <d3g.GeoPosition>[
+      for (var i = 0; i <= steps; ++i) interp(i / steps),
+    ];
+    final arc = _trace(d3g.GeoLineString(arcCoords));
+
+    // City markers, clipped by the projection stream (hidden on the far
+    // side of the globe).
+    d3g.GeoPosition? projected;
+    final pointStream = projection.stream(
+      d3g.GeoStreamCallbacks(point: (x, y, [z]) => projected = (x, y)),
+    );
+    final markers = <(Offset, _City)>[];
+    for (final city in _cities) {
+      projected = null;
+      d3g.geoStream(d3g.GeoPoint(city.coords), pointStream);
+      final pos = projected;
+      if (pos == null) continue;
+      markers.add((Offset(pos.$1, pos.$2), city));
+    }
+
+    _sceneKey = key;
+    return _scene = _GeoScene(
+      projection: projection,
+      sphere: sphere,
+      graticule: graticule,
+      land: land,
+      tissot: tissot,
+      arc: arc,
+      markers: markers,
+      fromCity: fromCity,
+      toCity: toCity,
+    );
+  }
+
+  TextPainter _label(String name, bool isDark) =>
+      _labels.putIfAbsent((name, isDark), () {
+        return TextPainter(
+          text: TextSpan(
+            text: name,
+            style: TextStyle(
+              color: isDark ? Colors.white : const Color(0xFF0F172A),
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              shadows: [
+                Shadow(
+                  color: isDark ? Colors.black : Colors.white,
+                  blurRadius: 4,
+                ),
+              ],
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+      });
+
   void _handleTap(Offset localPos, Size size) {
-    final proj = _buildProjection(size);
+    final proj = _sceneFor(size).projection;
     var bestIdx = -1;
     var bestDist = 26.0;
     for (var i = 0; i < _cities.length; ++i) {
@@ -541,10 +683,7 @@ class _GeoDemoPageState()
                     OutlinedButton.icon(
                       icon: const Icon(Icons.refresh, size: 16),
                       label: const Text('Reset rotation'),
-                      onPressed: () => setState(() {
-                        _rotLon = 10;
-                        _rotLat = -22;
-                      }),
+                      onPressed: () => _rotation.value = (10, -22),
                     ),
                   ],
                 ),
@@ -577,19 +716,18 @@ class _GeoDemoPageState()
                       math.max<double>(300, width * 0.55),
                     );
                     final size = Size(width, height);
-                    final projection = _buildProjection(size);
+                    final isDark = scheme.brightness == Brightness.dark;
                     return ClipRRect(
                       borderRadius: BorderRadius.circular(12),
                       child: GestureDetector(
                         onPanUpdate: (details) {
-                          setState(() {
-                            _rotLon = (_rotLon + details.delta.dx * 0.35) % 360;
-                            if (_rotLon > 180) _rotLon -= 360;
-                            _rotLat = (_rotLat - details.delta.dy * 0.35).clamp(
-                              -85.0,
-                              85.0,
-                            );
-                          });
+                          final (lon, lat) = _rotation.value;
+                          var nextLon = (lon + details.delta.dx * 0.35) % 360;
+                          if (nextLon > 180) nextLon -= 360;
+                          _rotation.value = (
+                            nextLon,
+                            (lat - details.delta.dy * 0.35).clamp(-85.0, 85.0),
+                          );
                         },
                         onTapUp: (details) =>
                             _handleTap(details.localPosition, size),
@@ -597,16 +735,15 @@ class _GeoDemoPageState()
                           width: width,
                           height: height,
                           child: RepaintBoundary(
-                            child: CustomPaint(
-                              painter: _GeoMapPainter(
-                                projection: projection,
-                                graticule: _graticule,
-                                showGraticule: _showGraticule,
-                                showTissot: _showTissot,
-                                circleRadius: _circleRadius,
-                                fromCity: fromCity,
-                                toCity: toCity,
-                                scheme: scheme,
+                            child: ValueListenableBuilder<(double, double)>(
+                              valueListenable: _rotation,
+                              builder: (context, _, _) => CustomPaint(
+                                painter: _GeoMapPainter(
+                                  scene: _sceneFor(size),
+                                  fromLabel: _label(fromCity.name, isDark),
+                                  toLabel: _label(toCity.name, isDark),
+                                  scheme: scheme,
+                                ),
                               ),
                             ),
                           ),
@@ -640,9 +777,13 @@ class _GeoDemoPageState()
                         '(${distRad.toStringAsFixed(3)} rad)',
                       ),
                     ),
-                    Chip(
-                      label: Text(
-                        'Rotate: (${_rotLon.round()}°, ${_rotLat.round()}°)',
+                    ValueListenableBuilder<(double, double)>(
+                      valueListenable: _rotation,
+                      builder: (context, rotation, _) => Chip(
+                        label: Text(
+                          'Rotate: (${rotation.$1.round()}°, '
+                          '${rotation.$2.round()}°)',
+                        ),
                       ),
                     ),
                   ],
@@ -678,14 +819,24 @@ class _GeoDemoPageState()
   }
 }
 
-final class _GeoMapPainter({
+/// The projected geometry of one map state: the paths and the visible city
+/// markers, ready to draw.
+final class _GeoScene({
   required final d3g.GeoProjection projection,
-  required final d3g.GeoMultiLineString graticule,
-  required final bool showGraticule,
-  required final bool showTissot,
-  required final double circleRadius,
+  required final Path sphere,
+  required final Path? graticule,
+  required final Path land,
+  required final List<Path> tissot,
+  required final Path arc,
+  required final List<(Offset, _City)> markers,
   required final _City fromCity,
   required final _City toCity,
+});
+
+final class _GeoMapPainter({
+  required final _GeoScene scene,
+  required final TextPainter fromLabel,
+  required final TextPainter toLabel,
   required final ColorScheme scheme,
 }) extends CustomPainter {
   @override
@@ -702,19 +853,12 @@ final class _GeoMapPainter({
     final gratColor = (isDark ? Colors.white : const Color(0xFF334155))
         .withValues(alpha: 0.22);
 
-    canvas.drawRect(Offset.zero & size, Paint()..color = bgColor);
-
-    final pathGen = d3g.geoPath(projection);
-    final uiPath = Path();
-    final ctx = d3p.UiPathContext(uiPath);
-
-    // 1. Sphere (ocean backdrop + horizon outline)
-    uiPath.reset();
-    pathGen.draw(const d3g.GeoSphere(), ctx);
     canvas
-      ..drawPath(uiPath, Paint()..color = oceanColor)
+      ..drawRect(Offset.zero & size, Paint()..color = bgColor)
+      // 1. Sphere (ocean backdrop + horizon outline)
+      ..drawPath(scene.sphere, Paint()..color = oceanColor)
       ..drawPath(
-        uiPath,
+        scene.sphere,
         Paint()
           ..color = scheme.outline
           ..style = PaintingStyle.stroke
@@ -722,11 +866,10 @@ final class _GeoMapPainter({
       );
 
     // 2. Graticule
-    if (showGraticule) {
-      uiPath.reset();
-      pathGen.draw(graticule, ctx);
+    final graticule = scene.graticule;
+    if (graticule != null) {
       canvas.drawPath(
-        uiPath,
+        graticule,
         Paint()
           ..color = gratColor
           ..style = PaintingStyle.stroke
@@ -735,12 +878,10 @@ final class _GeoMapPainter({
     }
 
     // 3. Embedded Natural Earth low-res landmass polygons
-    uiPath.reset();
-    pathGen.draw(_worldLand, ctx);
     canvas
-      ..drawPath(uiPath, Paint()..color = landFill)
+      ..drawPath(scene.land, Paint()..color = landFill)
       ..drawPath(
-        uiPath,
+        scene.land,
         Paint()
           ..color = landStroke
           ..style = PaintingStyle.stroke
@@ -748,45 +889,23 @@ final class _GeoMapPainter({
       );
 
     // 4. Optional Tissot / spherical geoCircle radius overlays
-    if (showTissot) {
-      final circleGen = d3g.geoCircle(radius: circleRadius, precision: 6);
+    if (scene.tissot.isNotEmpty) {
       final tissotFill = Paint()
         ..color = scheme.tertiary.withValues(alpha: 0.20);
       final tissotStroke = Paint()
         ..color = scheme.tertiary
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.1;
-
-      // Selected city range circle + classic Tissot grid
-      final centers = <d3g.GeoPosition>[
-        fromCity.coords,
-        toCity.coords,
-        const (-90, 0),
-        const (0, 0),
-        const (90, 0),
-        const (0, 45),
-        const (0, -45),
-      ];
-      for (final c in centers) {
-        circleGen.center = c;
-        uiPath.reset();
-        pathGen.draw(circleGen(), ctx);
+      for (final path in scene.tissot) {
         canvas
-          ..drawPath(uiPath, tissotFill)
-          ..drawPath(uiPath, tissotStroke);
+          ..drawPath(path, tissotFill)
+          ..drawPath(path, tissotStroke);
       }
     }
 
     // 5. Great-circle geoInterpolate flight path between clicked cities
-    final interp = d3g.geoInterpolate(fromCity.coords, toCity.coords);
-    const steps = 64;
-    final arcCoords = <d3g.GeoPosition>[
-      for (var i = 0; i <= steps; ++i) interp(i / steps),
-    ];
-    uiPath.reset();
-    pathGen.draw(d3g.GeoLineString(arcCoords), ctx);
     canvas.drawPath(
-      uiPath,
+      scene.arc,
       Paint()
         ..color = scheme.error
         ..style = PaintingStyle.stroke
@@ -802,43 +921,23 @@ final class _GeoMapPainter({
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.6;
 
-    for (final city in _cities) {
-      d3g.GeoPosition? projected;
-      final sink = d3g.GeoStreamCallbacks(
-        point: (x, y, [z]) => projected = (x, y),
-      );
-      d3g.geoStream(d3g.GeoPoint(city.coords), projection.stream(sink));
-      if (projected == null) continue;
-      final pos = Offset(projected!.$1, projected!.$2);
-      final isSelected = city.name == fromCity.name || city.name == toCity.name;
+    for (final (pos, city) in scene.markers) {
+      final isFrom = city.name == scene.fromCity.name;
+      final isSelected = isFrom || city.name == scene.toCity.name;
       final r = isSelected ? 6.0 : 4.0;
       canvas
         ..drawCircle(pos, r, isSelected ? selectedPaint : markerPaint)
         ..drawCircle(pos, r, ringPaint);
       if (isSelected) {
-        TextPainter(
-            text: TextSpan(
-              text: city.name,
-              style: TextStyle(
-                color: isDark ? Colors.white : const Color(0xFF0F172A),
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                shadows: [
-                  Shadow(
-                    color: isDark ? Colors.black : Colors.white,
-                    blurRadius: 4,
-                  ),
-                ],
-              ),
-            ),
-            textDirection: TextDirection.ltr,
-          )
-          ..layout()
-          ..paint(canvas, pos + const Offset(8, -7));
+        (isFrom ? fromLabel : toLabel).paint(canvas, pos + const Offset(8, -7));
       }
     }
   }
 
   @override
-  bool shouldRepaint(_GeoMapPainter oldDelegate) => true;
+  bool shouldRepaint(_GeoMapPainter oldDelegate) =>
+      !identical(scene, oldDelegate.scene) ||
+      !identical(fromLabel, oldDelegate.fromLabel) ||
+      !identical(toLabel, oldDelegate.toLabel) ||
+      scheme != oldDelegate.scheme;
 }
