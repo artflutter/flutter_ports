@@ -162,6 +162,8 @@ Future<Map<String, Object?>> _pass(
     'late': late,
     'missed': missed,
     'interval': _stats(intervals),
+    'ints': [for (final d in intervals) (d * 10).roundToDouble() / 10],
+    'works': [for (final w in work) (w * 10).roundToDouble() / 10],
     'work': _stats(work),
     'build': _stats(build),
     'raster': _stats(raster),
