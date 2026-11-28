@@ -1,8 +1,6 @@
 // Original code, not ported from D3: flutter_d3_quadtree_port interactive demo.
 
 import 'dart:math' as math;
-import 'dart:typed_data';
-import 'dart:ui';
 
 import 'package:flutter_d3_quadtree_port/flutter_d3_quadtree_port.dart' as d3;
 import 'package:material_ui/material_ui.dart';
@@ -569,96 +567,6 @@ typedef _RangeQuery = ({
 
 double _dotRadius(int pointCount) => pointCount > 2500 ? 1.8 : 2.4;
 
-/// Puts the quadrants into a few paths, in canvas coordinates, so that one
-/// draw of a path paints the same pixels as one draw of each of its
-/// quadrants. A quadrant goes into the first path where its footprint keeps
-/// one clear pixel from the footprint of each other quadrant: then no pixel
-/// gets the coverage of two quadrants of one path, and each quadrant blends
-/// on its own, as with one `drawRect` each. The footprint of a stroke
-/// ([rings]) is the four edges, else the whole box; [reach] is the half
-/// stroke width.
-List<Path> _quadPaths(
-  List<Rect> quads,
-  double sx,
-  double sy, {
-  required double reach,
-  required bool rings,
-}) {
-  const cell = 16.0;
-  final margin = reach + 1;
-  final paths = <Path>[];
-  final groups = <Map<int, List<Rect>>>[];
-  Iterable<int> keysOf(Rect part) sync* {
-    final x1 = (part.right / cell).floor();
-    final y1 = (part.bottom / cell).floor();
-    for (var x = (part.left / cell).floor(); x <= x1; x++) {
-      for (var y = (part.top / cell).floor(); y <= y1; y++) {
-        yield x * 65536 + y;
-      }
-    }
-  }
-
-  for (final q in quads) {
-    final r = Rect.fromLTRB(
-      q.left * sx,
-      q.top * sy,
-      q.right * sx,
-      q.bottom * sy,
-    );
-    final parts = rings
-        ? [
-            Rect.fromLTRB(r.left, r.top, r.right, r.top).inflate(margin),
-            Rect.fromLTRB(r.left, r.bottom, r.right, r.bottom).inflate(margin),
-            Rect.fromLTRB(r.left, r.top, r.left, r.bottom).inflate(margin),
-            Rect.fromLTRB(r.right, r.top, r.right, r.bottom).inflate(margin),
-          ]
-        : [r.inflate(margin)];
-    var g = 0;
-    search:
-    for (; g < groups.length; g++) {
-      final buckets = groups[g];
-      for (final part in parts) {
-        for (final key in keysOf(part)) {
-          for (final other in buckets[key] ?? const <Rect>[]) {
-            if (part.overlaps(other)) continue search;
-          }
-        }
-      }
-      break;
-    }
-    if (g == groups.length) {
-      paths.add(Path());
-      groups.add({});
-    }
-    paths[g].addRect(r);
-    final buckets = groups[g];
-    for (final part in parts) {
-      for (final key in keysOf(part)) {
-        (buckets[key] ??= []).add(part);
-      }
-    }
-  }
-  return paths;
-}
-
-/// The points in canvas coordinates, for one `drawRawPoints` call.
-Float32List _pointList(List<(double, double)> points, double sx, double sy) {
-  final list = Float32List(points.length * 2);
-  var i = 0;
-  for (final (px, py) in points) {
-    list[i++] = px * sx;
-    list[i++] = py * sy;
-  }
-  return list;
-}
-
-/// A paint that draws each point of `PointMode.points` as a disc of [radius],
-/// the same disc as a `drawCircle` with that radius.
-Paint _dotPaint(Color color, double radius) => Paint()
-  ..color = color
-  ..strokeWidth = radius * 2
-  ..strokeCap = StrokeCap.round;
-
 /// Paints the background and the quadrants of the range query (layer 1).
 class _QuadRangePainter({
   required final double worldSize,
@@ -667,54 +575,43 @@ class _QuadRangePainter({
 }) extends CustomPainter {
   this : super(repaint: range);
 
-  late final Paint _background = Paint()
-    ..color = colorScheme.surfaceContainerLowest;
-  late final Paint _prunedFill = Paint()
-    ..color = colorScheme.error.withValues(alpha: 0.06)
-    ..style = PaintingStyle.fill;
-  late final Paint _prunedStroke = Paint()
-    ..color = colorScheme.error.withValues(alpha: 0.24)
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 0.8;
-  late final Paint _visitedFill = Paint()
-    ..color = colorScheme.primary.withValues(alpha: 0.05)
-    ..style = PaintingStyle.fill;
-
   @override
   void paint(Canvas canvas, Size size) {
     final sx = size.width / worldSize;
     final sy = size.height / worldSize;
+    Rect mapRect(Rect r) =>
+        Rect.fromLTRB(r.left * sx, r.top * sy, r.right * sx, r.bottom * sy);
     final query = range.value;
     final selection = query.selection;
 
     // 1. Background
-    canvas.drawRect(Offset.zero & size, _background);
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..color = colorScheme.surfaceContainerLowest,
+    );
 
-    // 2. Pruned quadrants shaded softly (subtrees skipped by visit). The fill
-    // and the stroke have one color with two alphas, so the order of their
-    // draws does not change a pixel.
+    // 2. Pruned quadrants shaded softly (subtrees skipped by visit).
     if (selection.width > 1 && selection.height > 1) {
-      for (final path in _quadPaths(
-        query.prunedQuads,
-        sx,
-        sy,
-        reach: 0.4,
-        rings: false,
-      )) {
+      final prunedFill = Paint()
+        ..color = colorScheme.error.withValues(alpha: 0.06)
+        ..style = PaintingStyle.fill;
+      final prunedStroke = Paint()
+        ..color = colorScheme.error.withValues(alpha: 0.24)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.8;
+      for (final r in query.prunedQuads) {
+        final mr = mapRect(r);
         canvas
-          ..drawPath(path, _prunedFill)
-          ..drawPath(path, _prunedStroke);
+          ..drawRect(mr, prunedFill)
+          ..drawRect(mr, prunedStroke);
       }
 
       // 3. Visited quadrants intersecting the selection box.
-      for (final path in _quadPaths(
-        query.visitedQuads,
-        sx,
-        sy,
-        reach: 0,
-        rings: false,
-      )) {
-        canvas.drawPath(path, _visitedFill);
+      final visitedFill = Paint()
+        ..color = colorScheme.primary.withValues(alpha: 0.05)
+        ..style = PaintingStyle.fill;
+      for (final r in query.visitedQuads) {
+        canvas.drawRect(mapRect(r), visitedFill);
       }
     }
   }
@@ -746,26 +643,21 @@ class _QuadtreePainter({
         ..color = colorScheme.outlineVariant.withValues(alpha: 0.55)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 0.7;
-      for (final path in _quadPaths(
-        allQuads,
-        sx,
-        sy,
-        reach: 0.35,
-        rings: true,
-      )) {
-        canvas.drawPath(path, gridPaint);
+      for (final r in allQuads) {
+        canvas.drawRect(
+          Rect.fromLTRB(r.left * sx, r.top * sy, r.right * sx, r.bottom * sy),
+          gridPaint,
+        );
       }
     }
 
-    // 5. All points (muted). Each point is its own disc, as a drawCircle.
-    canvas.drawRawPoints(
-      PointMode.points,
-      _pointList(points, sx, sy),
-      _dotPaint(
-        colorScheme.onSurfaceVariant.withValues(alpha: 0.45),
-        _dotRadius(points.length),
-      ),
-    );
+    // 5. All points (muted).
+    final dotRadius = _dotRadius(points.length);
+    final baseDot = Paint()
+      ..color = colorScheme.onSurfaceVariant.withValues(alpha: 0.45);
+    for (final (px, py) in points) {
+      canvas.drawCircle(Offset(px * sx, py * sy), dotRadius, baseDot);
+    }
   }
 
   @override
@@ -789,33 +681,6 @@ class _QuadQueryPainter({
 }) extends CustomPainter {
   this : super(repaint: Listenable.merge([cursor, range]));
 
-  late final Paint _selDot = _dotPaint(colorScheme.primary, dotRadius + 0.9);
-  late final Paint _selFill = Paint()
-    ..color = colorScheme.primary.withValues(alpha: 0.10)
-    ..style = PaintingStyle.fill;
-  late final Paint _selStroke = Paint()
-    ..color = colorScheme.primary
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 1.8;
-  late final Paint _radiusFill = Paint()
-    ..color = colorScheme.tertiary.withValues(alpha: 0.10)
-    ..style = PaintingStyle.fill;
-  late final Paint _radiusStroke = Paint()
-    ..color = colorScheme.tertiary.withValues(alpha: 0.75)
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 1.5;
-  late final Paint _connector = Paint()
-    ..color = colorScheme.tertiary
-    ..strokeWidth = 1.8;
-  late final Paint _hitHalo = Paint()
-    ..color = colorScheme.tertiary.withValues(alpha: 0.25)
-    ..style = PaintingStyle.fill;
-  late final Paint _hitDot = Paint()..color = colorScheme.tertiary;
-  late final Paint _crossPaint = Paint()
-    ..color = colorScheme.tertiary
-    ..strokeWidth = 1.4;
-  final Float32List _cross = Float32List(8);
-
   @override
   void paint(Canvas canvas, Size size) {
     final sx = size.width / worldSize;
@@ -824,12 +689,11 @@ class _QuadQueryPainter({
     final selection = rangeQuery.selection;
     final cursorQuery = cursor.value;
 
-    // 5. Selected range points (bright). Each point is its own disc.
-    canvas.drawRawPoints(
-      PointMode.points,
-      _pointList(rangeQuery.selectedPoints, sx, sy),
-      _selDot,
-    );
+    // 5. Selected range points (bright).
+    final selDot = Paint()..color = colorScheme.primary;
+    for (final (px, py) in rangeQuery.selectedPoints) {
+      canvas.drawCircle(Offset(px * sx, py * sy), dotRadius + 0.9, selDot);
+    }
 
     // 6. Drag-selection range rectangle.
     if (selection.width > 1 && selection.height > 1) {
@@ -840,8 +704,19 @@ class _QuadQueryPainter({
         selection.bottom * sy,
       );
       canvas
-        ..drawRect(selRect, _selFill)
-        ..drawRect(selRect, _selStroke);
+        ..drawRect(
+          selRect,
+          Paint()
+            ..color = colorScheme.primary.withValues(alpha: 0.10)
+            ..style = PaintingStyle.fill,
+        )
+        ..drawRect(
+          selRect,
+          Paint()
+            ..color = colorScheme.primary
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.8,
+        );
     }
 
     // 7. Nearest-neighbor search radius circle & connector.
@@ -856,31 +731,49 @@ class _QuadQueryPainter({
         height: r * 2 * sy,
       );
       canvas
-        ..drawOval(oval, _radiusFill)
-        ..drawOval(oval, _radiusStroke);
+        ..drawOval(
+          oval,
+          Paint()
+            ..color = colorScheme.tertiary.withValues(alpha: 0.10)
+            ..style = PaintingStyle.fill,
+        )
+        ..drawOval(
+          oval,
+          Paint()
+            ..color = colorScheme.tertiary.withValues(alpha: 0.75)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.5,
+        );
     }
 
     final hit = cursorQuery.nearest;
     if (hit != null) {
       final hitOffset = Offset(hit.$1 * sx, hit.$2 * sy);
       canvas
-        ..drawLine(cursorOffset, hitOffset, _connector)
-        ..drawCircle(hitOffset, 7, _hitHalo)
-        ..drawCircle(hitOffset, 4.5, _hitDot);
+        ..drawLine(
+          cursorOffset,
+          hitOffset,
+          Paint()
+            ..color = colorScheme.tertiary
+            ..strokeWidth = 1.8,
+        )
+        ..drawCircle(
+          hitOffset,
+          7,
+          Paint()
+            ..color = colorScheme.tertiary.withValues(alpha: 0.25)
+            ..style = PaintingStyle.fill,
+        )
+        ..drawCircle(hitOffset, 4.5, Paint()..color = colorScheme.tertiary);
     }
 
-    // Cursor crosshair: two segments of `PointMode.lines`, each drawn on its
-    // own, as two drawLine calls.
-    _cross
-      ..[0] = cx - 6
-      ..[1] = cy
-      ..[2] = cx + 6
-      ..[3] = cy
-      ..[4] = cx
-      ..[5] = cy - 6
-      ..[6] = cx
-      ..[7] = cy + 6;
-    canvas.drawRawPoints(PointMode.lines, _cross, _crossPaint);
+    // Cursor crosshair.
+    final crossPaint = Paint()
+      ..color = colorScheme.tertiary
+      ..strokeWidth = 1.4;
+    canvas
+      ..drawLine(Offset(cx - 6, cy), Offset(cx + 6, cy), crossPaint)
+      ..drawLine(Offset(cx, cy - 6), Offset(cx, cy + 6), crossPaint);
   }
 
   @override
