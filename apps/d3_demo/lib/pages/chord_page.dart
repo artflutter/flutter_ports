@@ -3,7 +3,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter_d3_chord_port/flutter_d3_chord_port.dart' as d3;
-import 'package:flutter_d3_path_port/flutter_d3_path_port.dart' as d3p;
 import 'package:flutter_d3_scale_chromatic_port/flutter_d3_scale_chromatic_port.dart'
     as chromatic;
 import 'package:flutter_d3_shape_port/flutter_d3_shape_port.dart' as d3s;
@@ -139,6 +138,25 @@ class _ChordDemoPageState() extends State<ChordDemoPage> {
   int? _hoveredGroup;
   int? _pinnedGroup;
 
+  late List<Color> _colors = _palette.colors();
+
+  // The chord layout of the last build and the inputs it was made from: a
+  // rebuild that changes none of them (a hover, a pin) keeps the same Chords,
+  // so the painter does not repaint.
+  Object? _layoutKey;
+  late d3.Chords _chords;
+  int _layoutUs = 0;
+
+  // The ribbon and arc paths and the label layouts of the painter, kept
+  // across paints and rebuilds.
+  final _ChordPaintCache _paintCache = _ChordPaintCache();
+
+  @override
+  void dispose() {
+    _paintCache.dispose();
+    super.dispose();
+  }
+
   _ChordDataset get _currentData => switch (_dataset) {
     _DatasetPreset.trade => _tradeData,
     _DatasetPreset.circos => _circosData,
@@ -176,13 +194,16 @@ class _ChordDemoPageState() extends State<ChordDemoPage> {
     return null;
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    final data = _currentData;
-    final colors = _palette.colors();
-
+  d3.Chords _layoutChords(_ChordDataset data) {
+    final key = (
+      _mode,
+      _dataset,
+      _groupSort,
+      _subgroupSort,
+      _sortChordsDesc,
+      _padAngle,
+    );
+    if (key == _layoutKey) return _chords;
     final sw = Stopwatch()..start();
     final layout = switch (_mode) {
       _ChordMode.undirected => d3.chord(
@@ -204,15 +225,27 @@ class _ChordDemoPageState() extends State<ChordDemoPage> {
         sortChords: _sortChordsDesc ? (a, b) => b - a : null,
       ),
     };
-    final chords = layout(data.matrix);
+    _chords = layout(data.matrix);
     sw.stop();
+    _layoutKey = key;
+    _layoutUs = sw.elapsedMicroseconds;
+    return _chords;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final data = _currentData;
+    final colors = _colors;
+    final chords = _layoutChords(data);
 
     final active = _activeGroup;
     final safeActive = active != null && active < data.labels.length
         ? active
         : null;
 
-    final elapsedUs = sw.elapsedMicroseconds;
+    final elapsedUs = _layoutUs;
     final elapsedLabel = elapsedUs >= 1000
         ? '${(elapsedUs / 1000).toStringAsFixed(2)} ms'
         : '$elapsedUs µs';
@@ -383,7 +416,10 @@ class _ChordDemoPageState() extends State<ChordDemoPage> {
                             ChoiceChip(
                               label: Text(p.label),
                               selected: _palette == p,
-                              onSelected: (_) => setState(() => _palette = p),
+                              onSelected: (_) => setState(() {
+                                _palette = p;
+                                _colors = p.colors();
+                              }),
                             ),
                         ],
                       ),
@@ -532,6 +568,7 @@ class _ChordDemoPageState() extends State<ChordDemoPage> {
                               child: CustomPaint(
                                 size: canvasSize,
                                 painter: _ChordDiagramPainter(
+                                  cache: _paintCache,
                                   chords: chords,
                                   labels: data.labels,
                                   colors: colors,
@@ -579,7 +616,102 @@ class _ChordDemoPageState() extends State<ChordDemoPage> {
   }
 }
 
+/// The paths and the label layouts of [_ChordDiagramPainter], made again
+/// only when their inputs change.
+final class _ChordPaintCache() {
+  Object? _geometryKey;
+  List<Path> ribbons = const [];
+  List<Path> arcs = const [];
+
+  Object? _labelKey;
+  List<TextPainter> labels = const [];
+
+  /// Makes the ribbon and the group arc paths for [chords] at [size].
+  void updateGeometry(
+    d3.Chords chords,
+    Size size,
+    bool directed,
+    double headRadius,
+  ) {
+    final key = (chords, size, directed, headRadius);
+    if (key == _geometryKey) return;
+    _geometryKey = key;
+
+    final outerRadius = math.min(size.width, size.height) * 0.38;
+    final innerRadius = math.max<double>(24, outerRadius - 22);
+    final ribbonRadius = math.max<double>(16, innerRadius - 3);
+
+    final ribGen = directed
+        ? d3.ribbonArrow(
+            sourceRadius: ribbonRadius,
+            targetRadius: math.max<double>(12, ribbonRadius - 6),
+            headRadius: headRadius,
+            padAngle: 0.008,
+          )
+        : d3.ribbon(radius: ribbonRadius, padAngle: 0.004);
+    ribbons = [for (final c in chords) ribGen.toUiPath(c)];
+
+    final groupArc =
+        d3s.arc<d3.ChordGroup>(
+            innerRadius: innerRadius,
+            outerRadius: outerRadius,
+            cornerRadius: 3,
+          )
+          ..startAngle = ((g) => g.startAngle)
+          ..endAngle = ((g) => g.endAngle)
+          ..padAngleConst(0);
+    arcs = [for (final g in chords.groups) groupArc.toUiPath(g)];
+  }
+
+  /// Lays out the label of each group of [chords].
+  void updateLabels(
+    d3.Chords chords,
+    List<String> labelTexts,
+    Color textColor,
+    int? activeGroup,
+  ) {
+    final key = (chords, labelTexts, textColor, activeGroup);
+    if (key == _labelKey) return;
+    _labelKey = key;
+    for (final tp in labels) {
+      tp.dispose();
+    }
+    labels = [
+      for (final g in chords.groups)
+        TextPainter(
+          text: TextSpan(
+            text: g.index < labelTexts.length
+                ? labelTexts[g.index]
+                : 'G${g.index}',
+            style: TextStyle(
+              color: textColor.withValues(
+                alpha: activeGroup != null && activeGroup != g.index
+                    ? 0.45
+                    : 0.92,
+              ),
+              fontSize: 12,
+              fontWeight: activeGroup == g.index
+                  ? FontWeight.w700
+                  : FontWeight.w500,
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout(),
+    ];
+  }
+
+  /// Releases the label layouts.
+  void dispose() {
+    for (final tp in labels) {
+      tp.dispose();
+    }
+    labels = const [];
+    _labelKey = null;
+  }
+}
+
 final class _ChordDiagramPainter({
+  required final _ChordPaintCache cache,
   required final d3.Chords chords,
   required final List<String> labels,
   required final List<Color> colors,
@@ -594,30 +726,23 @@ final class _ChordDiagramPainter({
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final outerRadius = math.min(size.width, size.height) * 0.38;
-    final innerRadius = math.max<double>(24, outerRadius - 22);
-    final ribbonRadius = math.max<double>(16, innerRadius - 3);
+
+    cache
+      ..updateGeometry(chords, size, directed, headRadius)
+      ..updateLabels(chords, labels, textColor, activeGroup);
 
     canvas
       ..save()
       ..translate(center.dx, center.dy);
 
-    final ctx = d3p.uiPathContext();
-
-    // 1. Draw ribbons directly to Flutter Canvas via UiPathContext.
-    final ribGen = directed
-        ? d3.ribbonArrow(
-            sourceRadius: ribbonRadius,
-            targetRadius: math.max<double>(12, ribbonRadius - 6),
-            headRadius: headRadius,
-            padAngle: 0.008,
-          )
-        : d3.ribbon(radius: ribbonRadius, padAngle: 0.004);
-
+    // 1. Draw the ribbons (cached UiPathContext paths).
     final fillPaint = Paint()..style = PaintingStyle.fill;
     final strokePaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.8;
 
+    final ribbons = cache.ribbons;
+    var ci = 0;
     for (final c in chords) {
       final isHighlighted =
           activeGroup == null ||
@@ -631,24 +756,13 @@ final class _ChordDiagramPainter({
         alpha: activeGroup == null ? 0.85 : (isHighlighted ? 0.95 : 0.12),
       );
 
-      ctx.reset();
-      ribGen.drawToUiPath(c, ctx);
+      final path = ribbons[ci++];
       canvas
-        ..drawPath(ctx.path, fillPaint)
-        ..drawPath(ctx.path, strokePaint);
+        ..drawPath(path, fillPaint)
+        ..drawPath(path, strokePaint);
     }
 
-    // 2. Draw outer group arcs via flutter_d3_shape_port arc + UiPathContext.
-    final groupArc =
-        d3s.arc<d3.ChordGroup>(
-            innerRadius: innerRadius,
-            outerRadius: outerRadius,
-            cornerRadius: 3,
-          )
-          ..startAngle = ((g) => g.startAngle)
-          ..endAngle = ((g) => g.endAngle)
-          ..padAngleConst(0);
-
+    // 2. Draw the outer group arcs (cached flutter_d3_shape_port arc paths).
     final arcStroke = Paint()
       ..style = PaintingStyle.stroke
       ..color = surfaceColor
@@ -659,16 +773,17 @@ final class _ChordDiagramPainter({
       ..color = outlineColor
       ..strokeWidth = 1;
 
-    for (final g in chords.groups) {
+    final groups = chords.groups;
+    for (var gi = 0; gi < groups.length; ++gi) {
+      final g = groups[gi];
       final isDimmed = activeGroup != null && activeGroup != g.index;
       final baseColor = colors[g.index % colors.length];
       fillPaint.color = baseColor.withValues(alpha: isDimmed ? 0.28 : 0.95);
 
-      ctx.reset();
-      groupArc.toUiPath(g, ctx);
+      final path = cache.arcs[gi];
       canvas
-        ..drawPath(ctx.path, fillPaint)
-        ..drawPath(ctx.path, arcStroke);
+        ..drawPath(path, fillPaint)
+        ..drawPath(path, arcStroke);
 
       // Draw group label outside the outer ring.
       final midAngle = (g.startAngle + g.endAngle) / 2 - math.pi / 2;
@@ -680,21 +795,7 @@ final class _ChordDiagramPainter({
         tickPaint,
       );
 
-      final label = g.index < labels.length ? labels[g.index] : 'G${g.index}';
-      final tp = TextPainter(
-        text: TextSpan(
-          text: label,
-          style: TextStyle(
-            color: textColor.withValues(alpha: isDimmed ? 0.45 : 0.92),
-            fontSize: 12,
-            fontWeight: activeGroup == g.index
-                ? FontWeight.w700
-                : FontWeight.w500,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-
+      final tp = cache.labels[gi];
       final labelR = outerRadius + 10;
       final lx = labelR * cosA;
       final ly = labelR * sinA;
@@ -711,9 +812,12 @@ final class _ChordDiagramPainter({
   @override
   bool shouldRepaint(covariant _ChordDiagramPainter oldDelegate) =>
       oldDelegate.chords != chords ||
+      oldDelegate.labels != labels ||
       oldDelegate.directed != directed ||
       oldDelegate.headRadius != headRadius ||
       oldDelegate.activeGroup != activeGroup ||
       oldDelegate.colors != colors ||
-      oldDelegate.textColor != textColor;
+      oldDelegate.textColor != textColor ||
+      oldDelegate.surfaceColor != surfaceColor ||
+      oldDelegate.outlineColor != outlineColor;
 }
