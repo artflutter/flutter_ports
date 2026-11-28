@@ -2,6 +2,8 @@
 
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_d3_color_port/flutter_d3_color_port.dart' as d3;
@@ -133,12 +135,15 @@ class _ChromaticDemoPageState()
   _VisionMode _vision = _VisionMode.normal;
   _SchemeGroup _group = _SchemeGroup.categorical;
   int _brewerClasses = 7;
-  Offset _hotspot = const Offset(0.55, 0.45);
+  // The hotspot and the wave tick repaint only the heatmap, with no rebuild.
+  final _hotspot = ValueNotifier<Offset>(const Offset(0.55, 0.45));
+  final _heatmapGrid = _HeatmapGrid();
   bool _animating = false;
 
   @override
   void dispose() {
     _waveAnim.dispose();
+    _hotspot.dispose();
     super.dispose();
   }
 
@@ -166,11 +171,10 @@ class _ChromaticDemoPageState()
     );
   }
 
-  ColorFilter _visionFilter() => switch (_vision) {
-    _VisionMode.normal => const ColorFilter.mode(
-      Colors.transparent,
-      BlendMode.dst,
-    ),
+  // Null for normal vision: a ColorFiltered with the no-op filter still
+  // pushes a layer over the heatmap on each frame.
+  ColorFilter? _visionFilter() => switch (_vision) {
+    _VisionMode.normal => null,
     _VisionMode.grayscale => const ColorFilter.matrix(<double>[
       0.2126, 0.7152, 0.0722, 0, 0, //
       0.2126, 0.7152, 0.0722, 0, 0,
@@ -295,9 +299,8 @@ class _ChromaticDemoPageState()
               onSelectionChanged: (s) => setState(() => _vision = s.first),
             ),
             const SizedBox(height: 12),
-            ColorFiltered(
-              colorFilter: _visionFilter(),
-              child: Column(
+            _visionFiltered(
+              Column(
                 children: [
                   SizedBox(
                     height: 220,
@@ -305,12 +308,10 @@ class _ChromaticDemoPageState()
                       builder: (context, constraints) {
                         final size = Size(constraints.maxWidth, 220);
                         void move(Offset p) {
-                          setState(() {
-                            _hotspot = Offset(
-                              (p.dx / size.width).clamp(0.0, 1.0),
-                              (p.dy / size.height).clamp(0.0, 1.0),
-                            );
-                          });
+                          _hotspot.value = Offset(
+                            (p.dx / size.width).clamp(0.0, 1.0),
+                            (p.dy / size.height).clamp(0.0, 1.0),
+                          );
                         }
 
                         return GestureDetector(
@@ -319,15 +320,13 @@ class _ChromaticDemoPageState()
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(14),
                             child: RepaintBoundary(
-                              child: AnimatedBuilder(
-                                animation: _waveAnim,
-                                builder: (context, _) => CustomPaint(
-                                  size: size,
-                                  painter: _HeatmapPainter(
-                                    ramp: rampFn,
-                                    phase: _waveAnim.value * math.pi * 2,
-                                    hotspot: _hotspot,
-                                  ),
+                              child: CustomPaint(
+                                size: size,
+                                painter: _HeatmapPainter(
+                                  ramp: rampFn,
+                                  wave: _waveAnim,
+                                  hotspot: _hotspot,
+                                  grid: _heatmapGrid,
                                 ),
                               ),
                             ),
@@ -354,6 +353,13 @@ class _ChromaticDemoPageState()
         ),
       ),
     );
+  }
+
+  Widget _visionFiltered(Widget child) {
+    final filter = _visionFilter();
+    return filter == null
+        ? child
+        : ColorFiltered(colorFilter: filter, child: child);
   }
 
   Widget _buildSchemeBrowserCard(ThemeData theme) {
@@ -601,24 +607,85 @@ class _ChromaticDemoPageState()
   );
 }
 
-class const _HeatmapPainter({
-  required final d3.Color Function(double t) ramp,
-  required final double phase,
-  required final Offset hotspot,
-}) extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    const cols = 64;
-    const rows = 36;
-    final cw = size.width / cols;
-    final ch = size.height / rows;
-    final paint = Paint();
+/// A grid of [cols] x [rows] flat cells over [size], one color for each cell
+/// (row-major ARGB in [cellColors]), as one triangle mesh: one draw call in
+/// place of one rect for each cell. The cells tile, so the mesh needs no
+/// anti-aliasing inside. The last column ends 0.6 past the right edge, and
+/// the last row [bottomOverhang] past the bottom, where the rects of the
+/// earlier code ended, so the clip of the parent cuts the same edge pixels.
+Vertices _gridVertices(
+  int cols,
+  int rows,
+  Size size,
+  Int32List cellColors, {
+  double bottomOverhang = 0,
+}) {
+  final cells = cols * rows;
+  final positions = Float32List(cells * 8);
+  final colors = Int32List(cells * 4);
+  final indices = Uint16List(cells * 6);
+  final cw = size.width / cols;
+  final ch = size.height / rows;
+  for (var r = 0; r < rows; r++) {
+    final y0 = r * ch;
+    final y1 = r == rows - 1 ? size.height + bottomOverhang : (r + 1) * ch;
+    for (var c = 0; c < cols; c++) {
+      final cell = r * cols + c;
+      final x0 = c * cw;
+      final x1 = c == cols - 1 ? size.width + 0.6 : (c + 1) * cw;
+      final p = cell * 8;
+      positions
+        ..[p] = x0
+        ..[p + 1] = y0
+        ..[p + 2] = x1
+        ..[p + 3] = y0
+        ..[p + 4] = x0
+        ..[p + 5] = y1
+        ..[p + 6] = x1
+        ..[p + 7] = y1;
+      final color = cellColors[cell];
+      colors.fillRange(cell * 4, cell * 4 + 4, color);
+      final v = cell * 4;
+      final q = cell * 6;
+      indices
+        ..[q] = v
+        ..[q + 1] = v + 1
+        ..[q + 2] = v + 2
+        ..[q + 3] = v + 1
+        ..[q + 4] = v + 3
+        ..[q + 5] = v + 2;
+    }
+  }
+  return Vertices.raw(
+    VertexMode.triangles,
+    positions,
+    colors: colors,
+    indices: indices,
+  );
+}
 
+/// The mesh of the heatmap for its last inputs. A repaint with the same ramp,
+/// phase, hotspot and size reuses it.
+class _HeatmapGrid() {
+  static const cols = 64;
+  static const rows = 36;
+
+  Object? _key;
+  late Vertices _vertices;
+
+  Vertices vertices(
+    d3.Color Function(double t) ramp,
+    double phase,
+    Offset hotspot,
+    Size size,
+  ) {
+    final key = (ramp, phase, hotspot, size);
+    if (key == _key) return _vertices;
     final hx = hotspot.dx;
     final hy = hotspot.dy;
     final sx = 0.25 + 0.12 * math.cos(phase);
     final sy = 0.65 + 0.14 * math.sin(phase);
-
+    final colors = Int32List(cols * rows);
     for (var r = 0; r < rows; r++) {
       final y = (r + 0.5) / rows;
       for (var c = 0; c < cols; c++) {
@@ -633,43 +700,78 @@ class const _HeatmapPainter({
                     0.22 +
                     wave)
                 .clamp(0.0, 1.0);
-        paint.color = ramp(v).toUiColor();
-        canvas.drawRect(
-          Rect.fromLTWH(c * cw, r * ch, cw + 0.6, ch + 0.6),
-          paint,
-        );
+        colors[r * cols + c] = ramp(v).toUiColor().toARGB32();
       }
     }
-
-    final hp = Offset(hx * size.width, hy * size.height);
-    canvas.drawCircle(
-      hp,
-      7,
-      Paint()
-        ..color = Colors.white.withValues(alpha: 0.9)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
+    _key = key;
+    return _vertices = _gridVertices(
+      cols,
+      rows,
+      size,
+      colors,
+      bottomOverhang: 0.6,
     );
+  }
+}
+
+class _HeatmapPainter({
+  required final d3.Color Function(double t) ramp,
+  required final Animation<double> wave,
+  required final ValueNotifier<Offset> hotspot,
+  required final _HeatmapGrid grid,
+}) extends CustomPainter {
+  this : super(repaint: Listenable.merge([wave, hotspot]));
+
+  static final _ringPaint = Paint()
+    ..color = Colors.white.withValues(alpha: 0.9)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 2;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final phase = wave.value * math.pi * 2;
+    final spot = hotspot.value;
+    canvas
+      ..drawVertices(
+        grid.vertices(ramp, phase, spot, size),
+        BlendMode.dst,
+        Paint(),
+      )
+      ..drawCircle(
+        Offset(spot.dx * size.width, spot.dy * size.height),
+        7,
+        _ringPaint,
+      );
   }
 
   @override
   bool shouldRepaint(_HeatmapPainter oldDelegate) =>
       oldDelegate.ramp != ramp ||
-      oldDelegate.phase != phase ||
-      oldDelegate.hotspot != hotspot;
+      oldDelegate.wave != wave ||
+      oldDelegate.hotspot != hotspot ||
+      oldDelegate.grid != grid;
 }
 
 class const _RampStripPainter(final d3.Color Function(double t) ramp)
     extends CustomPainter {
+  static const _steps = 128;
+
+  /// The 128 step colors of each ramp, made at its first paint.
+  static final _stepColors = <d3.Color Function(double t), Int32List>{};
+
+  static Int32List stepColors(d3.Color Function(double t) ramp) =>
+      _stepColors[ramp] ??= Int32List.fromList([
+        for (var i = 0; i < _steps; i++)
+          ramp(i / (_steps - 1)).toUiColor().toARGB32(),
+      ]);
+
   @override
   void paint(Canvas canvas, Size size) {
-    const steps = 128;
-    final sw = size.width / steps;
-    final paint = Paint();
-    for (var i = 0; i < steps; i++) {
-      paint.color = ramp(i / (steps - 1)).toUiColor();
-      canvas.drawRect(Rect.fromLTWH(i * sw, 0, sw + 0.6, size.height), paint);
-    }
+    canvas.drawVertices(
+      _gridVertices(_steps, 1, size, stepColors(ramp)),
+      BlendMode.dst,
+      Paint(),
+    );
   }
 
   @override
@@ -678,34 +780,51 @@ class const _RampStripPainter(final d3.Color Function(double t) ramp)
 
 class const _CyclicWheelPainter(final d3.Color Function(double t) ramp)
     extends CustomPainter {
+  static const _slices = 180;
+
+  /// The hard-stop sweep colors and stops of each ramp: each slice color
+  /// twice, at the start and the end of its slice.
+  static final _sweeps =
+      <d3.Color Function(double t), (List<Color>, List<double>)>{};
+
+  static (List<Color>, List<double>) _sweepOf(
+    d3.Color Function(double t) ramp,
+  ) => _sweeps[ramp] ??= (
+    [
+      for (var i = 0; i < _slices; i++) ...[
+        ramp(i / _slices).toUiColor(),
+        ramp(i / _slices).toUiColor(),
+      ],
+    ],
+    [
+      for (var i = 0; i < _slices; i++) ...[i / _slices, (i + 1) / _slices],
+    ],
+  );
+
+  static final _outlinePaint = Paint()
+    ..color = const Color(0x22000000)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1;
+
   @override
   void paint(Canvas canvas, Size size) {
-    const slices = 180;
     final center = Offset(size.width / 2, size.height / 2);
     final radius = math.min(size.width, size.height) / 2;
     final rect = Rect.fromCircle(center: center, radius: radius);
-    const sweep = (math.pi * 2) / slices;
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = radius * 0.44;
     final ringRect = Rect.fromCircle(center: center, radius: radius * 0.72);
-    for (var i = 0; i < slices; i++) {
-      paint.color = ramp(i / slices).toUiColor();
-      canvas.drawArc(
-        ringRect,
-        -math.pi / 2 + i * sweep,
-        sweep + 0.015,
-        false,
-        paint,
-      );
-    }
-    canvas.drawOval(
-      rect.deflate(2),
-      Paint()
-        ..color = const Color(0x22000000)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1,
-    );
+    final (colors, stops) = _sweepOf(ramp);
+    // One stroked circle with a hard-stop sweep in place of 180 arcs.
+    final ring = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = radius * 0.44
+      ..shader = SweepGradient(
+        colors: colors,
+        stops: stops,
+        transform: const GradientRotation(-math.pi / 2),
+      ).createShader(ringRect);
+    canvas
+      ..drawCircle(center, radius * 0.72, ring)
+      ..drawOval(rect.deflate(2), _outlinePaint);
   }
 
   @override
