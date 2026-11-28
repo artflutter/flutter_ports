@@ -1,6 +1,9 @@
 // Original code, not ported from D3: flutter_d3_shape_port interactive demo.
 
 import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart';
 
 import 'package:flutter_d3_color_port/flutter_d3_color_port.dart' as d3c;
 import 'package:flutter_d3_path_port/flutter_d3_path_port.dart' as d3p;
@@ -93,6 +96,19 @@ class _ShapeDemoPageState() extends State<ShapeDemoPage> {
   double _symbolSize = 180;
   _LinkMode _linkMode = _LinkMode.horizontal;
 
+  final List<Color> _palette = [
+    for (final c in d3sc.schemeTableau10) c.toUiColor(),
+  ];
+  final _LabelCache _pieLabels = _LabelCache();
+  final _SymbolsCache _symbols = _SymbolsCache();
+
+  @override
+  void dispose() {
+    _pieLabels.dispose();
+    _symbols.dispose();
+    super.dispose();
+  }
+
   d3s.CurveFactory _resolveCurve() => switch (_curveKind) {
     _CurveKind.monotoneX => d3s.curveMonotoneX,
     _CurveKind.catmullRom => d3s.curveCatmullRom.alpha(_curveParam).call,
@@ -123,7 +139,7 @@ class _ShapeDemoPageState() extends State<ShapeDemoPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final palette = [for (final c in d3sc.schemeTableau10) c.toUiColor()];
+    final palette = _palette;
 
     return ListView(
       padding: const EdgeInsets.all(20),
@@ -197,6 +213,7 @@ class _ShapeDemoPageState() extends State<ShapeDemoPage> {
                 child: CustomPaint(
                   painter: _CurvesPainter(
                     curve: _resolveCurve(),
+                    curveKey: (_curveKind, _curveParam),
                     fillArea: _fillArea && allowArea,
                     showPoints: _showPoints,
                     strokeColor: theme.colorScheme.primary,
@@ -275,6 +292,7 @@ class _ShapeDemoPageState() extends State<ShapeDemoPage> {
               child: RepaintBoundary(
                 child: CustomPaint(
                   painter: _ArcPiePainter(
+                    labels: _pieLabels,
                     innerRatio: _innerRatio,
                     cornerRadius: _cornerRadius,
                     padAngle: _padAngle,
@@ -427,6 +445,7 @@ class _ShapeDemoPageState() extends State<ShapeDemoPage> {
                   child: RepaintBoundary(
                     child: CustomPaint(
                       painter: _SymbolsPainter(
+                        cache: _symbols,
                         symbolSize: _symbolSize,
                         palette: palette,
                         labelColor: theme.colorScheme.onSurfaceVariant,
@@ -544,8 +563,38 @@ class const _SliderRow({
   }
 }
 
+/// Laid-out text labels, kept while their texts and style stay the same.
+class _LabelCache() {
+  List<String>? _texts;
+  TextStyle? _style;
+  List<TextPainter> _painters = const [];
+
+  List<TextPainter> painters(List<String> texts, TextStyle style) {
+    if (style == _style && listEquals(texts, _texts)) return _painters;
+    dispose();
+    _texts = texts;
+    _style = style;
+    return _painters = [
+      for (final text in texts)
+        TextPainter(
+          text: TextSpan(text: text, style: style),
+          textDirection: TextDirection.ltr,
+        )..layout(),
+    ];
+  }
+
+  void dispose() {
+    for (final p in _painters) {
+      p.dispose();
+    }
+    _painters = const [];
+    _texts = null;
+  }
+}
+
 class _CurvesPainter({
   required final d3s.CurveFactory curve,
+  required final Object curveKey,
   required final bool fillArea,
   required final bool showPoints,
   required final Color strokeColor,
@@ -577,10 +626,12 @@ class _CurvesPainter({
     final gridPaint = Paint()
       ..color = gridColor
       ..strokeWidth = 1;
+    final grid = Float32List(5 * 4);
     for (var i = 0; i <= 4; ++i) {
       final y = padY + h * i / 4;
-      canvas.drawLine(Offset(padX, y), Offset(size.width - padX, y), gridPaint);
+      grid.setAll(i * 4, [padX, y, size.width - padX, y]);
     }
+    canvas.drawRawPoints(ui.PointMode.lines, grid, gridPaint);
 
     final pts = <(double, double)>[
       for (var i = 0; i < _normY.length; ++i)
@@ -624,10 +675,18 @@ class _CurvesPainter({
   }
 
   @override
-  bool shouldRepaint(covariant _CurvesPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _CurvesPainter oldDelegate) =>
+      oldDelegate.curveKey != curveKey ||
+      oldDelegate.fillArea != fillArea ||
+      oldDelegate.showPoints != showPoints ||
+      oldDelegate.strokeColor != strokeColor ||
+      oldDelegate.fillColor != fillColor ||
+      oldDelegate.dotColor != dotColor ||
+      oldDelegate.gridColor != gridColor;
 }
 
 class _ArcPiePainter({
+  required final _LabelCache labels,
   required final double innerRatio,
   required final double cornerRadius,
   required final double padAngle,
@@ -665,6 +724,9 @@ class _ArcPiePainter({
 
     final ctx = d3p.uiPathContext();
     arcGen.context = ctx;
+    final labelPainters = labels.painters([
+      for (final slice in arcs) '${slice.data.$1} ${slice.data.$2.round()}',
+    ], TextStyle(color: labelColor, fontSize: 12, fontWeight: FontWeight.w600));
     for (var i = 0; i < arcs.length; ++i) {
       final slice = arcs[i];
       ctx.reset();
@@ -677,17 +739,7 @@ class _ArcPiePainter({
       );
 
       final (cx, cy) = arcGen.centroid(slice);
-      final tp = TextPainter(
-        text: TextSpan(
-          text: '${slice.data.$1} ${slice.data.$2.round()}',
-          style: TextStyle(
-            color: labelColor,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      final tp = labelPainters[i];
       tp.paint(canvas, Offset(cx - tp.width / 2, cy - tp.height / 2));
     }
 
@@ -695,7 +747,14 @@ class _ArcPiePainter({
   }
 
   @override
-  bool shouldRepaint(covariant _ArcPiePainter oldDelegate) => true;
+  bool shouldRepaint(covariant _ArcPiePainter oldDelegate) =>
+      oldDelegate.labels != labels ||
+      oldDelegate.innerRatio != innerRatio ||
+      oldDelegate.cornerRadius != cornerRadius ||
+      oldDelegate.padAngle != padAngle ||
+      oldDelegate.sortPie != sortPie ||
+      oldDelegate.palette != palette ||
+      oldDelegate.labelColor != labelColor;
 }
 
 class _StreamgraphPainter({
@@ -801,15 +860,17 @@ class _StreamgraphPainter({
   }
 
   @override
-  bool shouldRepaint(covariant _StreamgraphPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _StreamgraphPainter oldDelegate) =>
+      oldDelegate.offsetKind != offsetKind ||
+      oldDelegate.orderKind != orderKind ||
+      oldDelegate.smooth != smooth ||
+      oldDelegate.palette != palette ||
+      oldDelegate.axisColor != axisColor;
 }
 
-class _SymbolsPainter({
-  required final double symbolSize,
-  required final List<Color> palette,
-  required final Color labelColor,
-}) extends CustomPainter {
-  static const _fillNames = [
+/// The 14 symbol paths of one symbol area and their laid-out names.
+class _SymbolsCache() {
+  static const fillNames = [
     'circle',
     'cross',
     'diamond',
@@ -818,7 +879,7 @@ class _SymbolsPainter({
     'triangle',
     'wye',
   ];
-  static const _strokeNames = [
+  static const strokeNames = [
     'circle',
     'plus',
     'times',
@@ -828,23 +889,51 @@ class _SymbolsPainter({
     'diamond2',
   ];
 
+  double? _symbolSize;
+  List<Path> _fillPaths = const [];
+  List<Path> _strokePaths = const [];
+  final _LabelCache _labels = _LabelCache();
+
+  /// The fill and the stroke paths of [symbolSize], at the origin.
+  (List<Path>, List<Path>) paths(double symbolSize) {
+    if (symbolSize != _symbolSize) {
+      _symbolSize = symbolSize;
+      _fillPaths = [for (final t in d3s.symbolsFill) _path(t, symbolSize)];
+      _strokePaths = [for (final t in d3s.symbolsStroke) _path(t, symbolSize)];
+    }
+    return (_fillPaths, _strokePaths);
+  }
+
+  /// The fill names, then the stroke names, laid out in [color].
+  List<TextPainter> labels(Color color) => _labels.painters([
+    ...fillNames,
+    ...strokeNames,
+  ], TextStyle(color: color, fontSize: 11));
+
+  static Path _path(d3s.SymbolType type, double symbolSize) {
+    final ctx = d3p.uiPathContext();
+    (d3s.symbol<Object?>(type, symbolSize)..context = ctx)();
+    return ctx.path;
+  }
+
+  void dispose() => _labels.dispose();
+}
+
+class _SymbolsPainter({
+  required final _SymbolsCache cache,
+  required final double symbolSize,
+  required final List<Color> palette,
+  required final Color labelColor,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final ctx = d3p.uiPathContext();
+    final (fillPaths, strokePaths) = cache.paths(symbolSize);
+    final labels = cache.labels(labelColor);
 
-    void drawRow(
-      List<d3s.SymbolType> types,
-      List<String> names,
-      double y,
-      bool stroked,
-    ) {
-      final step = size.width / (types.length + 1);
-      for (var i = 0; i < types.length; ++i) {
+    void drawRow(List<Path> paths, int labelStart, double y, bool stroked) {
+      final step = size.width / (paths.length + 1);
+      for (var i = 0; i < paths.length; ++i) {
         final x = step * (i + 1);
-        final gen = d3s.symbol<Object?>(types[i], symbolSize)..context = ctx;
-        ctx.reset();
-        gen();
-
         canvas
           ..save()
           ..translate(x, y);
@@ -855,26 +944,24 @@ class _SymbolsPainter({
           ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round;
         canvas
-          ..drawPath(ctx.path, paint)
+          ..drawPath(paths[i], paint)
           ..restore();
 
-        final tp = TextPainter(
-          text: TextSpan(
-            text: names[i],
-            style: TextStyle(color: labelColor, fontSize: 11),
-          ),
-          textDirection: TextDirection.ltr,
-        )..layout();
+        final tp = labels[labelStart + i];
         tp.paint(canvas, Offset(x - tp.width / 2, y + 22));
       }
     }
 
-    drawRow(d3s.symbolsFill, _fillNames, 48, false);
-    drawRow(d3s.symbolsStroke, _strokeNames, 130, true);
+    drawRow(fillPaths, 0, 48, false);
+    drawRow(strokePaths, fillPaths.length, 130, true);
   }
 
   @override
-  bool shouldRepaint(covariant _SymbolsPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _SymbolsPainter oldDelegate) =>
+      oldDelegate.cache != cache ||
+      oldDelegate.symbolSize != symbolSize ||
+      oldDelegate.palette != palette ||
+      oldDelegate.labelColor != labelColor;
 }
 
 class _LinksPainter({
@@ -980,5 +1067,8 @@ class _LinksPainter({
   }
 
   @override
-  bool shouldRepaint(covariant _LinksPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _LinksPainter oldDelegate) =>
+      oldDelegate.mode != mode ||
+      oldDelegate.strokeColor != strokeColor ||
+      oldDelegate.nodeColor != nodeColor;
 }
