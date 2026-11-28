@@ -2,6 +2,8 @@
 
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_d3_path_port/flutter_d3_path_port.dart' as d3;
@@ -188,6 +190,13 @@ class _PathDemoPageState() extends State<PathDemoPage> {
                             child: CustomPaint(
                               painter: _D3PathPainter(
                                 drawInto: _drawInto,
+                                geometry: (
+                                  _preset,
+                                  _radius,
+                                  _sweepDegrees,
+                                  _curveHeight,
+                                  _ccw,
+                                ),
                                 strokeColor: theme.colorScheme.primary,
                                 fillColor: theme.colorScheme.primary.withValues(
                                   alpha: 0.14,
@@ -376,6 +385,7 @@ class const _SliderRow({
 
 class _D3PathPainter({
   required final void Function(d3.CanvasPath ctx, Size size) drawInto,
+  required final Object geometry,
   required final Color strokeColor,
   required final Color fillColor,
   required final Color gridColor,
@@ -388,12 +398,20 @@ class _D3PathPainter({
       final gridPaint = Paint()
         ..color = gridColor
         ..strokeWidth = 1;
+      // One draw call for the grid: each pair of points is one line, drawn
+      // as a separate segment, as drawLine does.
+      final lines = <double>[];
       for (var x = 20.0; x < size.width; x += 20) {
-        canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
+        lines.addAll([x, 0, x, size.height]);
       }
       for (var y = 20.0; y < size.height; y += 20) {
-        canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+        lines.addAll([0, y, size.width, y]);
       }
+      canvas.drawRawPoints(
+        ui.PointMode.lines,
+        Float32List.fromList(lines),
+        gridPaint,
+      );
     }
 
     final uiCtx = d3.uiPathContext();
@@ -419,5 +437,11 @@ class _D3PathPainter({
   }
 
   @override
-  bool shouldRepaint(covariant _D3PathPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _D3PathPainter oldDelegate) =>
+      oldDelegate.geometry != geometry ||
+      oldDelegate.strokeColor != strokeColor ||
+      oldDelegate.fillColor != fillColor ||
+      oldDelegate.gridColor != gridColor ||
+      oldDelegate.showGrid != showGrid ||
+      oldDelegate.fillShape != fillShape;
 }
