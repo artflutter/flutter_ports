@@ -1,0 +1,80 @@
+// Original code, not ported from Chart.js: the shadcn/ui radar page.
+// Each note is one long text, split over lines of the source.
+
+import 'package:chartjs_docs/migrate/shadcn/radar_default.dart';
+import 'package:chartjs_docs/pages/migrate_shadcn_page.dart';
+import 'package:chartjs_docs/ui/doc_blocks.dart';
+import 'package:chartjs_docs/ui/doc_page.dart';
+import 'package:chartjs_docs/ui/replica_block.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// The page "Migrate radar charts from shadcn/ui": the radar chart demos of
+/// shadcn/ui.
+DocPageContent shadcnRadarMigrationPage() => migrationPage(
+  chart: 'radar',
+  library: 'shadcn/ui',
+  version: 'at commit $shadcnCommit',
+  gallery: 'https://ui.shadcn.com/charts/radar#charts',
+  icon: Icons.swap_horiz,
+  kit: shadcnKit,
+  frame: shadcnFrame,
+  credit: shadcnCredit,
+  intro: const [
+    DocParagraph(
+      DocText(
+        'A shadcn/ui radar chart is a Recharts `RadarChart` with a '
+        '`PolarGrid`, a `PolarAngleAxis` and one `<Radar>` for each series. '
+        'The port takes one `RadarDataset` for each `<Radar>`, the months in '
+        '`ChartConfig.labels`, and a `RadialLinearAxis` for the grid and the '
+        'names around the chart.',
+      ),
+    ),
+    DocParagraph(
+      DocText(
+        'The tooltip of Recharts shows the month of the angle under the '
+        'pointer. The kit has an interaction mode for it, `ShadcnRadarMode`: '
+        'it picks the spoke nearest to the pointer and the point of each '
+        'radar on that spoke.',
+      ),
+    ),
+    ...shadcnIntro,
+  ],
+  mapping: const [
+    (
+      Text('<RadarChart data={chartData}>'),
+      DocText('`ShadcnChart` with a `ChartConfig` of `RadarDataset`s'),
+    ),
+    (
+      Text('<Radar dataKey="desktop" fill=... fillOpacity={0.6} />'),
+      DocText("`shadcnRadar('Desktop', values, color)` of the kit"),
+    ),
+    (Text('<PolarAngleAxis dataKey="month" />'), DocText('`labels: months`')),
+    (
+      Text('<PolarGrid />'),
+      DocText('`grid` and the angle lines of `RadialLinearAxis`'),
+    ),
+    (Text('gridType="circle"'), DocText('`AxisGrid(circular: true)`')),
+    (Text('radialLines={false}'), DocText('`angleLinesDisplay: false`')),
+    (Text('dot={{r: 4}}'), DocText('`pointRadius: .constant(4)`')),
+  ],
+  demos: [
+    shadcnDemo(
+      'radar-default',
+      title: const Text('Radar Chart'),
+      notes: const [
+        DocText(
+          'A `<Radar>` fills its shape at `fillOpacity` with no outline: the '
+          'alpha of `backgroundColor` and `borderWidth: 0`. The radius axis '
+          'of Recharts has no labels here, and its nice ticks give the rings '
+          'at 80, 160, 240 and 320: `AxisTicks(display: false, stepSize: 80)` '
+          'with `max: 320`.',
+        ),
+        DocText(
+          'The polygon grid and the spokes are the default of a radar chart '
+          'in Chart.js. The kit gives them the border color.',
+        ),
+      ],
+      replica: (_) => const ShadcnRadarDefault(),
+    ),
+  ],
+);
