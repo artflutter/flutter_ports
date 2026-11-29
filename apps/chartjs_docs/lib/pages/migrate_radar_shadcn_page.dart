@@ -2,6 +2,7 @@
 // Each note is one long text, split over lines of the source.
 
 import 'package:chartjs_docs/migrate/shadcn/radar_default.dart';
+import 'package:chartjs_docs/migrate/shadcn/radar_dots.dart';
 import 'package:chartjs_docs/pages/migrate_shadcn_page.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
 import 'package:chartjs_docs/ui/doc_page.dart';
@@ -75,6 +76,18 @@ DocPageContent shadcnRadarMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ShadcnRadarDefault(),
+    ),
+    shadcnDemo(
+      'radar-dots',
+      title: const Text('Radar Chart - Dots'),
+      notes: const [
+        DocText(
+          '`dot={{r: 4, fillOpacity: 1}}` draws a point of 4 px at each '
+          'month: `pointRadius: .constant(4)`, the `dots` parameter of '
+          '`shadcnRadar`.',
+        ),
+      ],
+      replica: (_) => const ShadcnRadarDots(),
     ),
   ],
 );
