@@ -3,6 +3,7 @@
 
 import 'package:chartjs_docs/migrate/apexcharts_js/area_basic.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/area_negative.dart';
+import 'package:chartjs_docs/migrate/apexcharts_js/area_stacked.dart';
 import 'package:chartjs_docs/pages/migrate_apexcharts_js_page.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
 import 'package:chartjs_docs/ui/doc_page.dart';
@@ -106,6 +107,30 @@ DocPageContent apexJsAreaMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ApexJsAreaNegative(),
+    ),
+    apexJsDemo(
+      'apexjs-area-stacked',
+      folder: 'area-charts',
+      file: 'stacked-area',
+      title: const Text('Stacked Area'),
+      notes: const [
+        DocText(
+          '`chart: {stacked: true}` stacks the value axis: `stacked: true` of '
+          '`apexJsValueAxis`. The first area fills to the bottom, and each '
+          'next area fills to the line below it: `fill: .toPrevious`.',
+        ),
+        DocText(
+          "`stroke: {curve: 'monotoneCubic'}` is "
+          '`MonotoneCubicInterpolationMode()`. `fill.gradient` with '
+          '`opacityFrom: 0.6` and `opacityTo: 0.8` is '
+          '`apexAreaFill(color, from: 0.6, to: 0.8)`.',
+        ),
+        DocText(
+          'The demo page replaces `Math.random` with a generator of seed 42. '
+          'The replica has the values that this generator gives.',
+        ),
+      ],
+      replica: (_) => const ApexJsAreaStacked(),
     ),
   ],
 );
