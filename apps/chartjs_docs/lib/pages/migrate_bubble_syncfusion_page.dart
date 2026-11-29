@@ -1,6 +1,7 @@
 // Original code, not ported from Chart.js: the bubble page "From Syncfusion".
 // Each note is one long text, split over lines of the source.
 
+import 'package:chartjs_docs/migrate/syncfusion/colored_bubble.dart';
 import 'package:chartjs_docs/migrate/syncfusion/default_bubble.dart';
 import 'package:chartjs_docs/migrate/syncfusion/multiple_bubble.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
@@ -103,6 +104,35 @@ DocPageContent syncfusionBubbleMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const SfMultipleBubble(),
+    ),
+    ReplicaDemo(
+      id: 'sf-bubble-colors',
+      title: const Text('Bubble with various colors'),
+      original: '${_bubbles}bubble-with-various-colors',
+      region: const CodeRegion(
+        'lib/migrate/syncfusion/colored_bubble.dart',
+        'sf-colored-bubble',
+      ),
+      notes: const [
+        DocText(
+          '`pointColorMapper` gives each bubble its color: '
+          '`backgroundColor: .indexed([...])`, one paint for each data '
+          'index.',
+        ),
+        DocText(
+          'The x axis is a `CategoryAxis` of the country names. The x value '
+          'of a `DataPoint.bubble` is the index of its label. '
+          '`labelIntersectAction: rotate45` turns the labels 45 degrees when '
+          'they do not fit: `maxRotation: 45`.',
+        ),
+        DocText(
+          'With `minimum: 650000`, Syncfusion counts the ticks from the '
+          'minimum: 650K, 750K and on. Chart.js puts its ticks at the '
+          'multiples of the step. An `afterBuildTicks` hook gives the axis '
+          'the ticks of Syncfusion.',
+        ),
+      ],
+      replica: (_) => const SfColoredBubble(),
     ),
   ],
 );
