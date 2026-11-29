@@ -16,6 +16,7 @@ import 'package:chartjs_docs/pages/migrate_bar_fl_chart_page.dart';
 import 'package:chartjs_docs/pages/migrate_bar_graphic_page.dart';
 import 'package:chartjs_docs/pages/migrate_bar_shadcn_page.dart';
 import 'package:chartjs_docs/pages/migrate_bar_syncfusion_page.dart';
+import 'package:chartjs_docs/pages/migrate_bubble_apexcharts_js_page.dart';
 import 'package:chartjs_docs/pages/migrate_bubble_syncfusion_page.dart';
 import 'package:chartjs_docs/pages/migrate_fl_chart_page.dart';
 import 'package:chartjs_docs/pages/migrate_graphic_page.dart';
@@ -175,6 +176,13 @@ final List<DocPageLink> docPages = [
     navLabel: Text('From Syncfusion'),
     icon: Icons.swap_horiz,
     build: syncfusionBubbleMigrationPage,
+  ),
+  const DocPageLink(
+    route: '/charts/bubble/migrate/apexcharts_js',
+    group: 'Bubble chart',
+    navLabel: Text('From ApexCharts.js'),
+    icon: Icons.swap_horiz,
+    build: apexJsBubbleMigrationPage,
   ),
   const DocPageLink(
     route: '/plugins/zoom',
