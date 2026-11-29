@@ -24,3 +24,19 @@ class const Sample({
   /// Creates a sample.
   this;
 }
+
+/// One chart type of the page: its samples, in one tab.
+class const SampleSection({
+  /// The name of the tab.
+  required final String title,
+
+  /// The asset folder of the source files of [samples]. Its `data.dart`
+  /// has the shared data.
+  required final String folder,
+
+  /// The samples, in the order of the tab.
+  required final List<Sample> samples,
+}) {
+  /// Creates a section.
+  this;
+}

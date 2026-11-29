@@ -1,5 +1,7 @@
 // Original code, not ported from Chart.js: the entry of the ergonomics app.
 
+import 'package:chartjs_ergonomics/sample.dart';
+import 'package:chartjs_ergonomics/samples/area/index.dart';
 import 'package:chartjs_ergonomics/samples/line/index.dart';
 import 'package:chartjs_ergonomics/ui/code_panel.dart';
 import 'package:chartjs_ergonomics/ui/sample_card.dart';
@@ -11,7 +13,8 @@ void main() {
   runApp(const ErgonomicsApp());
 }
 
-/// The app: one page of line samples, each a chart with its code.
+/// The app: one tab of samples for each chart type, each sample a chart
+/// with its code.
 class const ErgonomicsApp({super.key}) extends StatelessWidget {
   /// Creates the app.
   this;
@@ -28,39 +31,64 @@ class const ErgonomicsApp({super.key}) extends StatelessWidget {
   );
 }
 
-/// The line samples in one scroll, the shared data first.
+/// The chart types of the page, one tab for each.
+final List<SampleSection> sampleSections = [
+  SampleSection(title: 'Line', folder: lineFolder, samples: lineSamples),
+  SampleSection(title: 'Area', folder: areaFolder, samples: areaSamples),
+];
+
+/// The samples of each chart type in a tab, the shared data first.
 class const SamplesPage({super.key}) extends StatelessWidget {
   /// Creates the page.
   this;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Line chart: typed API samples')),
-    body: ListView.builder(
-      key: const ValueKey('samples'),
-      padding: const EdgeInsets.symmetric(vertical: 24),
-      itemCount: lineSamples.length + 1,
-      itemBuilder: (context, index) => Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: index == 0
-                ? const _SharedData()
-                : SampleCard(
-                    key: ValueKey('sample.${lineSamples[index - 1].file}'),
-                    number: index,
-                    sample: lineSamples[index - 1],
-                    folder: lineFolder,
-                  ),
-          ),
+  Widget build(BuildContext context) => DefaultTabController(
+    length: sampleSections.length,
+    child: Scaffold(
+      appBar: AppBar(
+        title: const Text('Chart.js: typed API samples'),
+        bottom: TabBar(
+          tabs: [
+            for (final section in sampleSections)
+              Tab(key: ValueKey('tab.${section.title}'), text: section.title),
+          ],
+        ),
+      ),
+      body: TabBarView(
+        children: [for (final section in sampleSections) _SectionList(section)],
+      ),
+    ),
+  );
+}
+
+/// The shared data and the samples of [section] in one scroll.
+class const _SectionList(final SampleSection section) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => ListView.builder(
+    key: ValueKey('samples.${section.title}'),
+    padding: const EdgeInsets.symmetric(vertical: 24),
+    itemCount: section.samples.length + 1,
+    itemBuilder: (context, index) => Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: index == 0
+              ? _SharedData(section.folder)
+              : SampleCard(
+                  key: ValueKey('sample.${section.samples[index - 1].file}'),
+                  number: index,
+                  sample: section.samples[index - 1],
+                  folder: section.folder,
+                ),
         ),
       ),
     ),
   );
 }
 
-class const _SharedData() extends StatelessWidget {
+class const _SharedData(final String folder) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 40),
@@ -74,7 +102,7 @@ class const _SharedData() extends StatelessWidget {
           style: TextStyle(color: Color(0xff64748b)),
         ),
         const SizedBox(height: 12),
-        const CodePanel(path: '$lineFolder/data.dart'),
+        CodePanel(path: '$folder/data.dart'),
       ],
     ),
   );
