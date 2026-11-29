@@ -2,6 +2,7 @@
 // Each note is one long text, split over lines of the source.
 
 import 'package:chartjs_docs/migrate/apexcharts_js/pie_donut.dart';
+import 'package:chartjs_docs/migrate/apexcharts_js/pie_donut_update.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/pie_gradient_donut.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/pie_monochrome.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/pie_pattern_donut.dart';
@@ -192,6 +193,25 @@ DocPageContent apexJsPieMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ApexJsPiePatternDonut(),
+    ),
+    apexJsDemo(
+      'apexjs-pie-donut-update',
+      folder: 'pie-charts',
+      file: 'donut-update',
+      title: const Text('Donut Update'),
+      notes: const [
+        DocText(
+          'The buttons call `chart.updateSeries` with a new array. In the '
+          'replica, each button gives the state a new list, and the build '
+          'gives the `ChartView` a new config. The chart animates from the old '
+          'slices to the new ones.',
+        ),
+        DocText(
+          'A new slice takes the next palette color: the five colors repeat. '
+          'Under 480 px the legend is off, as in the `responsive` option.',
+        ),
+      ],
+      replica: (_) => const ApexJsPieDonutUpdate(),
     ),
   ],
 );
