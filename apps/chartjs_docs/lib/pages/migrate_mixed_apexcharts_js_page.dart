@@ -3,6 +3,7 @@
 
 import 'package:chartjs_docs/migrate/apexcharts_js/mixed_line_area.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/mixed_line_column.dart';
+import 'package:chartjs_docs/migrate/apexcharts_js/mixed_line_scatter.dart';
 import 'package:chartjs_docs/pages/migrate_apexcharts_js_page.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
 import 'package:chartjs_docs/ui/doc_page.dart';
@@ -86,6 +87,26 @@ DocPageContent apexJsMixedMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ApexJsMixedLineArea(),
+    ),
+    apexJsDemo(
+      'apexjs-mixed-line-scatter',
+      folder: 'mixed-charts',
+      file: 'line-scatter',
+      title: const Text('Line Scatter'),
+      notes: const [
+        DocText(
+          "`type: 'scatter'` is a `ScatterDataset` of `DataPoint(x, y)` "
+          'items. As the first dataset, it makes a scatter chart with a '
+          'linear x axis, and the `LineDataset` draws its points on that '
+          'axis.',
+        ),
+        DocText(
+          '`markers: {size: [6, 0]}` gives each dataset its point radius. '
+          '`xaxis: {min: 0, max: 12, tickAmount: 12}` is a `LinearAxis` with '
+          '`min`, `max` and a `stepSize` of 1.',
+        ),
+      ],
+      replica: (_) => const ApexJsMixedLineScatter(),
     ),
   ],
 );
