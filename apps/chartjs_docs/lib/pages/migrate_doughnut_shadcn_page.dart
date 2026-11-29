@@ -2,6 +2,7 @@
 // Each note is one long text, split over lines of the source.
 
 import 'package:chartjs_docs/migrate/shadcn/pie_donut.dart';
+import 'package:chartjs_docs/migrate/shadcn/pie_donut_text.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_label.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_label_custom.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_label_list.dart';
@@ -177,6 +178,18 @@ DocPageContent shadcnPieMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ShadcnPieLegend(),
+    ),
+    shadcnDemo(
+      'pie-donut-text',
+      title: const Text('Pie Chart - Donut with Text'),
+      notes: const [
+        DocText(
+          'The `<Label>` in the `<Pie>` writes the total and the word Visitors '
+          'in the middle of the ring. In the port, an inline plugin draws the '
+          'two texts after the datasets, at the center of the first arc.',
+        ),
+      ],
+      replica: (_) => const ShadcnPieDonutText(),
     ),
   ],
 );
