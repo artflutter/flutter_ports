@@ -10,6 +10,7 @@ import 'package:chartjs_docs/migrate/shadcn/pie_label_list.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_legend.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_separator_none.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_simple.dart';
+import 'package:chartjs_docs/migrate/shadcn/pie_stacked.dart';
 import 'package:chartjs_docs/pages/migrate_shadcn_page.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
 import 'package:chartjs_docs/ui/doc_page.dart';
@@ -211,6 +212,24 @@ DocPageContent shadcnPieMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ShadcnPieDonutActive(),
+    ),
+    shadcnDemo(
+      'pie-stacked',
+      title: const Text('Pie Chart - Stacked'),
+      notes: const [
+        DocText(
+          'Two `<Pie>` elements make a pie of 60 px and a ring from 70 to 90 '
+          'px. Chart.js gives the rings of a doughnut chart parts of one '
+          'radius by `weight`. Three datasets share 90 px from the outside '
+          'in: the ring (weight 20), a transparent gap (weight 10) and the '
+          'pie (weight 60).',
+        ),
+        DocText(
+          '`labelKey` gives the tooltip the name of the ring as its label: '
+          '`labelFromDataset: true`. A tooltip `filter` leaves out the gap.',
+        ),
+      ],
+      replica: (_) => const ShadcnPieStacked(),
     ),
   ],
 );
