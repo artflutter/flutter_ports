@@ -2,6 +2,7 @@
 // Each note is one long text, split over lines of the source.
 
 import 'package:chartjs_docs/migrate/shadcn/area_default.dart';
+import 'package:chartjs_docs/migrate/shadcn/area_linear.dart';
 import 'package:chartjs_docs/pages/migrate_shadcn_page.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
 import 'package:chartjs_docs/ui/doc_page.dart';
@@ -93,6 +94,21 @@ DocPageContent shadcnAreaMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ShadcnAreaDefault(),
+    ),
+    shadcnDemo(
+      'area-linear',
+      title: const Text('Area Chart - Linear'),
+      notes: const [
+        DocText(
+          '`type="linear"` needs no option. The `tension` of Chart.js is 0. '
+          'Thus the area has straight edges from one month to the next.',
+        ),
+        DocText(
+          '`hideLabel` hides the month in the tooltip. The default indicator '
+          'is the dot.',
+        ),
+      ],
+      replica: (_) => const ShadcnAreaLinear(),
     ),
   ],
 );
