@@ -572,6 +572,9 @@ class const ApexJsPieBox({
 
   /// The height of the chart from 480 px.
   final double height = 280,
+
+  /// The height of the chart under 480 px.
+  final double narrowHeight = 270,
   super.key,
 }) extends StatelessWidget {
   @override
@@ -581,7 +584,7 @@ class const ApexJsPieBox({
       return Center(
         child: SizedBox(
           width: narrow ? 200 : width,
-          height: narrow ? 270 : height,
+          height: narrow ? narrowHeight : height,
           child: ChartView(
             config: config(narrow: narrow),
             semanticLabel: semanticLabel,

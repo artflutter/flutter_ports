@@ -4,6 +4,7 @@
 import 'package:chartjs_docs/migrate/apexcharts_js/pie_donut.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/pie_gradient_donut.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/pie_monochrome.dart';
+import 'package:chartjs_docs/migrate/apexcharts_js/pie_semi_donut.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/pie_simple.dart';
 import 'package:chartjs_docs/pages/migrate_apexcharts_js_page.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
@@ -147,6 +148,25 @@ DocPageContent apexJsPieMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ApexJsPieGradientDonut(),
+    ),
+    apexJsDemo(
+      'apexjs-pie-semi-donut',
+      folder: 'pie-charts',
+      file: 'semi-donut',
+      title: const Text('Semi Donut'),
+      notes: const [
+        DocText(
+          '`startAngle: -90` and `endAngle: 90` draw half a ring from 9 o '
+          'clock to 3 o clock: `rotation: -90` and `circumference: 180`.',
+        ),
+        DocText(
+          'ApexCharts.js keeps the space of the whole circle, and '
+          '`grid.padding.bottom: -100` cuts the empty half. Chart.js fits '
+          'half a ring into a low chart area by itself: the replica is 170 px '
+          'high, with the 10 px of `offsetY` as top padding.',
+        ),
+      ],
+      replica: (_) => const ApexJsPieSemiDonut(),
     ),
   ],
 );
