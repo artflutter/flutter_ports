@@ -4,6 +4,7 @@
 import 'package:chartjs_docs/migrate/syncfusion/default_doughnut.dart';
 import 'package:chartjs_docs/migrate/syncfusion/default_pie.dart';
 import 'package:chartjs_docs/migrate/syncfusion/rounded_doughnut.dart';
+import 'package:chartjs_docs/migrate/syncfusion/semi_doughnut.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
 import 'package:chartjs_docs/ui/doc_page.dart';
 import 'package:chartjs_docs/ui/replica_block.dart';
@@ -135,6 +136,31 @@ DocPageContent syncfusionPieMigrationPage() => migrationPage(
         DocText('`animationDuration: 0` is `ChartAnimation.none`.'),
       ],
       replica: (_) => const SfRoundedDoughnut(),
+    ),
+    ReplicaDemo(
+      id: 'sf-doughnut-semi',
+      title: const Text('Semi-doughnut chart'),
+      original: '${_doughnuts}semi-doughnut-chart',
+      region: const CodeRegion(
+        'lib/migrate/syncfusion/semi_doughnut.dart',
+        'sf-semi-doughnut',
+      ),
+      notes: const [
+        DocText(
+          '`startAngle: 270` and `endAngle: 90` draw the upper half from 9 o '
+          'clock: `rotation: -90` and `circumference: 180`. Syncfusion gives '
+          'the radius as a part of the whole circle. Chart.js fits the half '
+          'ring into the plot with twice that radius, so the replica takes '
+          'half of 59 %.',
+        ),
+        DocText(
+          '`labelPosition: ChartDataLabelPosition.outside` puts each label '
+          'outside the ring, at the end of a connector line in the slice '
+          'color: `sfPieLabels(outside: true)`. The settings panel of the '
+          'demo, with the start and end angles, has no replica.',
+        ),
+      ],
+      replica: (_) => const SfSemiDoughnut(),
     ),
   ],
 );
