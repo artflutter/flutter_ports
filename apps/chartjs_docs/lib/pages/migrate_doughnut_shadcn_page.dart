@@ -3,6 +3,7 @@
 
 import 'package:chartjs_docs/migrate/shadcn/pie_donut.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_label.dart';
+import 'package:chartjs_docs/migrate/shadcn/pie_label_custom.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_label_list.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_separator_none.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_simple.dart';
@@ -146,6 +147,18 @@ DocPageContent shadcnPieMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ShadcnPieLabelList(),
+    ),
+    shadcnDemo(
+      'pie-label-custom',
+      title: const Text('Pie Chart - Custom Label'),
+      notes: const [
+        DocText(
+          'A `label` function with `labelLine={false}` writes the visitors '
+          'outside each sector, with no line: `shadcnPieLabels` with no '
+          '`lines`.',
+        ),
+      ],
+      replica: (_) => const ShadcnPieLabelCustom(),
     ),
   ],
 );
