@@ -2,6 +2,7 @@
 // Each note is one long text, split over lines of the source.
 
 import 'package:chartjs_docs/migrate/apexcharts_js/pie_donut.dart';
+import 'package:chartjs_docs/migrate/apexcharts_js/pie_monochrome.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/pie_simple.dart';
 import 'package:chartjs_docs/pages/migrate_apexcharts_js_page.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
@@ -104,6 +105,26 @@ DocPageContent apexJsPieMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ApexJsPieDonut(),
+    ),
+    apexJsDemo(
+      'apexjs-pie-monochrome',
+      folder: 'pie-charts',
+      file: 'monochrome-pie',
+      title: const Text('Monochrome Pie'),
+      notes: const [
+        DocText(
+          '`theme: {monochrome: {enabled: true}}` gives each slice a shade of '
+          '#008FFB: each shade is 65 / 6 % nearer to white than the shade '
+          'before it. `apexJsMonochrome` of the kit makes the six colors.',
+        ),
+        DocText(
+          'The `dataLabels.formatter` returns two lines: the day and the '
+          'percent. The `text` function of the label plugin returns the same '
+          'lines, 5 px further in (`offset: -5`). The legend is off: '
+          '`LegendOptions(display: false)`.',
+        ),
+      ],
+      replica: (_) => const ApexJsPieMonochrome(),
     ),
   ],
 );
