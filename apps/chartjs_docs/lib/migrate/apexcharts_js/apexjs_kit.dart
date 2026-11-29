@@ -413,10 +413,15 @@ const List<Color> apexJsPalette2 = [
 ];
 
 /// `theme: {monochrome: {enabled: true}}`: [count] shades of #008FFB, each
-/// one 65 / count percent nearer to white than the shade before it.
-List<Color> apexJsMonochrome(int count, {Color color = Apex.blue}) => [
+/// one [intensity] / count nearer to white than the shade before it
+/// (`shadeIntensity`, 0.65 by default).
+List<Color> apexJsMonochrome(
+  int count, {
+  Color color = Apex.blue,
+  double intensity = 0.65,
+}) => [
   for (var i = 0; i < count; i++)
-    Color.lerp(color, Colors.white, 0.65 * i / count)!,
+    Color.lerp(color, Colors.white, intensity * i / count)!,
 ];
 
 /// The names of a pie with no `labels`: series-1, series-2 and so on.

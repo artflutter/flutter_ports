@@ -25,6 +25,7 @@ import 'package:chartjs_docs/pages/migrate_doughnut_syncfusion_page.dart';
 import 'package:chartjs_docs/pages/migrate_fl_chart_page.dart';
 import 'package:chartjs_docs/pages/migrate_graphic_page.dart';
 import 'package:chartjs_docs/pages/migrate_mixed_apexcharts_js_page.dart';
+import 'package:chartjs_docs/pages/migrate_polar_apexcharts_js_page.dart';
 import 'package:chartjs_docs/pages/migrate_shadcn_page.dart';
 import 'package:chartjs_docs/pages/migrate_syncfusion_page.dart';
 import 'package:chartjs_docs/pages/mixed_chart_page.dart';
@@ -239,6 +240,13 @@ final List<DocPageLink> docPages = [
     navLabel: Text('Polar area chart'),
     icon: Icons.pie_chart_outline,
     build: polarChartPage,
+  ),
+  const DocPageLink(
+    route: '/charts/polar/migrate/apexcharts_js',
+    group: 'Polar area chart',
+    navLabel: Text('From ApexCharts.js'),
+    icon: Icons.swap_horiz,
+    build: apexJsPolarMigrationPage,
   ),
   const DocPageLink(
     route: '/plugins/zoom',
