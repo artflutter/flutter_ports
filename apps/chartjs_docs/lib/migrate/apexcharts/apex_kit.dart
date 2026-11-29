@@ -406,6 +406,68 @@ ChartValue<ChartPaint> apexAreaFill(
   });
 }
 
+/// One annotation of `annotations.xaxis` or `annotations.yaxis`: a dashed
+/// line at a value of the x or the y axis, with a label of white text on
+/// its background color.
+typedef ApexAnnotation = ({
+  String axis,
+  double value,
+  String text,
+  Color background,
+});
+
+/// `annotations.yaxis` and `annotations.xaxis`: an inline plugin that draws
+/// the lines and the labels of [annotations] after the datasets.
+Plugin<Object?> apexAnnotations(List<ApexAnnotation> annotations) => Plugin(
+  id: 'apexAnnotations',
+  afterDatasetsDraw: (chart, args, options) {
+    final c = chart as Chart;
+    final area = c.chartArea!;
+    final ctx = c.ctx!
+      ..save()
+      ..beginPath()
+      ..rect(area.left, 0, area.width, c.height)
+      ..clip()
+      ..font = toFont(
+        const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+      )
+      ..textBaseline = CanvasTextBaseline.top
+      ..textAlign = TextAlign.left;
+    for (final note in annotations) {
+      final scale = c.scales[note.axis]!;
+      final at = scale.getPixelForValue(note.value);
+      final vertical = note.axis == 'x';
+      if (vertical
+          ? at < area.left || at > area.right
+          : at < area.top || at > area.bottom) {
+        continue;
+      }
+      ctx
+        ..strokeStyle = const Color(0xFF999999)
+        ..lineWidth = 1
+        ..setLineDash(const [5, 4])
+        ..beginPath()
+        ..moveTo(vertical ? at : area.left, vertical ? area.top : at)
+        ..lineTo(vertical ? at : area.right, vertical ? area.bottom : at)
+        ..stroke()
+        ..setLineDash(const []);
+      // A pill: on the top of an x line, at the right end of a y line.
+      final width = ctx.measureText(note.text).width + 12;
+      const height = 13.2 + 6;
+      final left = vertical ? at - width / 2 : area.right - 4 - width;
+      final top = vertical ? area.top + 2 : at;
+      ctx
+        ..fillStyle = note.background
+        ..beginPath()
+        ..roundRect(left, top, width, height, 2)
+        ..fill()
+        ..fillStyle = Colors.white
+        ..fillText(note.text, left + 6, top + 3);
+    }
+    ctx.restore();
+  },
+);
+
 /// The zoom of a line or an area chart, as in apexcharts_flutter: a drag
 /// selects a range of the x axis, or pans it in the pan mode of the
 /// toolbar. The wheel zooms with the Ctrl key, so that the wheel still

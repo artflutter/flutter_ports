@@ -2,6 +2,7 @@
 // Each note is one long text, split over lines of the source.
 
 import 'package:chartjs_docs/migrate/apexcharts_js/area_basic.dart';
+import 'package:chartjs_docs/migrate/apexcharts_js/area_datetime.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/area_missing.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/area_negative.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/area_stacked.dart';
@@ -156,6 +157,31 @@ DocPageContent apexJsAreaMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ApexJsAreaMissing(),
+    ),
+    apexJsDemo(
+      'apexjs-area-datetime',
+      folder: 'area-charts',
+      file: 'area-datetime',
+      title: const Text('Area Chart - Datetime X-Axis'),
+      notes: const [
+        DocText(
+          'The buttons of the page call `chart.zoomX(min, max)`. The replica '
+          'gives the zoom range to the zoom plugin: `zoomTo` of the shared '
+          '`ApexZoom`. At the start, the button 1Y is active, and the x axis '
+          'starts at `xaxis.min`, 1 Mar 2012.',
+        ),
+        DocText(
+          '`annotations.yaxis` and `annotations.xaxis` draw a dashed line with '
+          'a label: `apexAnnotations` of the shared code, an inline plugin '
+          'that draws after the datasets. The data is the data file of the '
+          'apexcharts_flutter replica of this demo.',
+        ),
+        DocText(
+          '`tickAmount: 6` gives at most 7 labels: `maxTicksLimit: 7`. '
+          '`tooltip.x.format` is the `tooltipFormat` of the time axis.',
+        ),
+      ],
+      replica: (_) => const ApexJsAreaDatetime(),
     ),
   ],
 );
