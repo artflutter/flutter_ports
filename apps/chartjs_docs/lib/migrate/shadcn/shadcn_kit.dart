@@ -807,11 +807,15 @@ String _number(num value) =>
     value == value.truncate() ? '${value.toInt()}' : '$value';
 
 /// The card of a shadcn/ui chart demo (`Card`, `CardHeader`, `CardContent`
-/// and `CardFooter`): the title, the dates, the chart and the two lines of
-/// the footer.
+/// and `CardFooter`): the title, the [description], the chart and the two
+/// lines of the footer, the trend and the [footer] text. The line and bar
+/// demos give the dates as the description, and the area demos give them as
+/// the footer text.
 class const ShadcnCard({
   required final String title,
   required final Widget chart,
+  final String description = 'January - June 2024',
+  final String footer = 'Showing total visitors for the last 6 months',
   super.key,
 }) extends StatelessWidget {
   @override
@@ -826,10 +830,7 @@ class const ShadcnCard({
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: _CardTitle(
-                title: title,
-                description: 'January - June 2024',
-              ),
+              child: _CardTitle(title: title, description: description),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -839,11 +840,11 @@ class const ShadcnCard({
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: DefaultTextStyle.merge(
                 style: const TextStyle(fontSize: 14, height: 1),
-                child: const Column(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 8,
                   children: [
-                    Row(
+                    const Row(
                       spacing: 8,
                       children: [
                         Flexible(
@@ -856,8 +857,8 @@ class const ShadcnCard({
                       ],
                     ),
                     Text(
-                      'Showing total visitors for the last 6 months',
-                      style: TextStyle(color: Shadcn.mutedForeground),
+                      footer,
+                      style: const TextStyle(color: Shadcn.mutedForeground),
                     ),
                   ],
                 ),

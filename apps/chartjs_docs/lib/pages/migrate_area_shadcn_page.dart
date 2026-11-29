@@ -1,0 +1,98 @@
+// Original code, not ported from Chart.js: the shadcn/ui area page.
+// Each note is one long text, split over lines of the source.
+
+import 'package:chartjs_docs/migrate/shadcn/area_default.dart';
+import 'package:chartjs_docs/pages/migrate_shadcn_page.dart';
+import 'package:chartjs_docs/ui/doc_blocks.dart';
+import 'package:chartjs_docs/ui/doc_page.dart';
+import 'package:chartjs_docs/ui/replica_block.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// The page "Migrate area charts from shadcn/ui": the area chart demos of
+/// shadcn/ui.
+DocPageContent shadcnAreaMigrationPage() => migrationPage(
+  chart: 'area',
+  library: 'shadcn/ui',
+  version: 'at commit $shadcnCommit',
+  gallery: 'https://ui.shadcn.com/charts/area#charts',
+  icon: Icons.swap_horiz,
+  kit: shadcnKit,
+  frame: shadcnFrame,
+  credit: shadcnCredit,
+  intro: const [
+    DocParagraph(
+      DocText(
+        'A shadcn/ui area chart is a Recharts `AreaChart` in a '
+        '`ChartContainer`. Each `<Area>` becomes a `LineDataset` with a '
+        '`fill`. The fill goes to the origin, or to the dataset below in a '
+        'stack. `fillOpacity` is the alpha of the `backgroundColor`.',
+      ),
+    ),
+    ...shadcnIntro,
+  ],
+  mapping: const [
+    (
+      Text('<ChartContainer config={chartConfig}>'),
+      DocText('`ShadcnChart`: a `ChartView` with the tooltip widget'),
+    ),
+    (
+      Text('<AreaChart data={chartData}>'),
+      DocText('`ChartConfig( labels: ...)`'),
+    ),
+    (
+      Text('<Area dataKey="desktop" fill="..." stroke="..." />'),
+      DocText(
+        '`LineDataset(label: ..., data: ..., fill: .toOrigin, '
+        'backgroundColor: ..., borderColor: ...)`',
+      ),
+    ),
+    (
+      Text('fillOpacity={0.4}'),
+      DocText('the alpha of the `backgroundColor`: `0x66` is 0.4'),
+    ),
+    (Text('the stroke of 1 px'), DocText('`borderWidth: 1`')),
+    (
+      Text('type="natural"'),
+      DocText('`cubicInterpolationMode: NaturalCurve()`'),
+    ),
+    (
+      Text('<CartesianGrid vertical={false} />'),
+      DocText('the grid of the value axis, no grid on the category axis'),
+    ),
+    (
+      Text('margin={{left: 12, right: 12}}'),
+      DocText('`padding: EdgeInsets.symmetric(horizontal: 12)`'),
+    ),
+    (
+      Text('<ChartTooltip content={<ChartTooltipContent />} />'),
+      DocText(
+        '`TooltipOptions(enabled: false, external: ...)` in '
+        '`pluginOptions` and a widget',
+      ),
+    ),
+    (Text('aspect-video'), DocText('`aspectRatio: 16 / 9`')),
+  ],
+  demos: [
+    shadcnDemo(
+      'area-default',
+      title: const Text('Area Chart'),
+      notes: const [
+        DocText(
+          'An `<Area>` is a line with a fill: `fill: .toOrigin` fills to 0, '
+          'the bottom of the value axis. `fillOpacity={0.4}` is the alpha of '
+          'the `backgroundColor`.',
+        ),
+        DocText(
+          'Recharts draws the stroke of an area 1 px wide: `borderWidth: 1`. '
+          'An area has no dots: `pointRadius: .constant(0)`. The active dot '
+          'on a hover is 4 px: `pointHoverRadius: .constant(4)`.',
+        ),
+        DocText(
+          '`indicator="line"` gives the tooltip a bar before the name. With '
+          'one row, the label goes next to the bar.',
+        ),
+      ],
+      replica: (_) => const ShadcnAreaDefault(),
+    ),
+  ],
+);

@@ -6,6 +6,7 @@ import 'package:chartjs_docs/pages/bar_chart_page.dart';
 import 'package:chartjs_docs/pages/line_chart_page.dart';
 import 'package:chartjs_docs/pages/migrate_apexcharts_js_page.dart';
 import 'package:chartjs_docs/pages/migrate_apexcharts_page.dart';
+import 'package:chartjs_docs/pages/migrate_area_shadcn_page.dart';
 import 'package:chartjs_docs/pages/migrate_bar_apexcharts_js_page.dart';
 import 'package:chartjs_docs/pages/migrate_bar_apexcharts_page.dart';
 import 'package:chartjs_docs/pages/migrate_bar_fl_chart_page.dart';
@@ -135,6 +136,13 @@ final List<DocPageLink> docPages = [
     navLabel: Text('Area chart'),
     icon: Icons.area_chart,
     build: areaChartPage,
+  ),
+  const DocPageLink(
+    route: '/charts/area/migrate/shadcn',
+    group: 'Area chart',
+    navLabel: Text('From shadcn/ui'),
+    icon: Icons.swap_horiz,
+    build: shadcnAreaMigrationPage,
   ),
   const DocPageLink(
     route: '/plugins/zoom',
