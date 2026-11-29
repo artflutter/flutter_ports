@@ -29,6 +29,7 @@ flutter:
     - lib/samples/bubble/
     - lib/samples/doughnut/
     - lib/samples/mixed/
+    - lib/samples/polar/
   fonts:
     - family: RobotoMono
       fonts:
