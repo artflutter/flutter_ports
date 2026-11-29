@@ -606,6 +606,11 @@ Before a push, run `format:check`, `analyze`, `test --no-select`, `test:web`, `t
     `graphic_bar_data.dart`, and `<demo>_column.dart`, `<demo>_bar.dart` and `sf_bar_kit.dart`. Three
     Graphic replicas zoom and pan the x axis through `flutter_chartjs_plugin_zoom_port`, a path dependency
     of the app.
+  - The Syncfusion pages of the other chart types (`lib/pages/migrate_<type>_syncfusion_page.dart`,
+    routes `/charts/<type>/migrate/syncfusion`) rebuild area, bubble, pie and doughnut demos with the
+    kits `sf_area_kit.dart`, `sf_bubble_kit.dart` and `sf_pie_kit.dart`. Chart.js draws no data labels
+    and takes one `offset` for all slices: the pie kits (`sf_pie_kit.dart` and the pie part of
+    `apexjs_kit.dart`) draw the labels, the exploded slice and the shadow with inline plugins.
   - The apexcharts_flutter pages (`lib/pages/migrate_apexcharts_page.dart` and
     `migrate_bar_apexcharts_page.dart`, routes `/charts/<type>/migrate/apexcharts`) rebuild the 5 line and
     area demos and the 3 bar demos of the example app of apexcharts_flutter 0.1.2. The sidebar names them

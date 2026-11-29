@@ -27,6 +27,7 @@ flutter:
     - lib/samples/line/
     - lib/samples/area/
     - lib/samples/bubble/
+    - lib/samples/doughnut/
   fonts:
     - family: RobotoMono
       fonts:

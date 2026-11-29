@@ -3,6 +3,7 @@
 import 'package:chartjs_ergonomics/sample.dart';
 import 'package:chartjs_ergonomics/samples/area/index.dart';
 import 'package:chartjs_ergonomics/samples/bubble/index.dart';
+import 'package:chartjs_ergonomics/samples/doughnut/index.dart';
 import 'package:chartjs_ergonomics/samples/line/index.dart';
 import 'package:chartjs_ergonomics/ui/code_panel.dart';
 import 'package:chartjs_ergonomics/ui/sample_card.dart';
@@ -37,6 +38,11 @@ final List<SampleSection> sampleSections = [
   SampleSection(title: 'Line', folder: lineFolder, samples: lineSamples),
   SampleSection(title: 'Area', folder: areaFolder, samples: areaSamples),
   SampleSection(title: 'Bubble', folder: bubbleFolder, samples: bubbleSamples),
+  SampleSection(
+    title: 'Doughnut',
+    folder: doughnutFolder,
+    samples: doughnutSamples,
+  ),
 ];
 
 /// The samples of each chart type in a tab, the shared data first.
