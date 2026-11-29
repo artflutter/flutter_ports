@@ -590,6 +590,10 @@ Before a push, run `format:check`, `analyze`, `test --no-select`, `test:web`, `t
     `lib/pages/polar_chart_page.dart`, the code in `lib/examples/polar/` (regions `polar-`) and
     `lib/examples/polar_examples.dart`. `test/polar_chart_page_test.dart` compares the table with the
     arc and polar area defaults and the parameters of `PolarAreaDataset`.
+  - The radar chart page has the section structure of `docs/charts/radar.md`:
+    `lib/pages/radar_chart_page.dart`, the code in `lib/examples/radar/` (regions `radar-`) and
+    `lib/examples/radar_examples.dart`. `test/radar_chart_page_test.dart` compares the table with the
+    line, point and radar defaults and the parameters of `RadarDataset`.
   - `docPages` of `lib/main.dart` lists the pages with their routes and their groups in the sidebar. Each
     chart type is one group: its docs page (`/charts/<type>`), then its migration pages
     (`/charts/<type>/migrate/<library>`). The browser address `#/<route>` opens a page. `movedRoutes` sends
