@@ -2,6 +2,7 @@
 // Each note is one long text, split over lines of the source.
 
 import 'package:chartjs_docs/migrate/apexcharts_js/area_basic.dart';
+import 'package:chartjs_docs/migrate/apexcharts_js/area_missing.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/area_negative.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/area_stacked.dart';
 import 'package:chartjs_docs/pages/migrate_apexcharts_js_page.dart';
@@ -131,6 +132,30 @@ DocPageContent apexJsAreaMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ApexJsAreaStacked(),
+    ),
+    apexJsDemo(
+      'apexjs-area-missing',
+      folder: 'area-charts',
+      file: 'area-with-missing-data',
+      title: const Text('Area with Missing / Null values'),
+      notes: const [
+        DocText(
+          'A `null` value is a gap: `DataPoint.time(date, null)`. The line and '
+          'the area stop at the gap, as in ApexCharts.js.',
+        ),
+        DocText(
+          "`fill: {type: 'pattern'}` with `verticalLines` is a `ChartPattern` "
+          'in `backgroundColor`: a tile of 5 x 6 px with a vertical line. '
+          '`Picture.toImageSync` of `dart:ui` makes the tile when the library '
+          'loads.',
+        ),
+        DocText(
+          '`tooltip: {intersect: true, shared: false}` shows the point under '
+          'the pointer: `NearestInteractionMode` with `intersect: true`. '
+          '`chart.animations: {enabled: false}` is `ChartAnimation.none`.',
+        ),
+      ],
+      replica: (_) => const ApexJsAreaMissing(),
     ),
   ],
 );
