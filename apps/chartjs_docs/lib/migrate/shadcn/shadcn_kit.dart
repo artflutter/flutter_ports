@@ -1494,4 +1494,110 @@ String shortDate(String iso, {bool year = false}) {
   final text = '${_monthNames[date.month - 1]} ${date.day}';
   return year ? '$text, ${date.year}' : text;
 }
+
+/// The tooltip of a `RadarChart`: the month of the angle under the
+/// pointer, with a row for each radar, next to the pointer.
+TooltipOptions shadcnRadarTooltip(
+  ShadcnTip tip, [
+  ShadcnTooltipContent content = const ShadcnTooltipContent(),
+]) {
+  tip.content = content;
+  return TooltipOptions(
+    enabled: false,
+    mode: const ShadcnRadarMode(),
+    position: const ShadcnPointerPositioner(),
+    external: tip.external,
+  );
+}
+
+/// The active index of a `RadarChart`: the spoke nearest to the angle of
+/// the pointer, and the point of each radar on it.
+final class const ShadcnRadarMode() extends InteractionMode {
+  @override
+  List<ActiveElement> itemsAt(
+    covariant Chart chart,
+    Object e,
+    Object options, [
+    bool? useFinalPosition,
+  ]) {
+    final event = e as ChartEvent;
+    final x = event.x;
+    final y = event.y;
+    final scale = chart.scales['r'];
+    if (x == null || y == null || scale is! RadialLinearScale) return const [];
+    final cx = scale.xCenter ?? 0;
+    final cy = scale.yCenter ?? 0;
+    final count = scale.pointLabels.length;
+    if (count == 0 ||
+        math.sqrt(math.pow(x - cx, 2) + math.pow(y - cy, 2)) >
+            scale.drawingArea + 30) {
+      return const [];
+    }
+    // The angle of the pointer from 12 o clock, clockwise.
+    final angle = (math.atan2(y - cy, x - cx) + math.pi / 2) % (2 * math.pi);
+    final index = (angle / (2 * math.pi / count)).round() % count;
+    return [
+      for (final meta in chart.getSortedVisibleDatasetMetas())
+        if (index < meta.data.length)
+          ActiveElement(
+            datasetIndex: meta.index,
+            index: index,
+            element: meta.data[index],
+          ),
+    ];
+  }
+}
+
+/// `PolarGrid` and `PolarAngleAxis` of a `RadarChart`: the grid in the
+/// border color, rings at the ticks from 0 to [max] in steps of [step]
+/// (the nice ticks of the radius axis of Recharts), the spokes
+/// (`radialLines`) and the names around the chart in 12 px. [circle] is
+/// `gridType="circle"`, and [grid] false is no `PolarGrid`.
+RadialLinearAxis shadcnRadarAxis({
+  required double max,
+  required double step,
+  bool circle = false,
+  bool radialLines = true,
+  bool grid = true,
+}) => RadialLinearAxis(
+  min: 0,
+  max: max,
+  grid: AxisGrid(
+    display: grid,
+    color: const .constant(.solid(Shadcn.border)),
+    circular: circle,
+  ),
+  angleLinesDisplay: grid && radialLines,
+  angleLinesColor: const .solid(Shadcn.border),
+  pointLabelsColor: const .solid(Shadcn.mutedForeground),
+  pointLabelsFont: shadcnTextXs,
+  pointLabelsPadding: 8,
+  ticks: AxisTicks(display: false, stepSize: step),
+);
+
+/// A `<Radar>` of [color]: the fill at [fillOpacity] and no outline. With
+/// [dots], a point of 4 px radius (`dot={{r: 4, fillOpacity: 1}}`). The
+/// active dot of Recharts is a point of 4 px with a white border of 2 px.
+RadarDataset shadcnRadar(
+  String label,
+  List<num> values,
+  Color color, {
+  double fillOpacity = 0.6,
+  double strokeWidth = 0,
+  bool dots = false,
+}) => RadarDataset(
+  label: label,
+  data: values,
+  fill: fillOpacity == 0 ? FillTarget.none : FillTarget.toStart,
+  backgroundColor: .constant(.solid(color.withValues(alpha: fillOpacity))),
+  borderColor: .constant(.solid(color)),
+  borderWidth: strokeWidth,
+  pointRadius: .constant(dots ? 4 : 0),
+  pointBackgroundColor: .constant(.solid(color)),
+  pointBorderWidth: 0,
+  pointHoverRadius: const .constant(4),
+  pointHoverBackgroundColor: .constant(.solid(color)),
+  pointHoverBorderColor: const .constant(.solid(Colors.white)),
+  pointHoverBorderWidth: const .constant(2),
+);
 // #enddocregion shadcn-kit
