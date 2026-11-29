@@ -107,8 +107,10 @@ CategoryAxis apexJsCategoryAxis({
 
 /// The value axis of ApexCharts.js: a grid line at each tick, the labels
 /// left of the plot (11 px) and no axis line. Under horizontal bars, it
-/// has the axis line and no grid line.
+/// has the axis line and no grid line. [position] `.right` is
+/// `yaxis.opposite: true`.
 LinearAxis apexJsValueAxis({
+  ChartPosition? position,
   double? min,
   double? max,
   double? stepSize,
@@ -119,6 +121,7 @@ LinearAxis apexJsValueAxis({
   bool grid = true,
 }) => LinearAxis(
   horizontal ? .x : .y,
+  position: position,
   min: min,
   max: max,
   stacked: stacked ? StackMode.on : StackMode.off,

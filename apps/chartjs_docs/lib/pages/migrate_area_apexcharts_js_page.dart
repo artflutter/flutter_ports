@@ -1,0 +1,91 @@
+// Original code, not ported from Chart.js: the ApexCharts.js area page.
+// Each note is one long text, split over lines of the source.
+
+import 'package:chartjs_docs/migrate/apexcharts_js/area_basic.dart';
+import 'package:chartjs_docs/pages/migrate_apexcharts_js_page.dart';
+import 'package:chartjs_docs/ui/doc_blocks.dart';
+import 'package:chartjs_docs/ui/doc_page.dart';
+import 'package:chartjs_docs/ui/replica_block.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// The page "Migrate area charts from ApexCharts.js": the area demos of
+/// ApexCharts.js 4.7.0. The demo "Spline Area" is on the line page.
+DocPageContent apexJsAreaMigrationPage() => migrationPage(
+  chart: 'area',
+  library: 'ApexCharts.js',
+  version: apexJsVersion,
+  gallery: '$apexJsDemos/area-charts/',
+  icon: Icons.swap_horiz,
+  kit: apexJsKit,
+  frame: const ReplicaFrame(background: Colors.white),
+  credit: apexJsCredit,
+  intro: const [
+    DocParagraph(
+      DocText(
+        "An ApexCharts.js area chart has `chart: {type: 'area'}`. In the "
+        'port, each series is a `LineDataset` with a `fill`. The default '
+        'fill of ApexCharts.js is a vertical gradient. The demo "Spline Area" '
+        'is on the page of the line charts.',
+      ),
+    ),
+    ...apexJsIntro,
+  ],
+  mapping: const [
+    (
+      Text('new ApexCharts(el, options).render()'),
+      DocText('`ChartView(config: ChartConfig(...))`'),
+    ),
+    (
+      Text("chart: {type: 'area'}"),
+      DocText('`LineDataset(fill: .toStart, ...)`'),
+    ),
+    (
+      Text("fill: {type: 'gradient'}, the default"),
+      DocText('`ChartGradient.linear` in a `ChartValue.resolver`'),
+    ),
+    (Text('stroke.width of an area: 4'), DocText('`borderWidth: 4`')),
+    (
+      Text("stroke: {curve: 'straight'}"),
+      DocText('no option: the `tension` is 0'),
+    ),
+    (
+      Text("labels with xaxis: {type: 'datetime'}"),
+      DocText('`TimeAxis`, and `data: .points([DataPoint.time(date, y)])`'),
+    ),
+    (
+      Text('title, subtitle'),
+      DocText('`TitleOptions` and `SubtitleOptions` in `pluginOptions`'),
+    ),
+    (
+      Text('yaxis: {opposite: true}'),
+      DocText('`position: .right` of the value axis'),
+    ),
+    (Text('one series'), DocText('`LegendOptions(display: false)`: no legend')),
+  ],
+  demos: [
+    apexJsDemo(
+      'apexjs-area-basic',
+      folder: 'area-charts',
+      file: 'basic-area',
+      title: const Text('Basic Area Chart'),
+      notes: const [
+        DocText(
+          "`chart: {type: 'area'}` is a `LineDataset` with `fill: .toStart` "
+          'and the gradient of `apexAreaFill`. The stroke of an area is 4 px '
+          'wide.',
+        ),
+        DocText(
+          "`labels` of dates with `xaxis: {type: 'datetime'}` is a `TimeAxis` "
+          'of days: the data are points of a time and a price. '
+          '`yaxis: {opposite: true}` puts the value axis on the right.',
+        ),
+        DocText(
+          'The subtitle is a `SubtitleOptions` under the title. ApexCharts.js '
+          'shows no legend for one series. The zoom of the demo is off, so '
+          'the replica has no toolbar.',
+        ),
+      ],
+      replica: (_) => const ApexJsAreaBasic(),
+    ),
+  ],
+);
