@@ -8,7 +8,7 @@ part of 'index.dart';
 /// A raw row of string cells, from dsv.js:7-11.
 typedef DsvRow = Map<String, String>;
 
-/// Parsed rows with their original column order, from dsv.js:60-70.
+/// Parsed rows with their original column order, from dsv.js:64-71.
 final class DsvParsedTable<T>(
   Iterable<T> rows,
 
@@ -70,10 +70,10 @@ String _formatDate(DateTime value) {
   return '${time}Z';
 }
 
-/// Creates the delimiter-specific parser/formatter, from dsv.js:55.
+/// Creates the delimiter-specific parser/formatter, from dsv.js:60.
 DsvFormat dsvFormat(String delimiter) => DsvFormat(delimiter);
 
-/// Native parser and formatter corresponding to the object in dsv.js:190-198.
+/// Native parser and formatter corresponding to the object in dsv.js:155-163.
 final class DsvFormat(
   /// The field separator.
   final String delimiter,
@@ -92,7 +92,7 @@ final class DsvFormat(
 
   late final int _delimiterCode;
 
-  /// Parses string-valued records with column metadata, dsv.js:60.
+  /// Parses string-valued records with column metadata, dsv.js:64.
   DsvParsedTable<DsvRow> parse(String text) =>
       parseAs(text, (row, _, _) => row);
 
@@ -122,7 +122,7 @@ final class DsvFormat(
   List<List<String>> parseRows(String text) =>
       parseRowsAs(text, (row, _) => row);
 
-  /// Converts raw rows and skips null results, dsv.js:73-123.
+  /// Converts raw rows and skips null results, dsv.js:73-120.
   List<T> parseRowsAs<T>(
     String text,
     T? Function(List<String> row, int index) convert,
@@ -186,7 +186,7 @@ final class DsvFormat(
     return result;
   }
 
-  /// Formats records with a header and LF separators, dsv.js:144.
+  /// Formats records with a header and LF separators, dsv.js:130.
   String format(Iterable<Map<String, Object?>> rows, [List<String>? columns]) {
     final data = rows.toList();
     final names = columns ?? _inferColumns(data);
@@ -198,7 +198,7 @@ final class DsvFormat(
     return buffer.toString();
   }
 
-  /// Formats records without a header, dsv.js:149.
+  /// Formats records without a header, dsv.js:135.
   String formatBody(
     Iterable<Map<String, Object?>> rows, [
     List<String>? columns,
@@ -208,7 +208,7 @@ final class DsvFormat(
     return formatRows(data.map((row) => names.map((name) => row[name])));
   }
 
-  /// Formats arrays of cells, dsv.js:154.
+  /// Formats arrays of cells, dsv.js:140.
   String formatRows(Iterable<Iterable<Object?>> rows) {
     final buffer = StringBuffer();
     var first = true;
@@ -229,11 +229,11 @@ final class DsvFormat(
     }
   }
 
-  /// Formats one array of cells, dsv.js:158.
+  /// Formats one array of cells, dsv.js:144.
   String formatRow(Iterable<Object?> row) =>
       row.map(formatValue).join(delimiter);
 
-  /// Formats and quotes a cell, dsv.js:162. Null is an empty field.
+  /// Formats and quotes a cell, dsv.js:148. Null is an empty field.
   String formatValue(Object? value) {
     final text = switch (value) {
       null || DsvNull() => '',
