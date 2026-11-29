@@ -2,6 +2,7 @@
 // Each note is one long text, split over lines of the source.
 
 import 'package:chartjs_docs/migrate/apexcharts_js/polar_basic.dart';
+import 'package:chartjs_docs/migrate/apexcharts_js/polar_monochrome.dart';
 import 'package:chartjs_docs/pages/migrate_apexcharts_js_page.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
 import 'package:chartjs_docs/ui/doc_page.dart';
@@ -71,6 +72,26 @@ DocPageContent apexJsPolarMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ApexJsPolarBasic(),
+    ),
+    apexJsDemo(
+      'apexjs-polar-monochrome',
+      folder: 'polar-area-charts',
+      file: 'polar-area-monochrome',
+      title: const Text('Polar Area Monochrome'),
+      notes: const [
+        DocText(
+          '`theme.monochrome` with `shadeIntensity: 0.6` gives five shades of '
+          '#008FFB: `apexJsMonochrome(5, intensity: 0.6)`. A border of the '
+          'slice color (`stroke.colors: undefined`) is the same list in '
+          '`borderColor`.',
+        ),
+        DocText(
+          '`yaxis: {show: false}` and rings and spokes of 0 px hide the whole '
+          'scale: `AxisGrid(display: false)` and `AxisTicks(display: false)`. '
+          'The angle lines of a polar area chart are off by default.',
+        ),
+      ],
+      replica: (_) => const ApexJsPolarMonochrome(),
     ),
   ],
 );
