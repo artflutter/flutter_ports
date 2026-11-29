@@ -1,6 +1,7 @@
 // Original code, not ported from Chart.js: the shadcn/ui pie page.
 // Each note is one long text, split over lines of the source.
 
+import 'package:chartjs_docs/migrate/shadcn/pie_donut.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_simple.dart';
 import 'package:chartjs_docs/pages/migrate_shadcn_page.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
@@ -86,6 +87,17 @@ DocPageContent shadcnPieMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ShadcnPieSimple(),
+    ),
+    shadcnDemo(
+      'pie-donut',
+      title: const Text('Pie Chart - Donut'),
+      notes: const [
+        DocText(
+          '`innerRadius={60}` cuts a hole of 60 px in the middle: a '
+          '`DoughnutDataset` with `cutout: PixelRadius(60)`.',
+        ),
+      ],
+      replica: (_) => const ShadcnPieDonut(),
     ),
   ],
 );
