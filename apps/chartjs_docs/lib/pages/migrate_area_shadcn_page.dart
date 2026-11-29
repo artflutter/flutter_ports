@@ -1,6 +1,7 @@
 // Original code, not ported from Chart.js: the shadcn/ui area page.
 // Each note is one long text, split over lines of the source.
 
+import 'package:chartjs_docs/migrate/shadcn/area_axes.dart';
 import 'package:chartjs_docs/migrate/shadcn/area_default.dart';
 import 'package:chartjs_docs/migrate/shadcn/area_legend.dart';
 import 'package:chartjs_docs/migrate/shadcn/area_linear.dart';
@@ -188,6 +189,25 @@ DocPageContent shadcnAreaMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ShadcnAreaStackedExpand(),
+    ),
+    shadcnDemo(
+      'area-axes',
+      title: const Text('Area Chart - Axes'),
+      notes: const [
+        DocText(
+          '`<YAxis tickCount={3} />` shows the value axis with three ticks. '
+          '`rechartsRange(values, ticks: 3)` of the shared code gives the '
+          'range and the step of Recharts. `tickLine={false}` is `drawTicks: '
+          'false`, and `axisLine={false}` is `border: AxisBorder(display: '
+          'false)`.',
+        ),
+        DocText(
+          'Recharts gives a `YAxis` 60 px, and `margin={{left: -20}}` moves '
+          'it 20 px out of the chart. The `afterFit` function of the axis '
+          'sets its width to 40 px.',
+        ),
+      ],
+      replica: (_) => const ShadcnAreaAxes(),
     ),
   ],
 );

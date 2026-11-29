@@ -190,12 +190,13 @@ LinearAxis shadcnValueAxis(
   );
 }
 
-/// The range and the step of the 5 ticks of a Recharts number axis with the
-/// domain `[0, 'auto']` for [values].
-(double, double, double) rechartsRange(List<num> values) {
+/// The range and the step of the [ticks] ticks of a Recharts number axis
+/// with the domain `[0, 'auto']` for [values]: `tickCount`, by default 5.
+(double, double, double) rechartsRange(List<num> values, {int ticks = 5}) {
+  final steps = ticks - 1;
   final low = math.min<double>(0, values.reduce(math.min).toDouble());
   final high = math.max<double>(0, values.reduce(math.max).toDouble());
-  final rough = (high - low) / 4;
+  final rough = (high - low) / steps;
   if (rough == 0) return (0, 4, 1);
   final unit = math.pow(10, (math.log(rough) / math.ln10).floor() + 1);
   // A multiple of 0.05 of the power of ten: twentieths, which keep whole
@@ -204,10 +205,10 @@ LinearAxis shadcnValueAxis(
     final step = ((rough * 20 / unit).ceil() + extra) * unit / 20;
     final below = (-low / step).ceil();
     final above = (high / step).ceil();
-    if (below + above > 4) continue;
+    if (below + above > steps) continue;
     // The ticks that are left go above 0, or below 0 when no value is
     // above 0.
-    final rest = 4 - below - above;
+    final rest = steps - below - above;
     return high > 0
         ? (-below * step, (above + rest) * step, step)
         : (-(below + rest) * step, above * step, step);
