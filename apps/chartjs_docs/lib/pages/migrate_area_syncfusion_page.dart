@@ -2,6 +2,7 @@
 // Each note is one long text, split over lines of the source.
 
 import 'package:chartjs_docs/migrate/syncfusion/default_area.dart';
+import 'package:chartjs_docs/migrate/syncfusion/empty_points_area.dart';
 import 'package:chartjs_docs/migrate/syncfusion/spline_area.dart';
 import 'package:chartjs_docs/migrate/syncfusion/stacked_area.dart';
 import 'package:chartjs_docs/migrate/syncfusion/stacked_area_100.dart';
@@ -226,6 +227,27 @@ DocPageContent syncfusionAreaMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const SfVerticalGradient(),
+    ),
+    ReplicaDemo(
+      id: 'sf-area-empty-points',
+      title: const Text('Area with empty points'),
+      original: '${_areas}area-with-empty-points',
+      region: const CodeRegion(
+        'lib/migrate/syncfusion/empty_points_area.dart',
+        'sf-empty-points-area',
+      ),
+      notes: const [
+        DocText(
+          'A data item with no y value is an empty point. Syncfusion leaves a '
+          'gap there, as Chart.js does for a `null` value: '
+          '`DataPoint(2005, null)`. The line and the area stop at the gap.',
+        ),
+        DocText(
+          '`numberFormat: NumberFormat.compact()` writes 220M for 220000000: '
+          '`sfCompactTick` of the bar kit as the tick `callback`.',
+        ),
+      ],
+      replica: (_) => const SfEmptyPointsArea(),
     ),
   ],
 );
