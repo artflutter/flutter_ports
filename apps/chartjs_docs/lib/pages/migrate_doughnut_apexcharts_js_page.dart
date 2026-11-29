@@ -1,0 +1,89 @@
+// Original code, not ported from Chart.js: the ApexCharts.js pie page.
+// Each note is one long text, split over lines of the source.
+
+import 'package:chartjs_docs/migrate/apexcharts_js/pie_simple.dart';
+import 'package:chartjs_docs/pages/migrate_apexcharts_js_page.dart';
+import 'package:chartjs_docs/ui/doc_blocks.dart';
+import 'package:chartjs_docs/ui/doc_page.dart';
+import 'package:chartjs_docs/ui/replica_block.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// The page "Migrate doughnut and pie charts from ApexCharts.js": the pie
+/// and donut demos of ApexCharts.js 4.7.0.
+DocPageContent apexJsPieMigrationPage() => migrationPage(
+  chart: 'doughnut and pie',
+  library: 'ApexCharts.js',
+  version: apexJsVersion,
+  gallery: '$apexJsDemos/pie-charts/',
+  icon: Icons.swap_horiz,
+  kit: apexJsKit,
+  frame: const ReplicaFrame(background: Colors.white),
+  credit: apexJsCredit,
+  intro: const [
+    DocParagraph(
+      DocText(
+        "An ApexCharts.js pie has `chart: {type: 'pie'}` or `'donut'`, the "
+        'values in `series` and the names in `labels`. In the port, the chart '
+        'is one `PieDataset` or `DoughnutDataset` with the values in `data` '
+        'and the names in `ChartConfig.labels`. The colors go to the slices '
+        'by index.',
+      ),
+    ),
+    DocParagraph(
+      DocText(
+        'The replicas copy the pie defaults of ApexCharts.js: the five colors '
+        'of `palette1`, a white border of 2 px, the percent on each slice, the '
+        'legend right of the pie and a tooltip in the color of the slice. The '
+        'look is in the shared code at the end of the page.',
+      ),
+    ),
+  ],
+  mapping: const [
+    (Text("chart: {type: 'pie'}"), DocText('`PieDataset`')),
+    (Text("chart: {type: 'donut'}"), DocText('`DoughnutDataset`')),
+    (Text('series: [44, 55, ...]'), DocText('`data: [44, 55, ...]`')),
+    (Text('labels: [...]'), DocText('`ChartConfig.labels`')),
+    (
+      Text("plotOptions.pie.donut.size: '65%'"),
+      DocText('`cutout: PercentRadius(65)`'),
+    ),
+    (
+      Text('plotOptions.pie.startAngle / endAngle'),
+      DocText('`rotation` and `circumference`, in degrees'),
+    ),
+    (
+      Text('dataLabels on the slices'),
+      DocText('an inline plugin (`apexJsPieLabels`)'),
+    ),
+    (
+      Text("legend: {position: 'right'}"),
+      DocText('`LegendOptions(position: .right, align: .start)`'),
+    ),
+  ],
+  demos: [
+    apexJsDemo(
+      'apexjs-pie-simple',
+      folder: 'pie-charts',
+      file: 'simple-pie',
+      title: const Text('Simple Pie Chart'),
+      notes: const [
+        DocText(
+          'A pie of ApexCharts.js has a white border of 2 px and no offset on '
+          'hover: `hoverOffset: 0`. The radius is the plot size divided by '
+          '2.05: `radius: PercentRadius(97.5)`.',
+        ),
+        DocText(
+          'Chart.js draws no text on a slice. An inline plugin of the kit '
+          'writes the percent of each slice of more than 10° at 80 % of the '
+          'radius, with the black shadow of ApexCharts.js.',
+        ),
+        DocText(
+          'The `responsive` option makes the chart 200 px wide with the legend '
+          'under it below 480 px. A `LayoutBuilder` gives the config the '
+          'narrow form.',
+        ),
+      ],
+      replica: (_) => const ApexJsPieSimple(),
+    ),
+  ],
+);

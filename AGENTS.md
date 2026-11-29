@@ -616,9 +616,11 @@ Before a push, run `format:check`, `analyze`, `test --no-select`, `test:web`, `t
     apexcharts_flutter. The stacked and the horizontal bar replicas show the chart of their options, not
     the axis defects of apexcharts_flutter 0.1.2. Their notes state the difference.
   - The ApexCharts.js pages (`lib/pages/migrate_apexcharts_js_page.dart`,
-    `migrate_bar_apexcharts_js_page.dart` and `migrate_area_apexcharts_js_page.dart`, routes
+    `migrate_bar_apexcharts_js_page.dart`, `migrate_area_apexcharts_js_page.dart`,
+    `migrate_bubble_apexcharts_js_page.dart` and `migrate_doughnut_apexcharts_js_page.dart`, routes
     `/charts/<type>/migrate/apexcharts_js`, "From ApexCharts.js") rebuild 6 line and area demos, 9
-    column and bar demos and the other 8 area demos of `samples/vanilla-js` of
+    column and bar demos, the other 8 area demos, 2 bubble demos and the pie demos of
+    `samples/vanilla-js` of
     ApexCharts.js 4.7.0, the last release under the MIT license (5.x has a license that forbids use in
     competing chart products: never take a demo from it). The **Original** link of a demo is
     `https://apexcharts.com/javascript-chart-demos/<folder>/<sample file name>/`. The replicas are in
@@ -629,9 +631,10 @@ Before a push, run `format:check`, `analyze`, `test --no-select`, `test:web`, `t
     crosshair. A replica whose original shows the zoom tools uses `ApexZoomChart`. The data of a sample
     page that replaces `Math.random` with the generator of seed 42 is the output of that generator.
     `apex_kit.dart` has `apexAnnotations`, the lines and labels of `annotations.xaxis` and `yaxis`.
-  - The shadcn/ui pages (`lib/pages/migrate_shadcn_page.dart`, `migrate_bar_shadcn_page.dart` and
-    `migrate_area_shadcn_page.dart`, routes `/charts/<type>/migrate/shadcn`) rebuild the 10 line, the 10
-    bar and the 10 area chart blocks of shadcn/ui at commit
+  - The shadcn/ui pages (`lib/pages/migrate_shadcn_page.dart`, `migrate_bar_shadcn_page.dart`,
+    `migrate_area_shadcn_page.dart` and `migrate_doughnut_shadcn_page.dart`, routes
+    `/charts/<type>/migrate/shadcn`) rebuild the 10 line, the 10 bar, the 10 area and the 11 pie chart
+    blocks of shadcn/ui at commit
     `e62c9435` (Recharts 3.8.0). The replica of the block `chart-<name>` is
     `lib/migrate/shadcn/<name with _>.dart`, and its **Original** link is
     `https://ui.shadcn.com/view/new-york-v4/chart-<name>`. `shadcn_kit.dart` has the shared parts. These are

@@ -1,6 +1,8 @@
 // Original code, not ported from Chart.js: the ApexCharts.js parts of the replicas.
-// ignore_for_file: lines_longer_than_80_chars
+// ignore_for_file: lines_longer_than_80_chars, public_member_api_docs
 // #docregion apexjs-kit
+import 'dart:math' as math;
+
 import 'package:chartjs_docs/migrate/apexcharts/apex_kit.dart';
 import 'package:flutter_chartjs_port/flutter_chartjs_port.dart';
 import 'package:material_ui/material_ui.dart';
@@ -394,4 +396,199 @@ final apexJsColumnCrosshair = Plugin<Object?>(
     return true;
   },
 );
+
+/// `theme: {palette: 'palette2'}`.
+const List<Color> apexJsPalette2 = [
+  Color(0xFF3F51B5),
+  Color(0xFF03A9F4),
+  Color(0xFF4CAF50),
+  Color(0xFFF9CE1D),
+  Color(0xFFFF9800),
+];
+
+/// `theme: {monochrome: {enabled: true}}`: [count] shades of #008FFB, each
+/// one 65 / count percent nearer to white than the shade before it.
+List<Color> apexJsMonochrome(int count, {Color color = Apex.blue}) => [
+  for (var i = 0; i < count; i++)
+    Color.lerp(color, Colors.white, 0.65 * i / count)!,
+];
+
+/// The names of a pie with no `labels`: series-1, series-2 and so on.
+List<String> apexJsSeriesNames(int count) => [
+  for (var i = 1; i <= count; i++) 'series-$i',
+];
+
+/// The slice colors of a pie or a donut: the [colors] by index, 15 % lighter
+/// on hover (`states.hover.filter: {type: 'lighten'}`).
+({ChartValue<ChartPaint> fill, ChartValue<ChartPaint> hover}) apexJsSlices(
+  List<Color> colors,
+) => (
+  fill: .indexed([for (final color in colors) .solid(color)]),
+  hover: .indexed([
+    for (final color in colors) .solid(Color.lerp(color, Colors.white, 0.15)!),
+  ]),
+);
+
+/// `legend: {position: 'right'}` of a pie or a donut: the names right of the
+/// pie, from the top. Under 480 px (`responsive`), the names go under the
+/// pie. [names] and [colors] give the items when the slices have no solid
+/// color: one circle in the color of each slice.
+LegendOptions apexJsPieLegend({
+  bool narrow = false,
+  List<String>? names,
+  List<Color>? colors,
+}) =>
+    apexJsLegend(
+      position: narrow ? .bottom : .right,
+      align: narrow ? .center : .start,
+    ).merge(
+      LegendOptions(
+        labels: LegendLabelOptions(
+          generateLabels: names == null || colors == null
+              ? null
+              : _pieItems(names, colors),
+        ),
+      ),
+    );
+
+/// One circle in the color of each slice, with the name of the slice.
+LegendLabelsGenerator _pieItems(List<String> names, List<Color> colors) =>
+    (chart) => [
+      for (final (i, name) in names.indexed)
+        LegendItem(
+          text: [name],
+          fillStyle: .solid(colors[i % colors.length]),
+          strokeStyle: .solid(colors[i % colors.length]),
+          hidden: !chart.getDataVisibility(i),
+          pointStyle: const CirclePointStyle(),
+          index: i,
+        ),
+    ];
+
+/// The tooltip of a pie or a donut: `theme: 'dark'` with
+/// `fillSeriesColor: true`. A box in the color of the slice, with the name
+/// and the value in white 12 px text, at the pointer.
+TooltipOptions apexJsPieTooltip(List<Color> colors) => TooltipOptions(
+  position: const _PointerPositioner(),
+  displayColors: false,
+  bodyColor: const .solid(Colors.white),
+  bodyFont: const TextStyle(fontSize: 12),
+  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+  cornerRadius: const BorderRadius.all(Radius.circular(5)),
+  caretSize: 0,
+  caretPadding: 12,
+  callbacks: TooltipCallbacks(
+    title: (tooltip, items) => const [],
+    label: (tooltip, item) => [
+      '${item.label.join(' ')}: ${item.formattedValue}',
+    ],
+  ),
+  scripted: (context, options) {
+    final items = context.tooltipItems;
+    if (items == null || items.isEmpty) return null;
+    final color = colors[items.first.dataIndex % colors.length];
+    return TooltipOptions(backgroundColor: .solid(color));
+  },
+);
+
+/// The place of the tooltip of a pie: the pointer.
+final class const _PointerPositioner() extends TooltipPositioner {
+  @override
+  TooltipPosition? positionOf(
+    TooltipModel tooltip,
+    List<ActiveElement> items,
+    Object? eventPosition,
+  ) => eventPosition is TooltipPosition ? eventPosition : null;
+}
+
+/// `dataLabels` of a pie or a donut: the percent of each slice of more than
+/// 10° (`minAngleToShowLabel`), white 12 px text of weight 600 with a black
+/// shadow. The text is at 80 % of the radius of a pie, or in the middle of
+/// the ring of a donut, [offset] px further out. [text] gives the lines of a
+/// slice from its index and its percent.
+Plugin<Object?> apexJsPieLabels({
+  List<String> Function(int index, double percent)? text,
+  double offset = 0,
+  double shadowBlur = 1,
+  double shadowAlpha = 0.8,
+}) => Plugin(
+  id: 'apexJsPieLabels',
+  afterDatasetsDraw: (chart, args, options) {
+    final c = chart as Chart;
+    final arcs = [
+      for (final element in c.getDatasetMeta(0).data) element as ArcElement,
+    ];
+    final total = arcs.fold<double>(
+      0,
+      (sum, arc) => sum + arc.endAngle - arc.startAngle,
+    );
+    if (total <= 0) return;
+    final ctx = c.ctx!
+      ..save()
+      ..textAlign = TextAlign.center
+      ..textBaseline = CanvasTextBaseline.middle
+      ..fillStyle = Colors.white
+      ..font = toFont(
+        const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+      )
+      ..shadowColor = Colors.black.withValues(alpha: shadowAlpha)
+      ..shadowBlur = shadowBlur
+      ..shadowOffsetX = 1
+      ..shadowOffsetY = 1;
+    for (final (i, arc) in arcs.indexed) {
+      final angle = arc.endAngle - arc.startAngle;
+      if (angle * 180 / math.pi <= 10) continue;
+      final percent = 100 * angle / total;
+      final lines =
+          text?.call(i, percent) ?? ['${percent.toStringAsFixed(1)}%'];
+      final radius =
+          (arc.innerRadius == 0
+              ? arc.outerRadius / 1.25
+              : (arc.outerRadius + arc.innerRadius) / 2) +
+          offset;
+      final middle = arc.startAngle + angle / 2;
+      final x = arc.x + radius * math.cos(middle);
+      final y = arc.y + radius * math.sin(middle) - (lines.length - 1) * 7;
+      for (final (line, value) in lines.indexed) {
+        ctx.fillText(value, x, y + line * 14);
+      }
+    }
+    ctx.restore();
+  },
+);
+
+/// `chart: {width: 380}` with the `responsive` option of the pie demos: the
+/// chart is [width] px wide, and under 480 px it is 200 px wide with the
+/// legend under it. [config] makes the config for the narrow form or not.
+class const ApexJsPieBox({
+  /// The config of the chart, narrow or not.
+  required final ChartConfig Function({required bool narrow}) config,
+
+  /// The text of the chart for a screen reader.
+  required final String semanticLabel,
+
+  /// The width of the chart from 480 px.
+  final double width = 380,
+
+  /// The height of the chart from 480 px.
+  final double height = 280,
+  super.key,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final narrow = constraints.maxWidth < 480;
+      return Center(
+        child: SizedBox(
+          width: narrow ? 200 : width,
+          height: narrow ? 270 : height,
+          child: ChartView(
+            config: config(narrow: narrow),
+            semanticLabel: semanticLabel,
+          ),
+        ),
+      );
+    },
+  );
+}
 // #enddocregion apexjs-kit
