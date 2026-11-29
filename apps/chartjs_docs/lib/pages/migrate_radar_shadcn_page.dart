@@ -3,6 +3,7 @@
 
 import 'package:chartjs_docs/migrate/shadcn/radar_default.dart';
 import 'package:chartjs_docs/migrate/shadcn/radar_dots.dart';
+import 'package:chartjs_docs/migrate/shadcn/radar_grid_circle.dart';
 import 'package:chartjs_docs/migrate/shadcn/radar_lines_only.dart';
 import 'package:chartjs_docs/migrate/shadcn/radar_multiple.dart';
 import 'package:chartjs_docs/pages/migrate_shadcn_page.dart';
@@ -122,6 +123,18 @@ DocPageContent shadcnRadarMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ShadcnRadarLinesOnly(),
+    ),
+    shadcnDemo(
+      'radar-grid-circle',
+      title: const Text('Radar Chart - Grid Circle'),
+      notes: const [
+        DocText(
+          '`<PolarGrid gridType="circle" />` draws round rings: '
+          '`AxisGrid(circular: true)`, the parameter `circle` of '
+          '`shadcnRadarAxis`. The tooltip has `hideLabel`.',
+        ),
+      ],
+      replica: (_) => const ShadcnRadarGridCircle(),
     ),
   ],
 );
