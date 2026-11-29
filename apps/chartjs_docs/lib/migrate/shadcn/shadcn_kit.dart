@@ -947,6 +947,73 @@ Plugin<Object?> shadcnLabels({
 String _number(num value) =>
     value == value.truncate() ? '${value.toInt()}' : '$value';
 
+/// The place of the labels of a pie.
+enum ShadcnPieLabelAt() {
+  /// `label` of `<Pie>`: 20 px out of the sector, with the text away from the
+  /// center.
+  outside,
+
+  /// `<LabelList />` of `<Pie>`: in the middle of the sector.
+  inside,
+}
+
+/// The labels of the sectors of the pie of the dataset [datasetIndex]:
+/// [text] gives the text of a data index, in [color]. [lines] draws the
+/// `labelLine` of Recharts from the sector to the label, in the color of
+/// the sector.
+Plugin<Object?> shadcnPieLabels({
+  required String id,
+  required String Function(int index) text,
+  ShadcnPieLabelAt at = .outside,
+  bool lines = false,
+  Color color = Shadcn.foreground,
+  int datasetIndex = 0,
+}) => Plugin(
+  id: id,
+  afterDatasetsDraw: (chart, args, options) {
+    final c = chart as Chart;
+    final meta = c.getDatasetMeta(datasetIndex);
+    if (!meta.visible) return;
+    final ctx = c.ctx!
+      ..save()
+      ..font = toFont(shadcnTextXs)
+      ..textBaseline = CanvasTextBaseline.middle;
+    for (final (i, element) in meta.data.indexed) {
+      final arc = element as ArcElement;
+      if (!c.getDataVisibility(i)) continue;
+      final mid = (arc.startAngle + arc.endAngle) / 2;
+      final cos = math.cos(mid);
+      final sin = math.sin(mid);
+      if (at == .inside) {
+        final r = (arc.innerRadius + arc.outerRadius) / 2;
+        ctx
+          ..textAlign = TextAlign.center
+          ..fillStyle = color
+          ..fillText(text(i), arc.x + r * cos, arc.y + r * sin);
+        continue;
+      }
+      final r = arc.outerRadius + 20;
+      final x = arc.x + r * cos;
+      final y = arc.y + r * sin;
+      if (lines) {
+        final fill = (arc.options! as ArcOptions).backgroundColor;
+        ctx
+          ..strokeStyle = fill is SolidChartPaint ? fill.color : color
+          ..lineWidth = 1
+          ..beginPath()
+          ..moveTo(arc.x + arc.outerRadius * cos, arc.y + arc.outerRadius * sin)
+          ..lineTo(x, y)
+          ..stroke();
+      }
+      ctx
+        ..textAlign = cos >= 0 ? TextAlign.left : TextAlign.right
+        ..fillStyle = color
+        ..fillText(text(i), x + (cos >= 0 ? 2 : -2), y);
+    }
+    ctx.restore();
+  },
+);
+
 /// The card of a shadcn/ui chart demo (`Card`, `CardHeader`, `CardContent`
 /// and `CardFooter`): the title, the [description], the chart and the two
 /// lines of the footer, the trend and the [footer] text. The line and bar
