@@ -2,6 +2,7 @@
 // Each note is one long text, split over lines of the source.
 
 import 'package:chartjs_docs/migrate/syncfusion/default_area.dart';
+import 'package:chartjs_docs/migrate/syncfusion/spline_area.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
 import 'package:chartjs_docs/ui/doc_page.dart';
 import 'package:chartjs_docs/ui/replica_block.dart';
@@ -98,6 +99,33 @@ DocPageContent syncfusionAreaMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const SfDefaultArea(),
+    ),
+    ReplicaDemo(
+      id: 'sf-area-spline',
+      title: const Text('Spline area chart'),
+      original: '${_demos}spline-area/spline-area-chart',
+      region: const CodeRegion(
+        'lib/migrate/syncfusion/spline_area.dart',
+        'sf-spline-area',
+      ),
+      notes: const [
+        DocText(
+          '`SplineAreaSeries` is a `LineDataset` with a fill and a curve. The '
+          'default `splineType` of Syncfusion is the natural spline: '
+          '`cubicInterpolationMode: NaturalCurve()`, the class of the '
+          'shadcn/ui replicas.',
+        ),
+        DocText(
+          'The demo gives the fill its color at 0.6 alpha and a '
+          '`borderColor`. Syncfusion then draws a border of 2 px, the '
+          'default `borderWidth`.',
+        ),
+        DocText(
+          'The x values are numbers: a `LinearAxis` with `stepSize: 1`, and '
+          '`DataPoint(year, value)` items.',
+        ),
+      ],
+      replica: (_) => const SfSplineArea(),
     ),
   ],
 );
