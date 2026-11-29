@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  testWidgets('renders all sixteen D3 demo tabs and interacts cleanly', (
+  testWidgets('renders all seventeen D3 demo tabs and interacts cleanly', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(1200, 900));
@@ -375,6 +375,35 @@ void main() {
     await tester.tap(find.text('London'));
     await tester.pump();
     expect(find.text('Tokyo → London'), findsOneWidget);
+
+    // Tab 16: Scale demo.
+    await tester.ensureVisible(find.text('Scale'));
+    await tester.pump();
+    await tester.tap(find.text('Scale'));
+    await tester.pump();
+    expect(
+      find.text('Continuous, Time, Band & Color Scales Laboratory'),
+      findsOneWidget,
+    );
+    expect(find.text('Linear'), findsOneWidget);
+
+    await tester.tap(find.text('Log'));
+    await tester.pump();
+    await tester.tap(find.text('nice()'));
+    await tester.pump();
+    await tester.tap(find.text('Time / UTC'));
+    await tester.pump();
+    expect(find.text('scaleUtc'), findsOneWidget);
+    await tester.tap(find.text('Band / Point'));
+    await tester.pump();
+    expect(find.text('scaleBand'), findsOneWidget);
+    await tester.tap(find.text('Color Ramp'));
+    await tester.pump();
+    expect(find.text('Sequential'), findsOneWidget);
+    await tester.tap(find.text('Diverging'));
+    await tester.pump();
+    await tester.tap(find.text('Quantize'));
+    await tester.pump();
   });
 
   testWidgets('preserves active page button state across width breakpoint', (
