@@ -28,6 +28,10 @@ const String doughnutExamples = 'lib/examples/doughnut';
 /// each panel.
 const String mixedExamples = 'lib/examples/mixed';
 
+/// The folder of the code panels of the polar area chart page, one file
+/// for each panel.
+const String polarExamples = 'lib/examples/polar';
+
 /// The folder of the code panels of the zoom plugin page, one file for each
 /// panel.
 const String zoomExamples = 'lib/examples/zoom';
@@ -41,6 +45,7 @@ const List<String> snippetFolders = [
   '$bubbleExamples/',
   '$doughnutExamples/',
   '$mixedExamples/',
+  '$polarExamples/',
   '$zoomExamples/',
   'lib/migrate/fl_chart/',
   'lib/migrate/graphic/',
