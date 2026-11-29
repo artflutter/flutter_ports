@@ -3,6 +3,7 @@
 
 import 'package:chartjs_docs/migrate/shadcn/radar_default.dart';
 import 'package:chartjs_docs/migrate/shadcn/radar_dots.dart';
+import 'package:chartjs_docs/migrate/shadcn/radar_lines_only.dart';
 import 'package:chartjs_docs/migrate/shadcn/radar_multiple.dart';
 import 'package:chartjs_docs/pages/migrate_shadcn_page.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
@@ -105,6 +106,22 @@ DocPageContent shadcnRadarMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ShadcnRadarMultiple(),
+    ),
+    shadcnDemo(
+      'radar-lines-only',
+      title: const Text('Radar Chart - Lines Only'),
+      notes: const [
+        DocText(
+          '`fillOpacity={0}` with a `stroke` of 2 px draws only the outline: '
+          '`fill: FillTarget.none` and `borderWidth: 2`, the parameters '
+          '`fillOpacity: 0` and `strokeWidth: 2` of `shadcnRadar`.',
+        ),
+        DocText(
+          '`<PolarGrid radialLines={false} />` draws the rings with no '
+          'spokes: `angleLinesDisplay: false`.',
+        ),
+      ],
+      replica: (_) => const ShadcnRadarLinesOnly(),
     ),
   ],
 );
