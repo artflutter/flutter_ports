@@ -2,6 +2,7 @@
 // Each note is one long text, split over lines of the source.
 
 import 'package:chartjs_docs/migrate/shadcn/pie_donut.dart';
+import 'package:chartjs_docs/migrate/shadcn/pie_separator_none.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_simple.dart';
 import 'package:chartjs_docs/pages/migrate_shadcn_page.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
@@ -98,6 +99,18 @@ DocPageContent shadcnPieMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ShadcnPieDonut(),
+    ),
+    shadcnDemo(
+      'pie-separator-none',
+      title: const Text('Pie Chart - Separator None'),
+      notes: const [
+        DocText(
+          '`stroke="0"` draws no stroke between the sectors: `borderWidth: 0`. '
+          'The default white stroke of Recharts is also transparent in a '
+          '`ChartContainer`, so the two blocks look the same.',
+        ),
+      ],
+      replica: (_) => const ShadcnPieSeparatorNone(),
     ),
   ],
 );
