@@ -4,6 +4,7 @@
 import 'package:chartjs_docs/migrate/apexcharts_js/area_basic.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/area_datetime.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/area_github.dart';
+import 'package:chartjs_docs/migrate/apexcharts_js/area_irregular.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/area_missing.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/area_negative.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/area_stacked.dart';
@@ -212,6 +213,32 @@ DocPageContent apexJsAreaMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ApexJsAreaGithub(),
+    ),
+    apexJsDemo(
+      'apexjs-area-irregular',
+      folder: 'area-charts',
+      file: 'timeseries-with-irregular-data',
+      title: const Text('Irregular Timeseries'),
+      notes: const [
+        DocText(
+          'The three series start and end on other days. Each one is a list '
+          'of `DataPoint.time` items on one `TimeAxis` with `min` and `max`, '
+          'from 1 Jan to 20 Jan 2014.',
+        ),
+        DocText(
+          'The shared tooltip shows the series at the date under the pointer. '
+          'The `IndexInteractionMode` of Chart.js joins the items at one '
+          'index, and here one index is another date in each series. The '
+          'replica gives a small subclass of `InteractionMode`: the nearest '
+          'point in x, and the point of each other series at the same x.',
+        ),
+        DocText(
+          '`yaxis.labels.formatter` is the tick `callback`, and the tooltip '
+          'shows the values with the same function. `rotate: -15` with '
+          '`rotateAlways` is `minRotation: 15` and `maxRotation: 15`.',
+        ),
+      ],
+      replica: (_) => const ApexJsAreaIrregular(),
     ),
   ],
 );
