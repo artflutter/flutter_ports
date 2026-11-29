@@ -1,0 +1,36 @@
+name: flutter_d3_scale_port
+description: >-
+  A native, fully statically typed pure-Dart port of d3-scale 4.0.2: linear,
+  pow, sqrt, log, symlog, radial, identity, time and UTC scales, sequential
+  and diverging color scales, quantize, quantile, threshold, ordinal, band and
+  point scales, with typed generics and zero dynamic.
+version: 0.1.0
+repository: https://github.com/artflutter/flutter_ports/tree/main/packages/flutter_d3_scale_port
+issue_tracker: https://github.com/artflutter/flutter_ports/issues
+topics:
+  - d3
+  - scale
+  - chart
+  - axis
+  - visualization
+
+environment:
+  sdk: ^3.13.0
+
+resolution: workspace
+
+dependencies:
+  # d3-scale depends on d3-array, d3-format, d3-interpolate, d3-time and
+  # d3-time-format (its package.json), so the port depends on their ports
+  # (D3 ADR 0008).
+  flutter_d3_array_port: ^0.1.1
+  flutter_d3_format_port: ^0.1.1
+  flutter_d3_interpolate_port: ^0.3.1
+  flutter_d3_time_format_port: ^0.1.0
+  flutter_d3_time_port: ^0.1.0
+
+dev_dependencies:
+  # The tests interpolate d3-color values, as the upstream tests do.
+  flutter_d3_color_port: ^0.3.0
+  test: ^1.32.0
+  very_good_analysis: ^11.0.0

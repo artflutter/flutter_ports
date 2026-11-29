@@ -12,7 +12,8 @@
 # and robust-predicates) in packages/flutter_d3_delaunay_port, d3-hierarchy in
 # packages/flutter_d3_hierarchy_port, d3-quadtree in
 # packages/flutter_d3_quadtree_port, d3-random in
-# packages/flutter_d3_random_port, d3-time in
+# packages/flutter_d3_random_port, d3-scale in
+# packages/flutter_d3_scale_port, d3-time in
 # packages/flutter_d3_time_port and d3-time-format in
 # packages/flutter_d3_time_format_port.
 # Each "// Ported from" header must name a project of this file, with the
@@ -231,24 +232,6 @@ sources:
         dart: packages/flutter_d3_port/lib/src/d3-polygon/
       - source: test/
         dart: packages/flutter_d3_port/test/specs/d3-polygon/
-
-  - header: d3-scale
-    version: "v4.0.2"
-    version_source: the newest release tag in the range "4" of the d3 v7.9.0 package.json:59 on 2026-10-20. The d3 v7.9.0 yarn.lock:1075-1076 also locks 4.0.2.
-    url: https://github.com/d3/d3-scale
-    language: js
-    spdx: ISC
-    holder: Mike Bostock
-    pin:
-      kind: submodule
-      path: third_party/d3-scale
-      ref: "v4.0.2"
-      commit: 83555bd759c7314420bd4240642beda5e258db9e
-    targets:
-      - source: src/
-        dart: packages/flutter_d3_port/lib/src/d3-scale/
-      - source: test/
-        dart: packages/flutter_d3_port/test/specs/d3-scale/
 
   - header: d3-selection
     version: "v3.0.0"

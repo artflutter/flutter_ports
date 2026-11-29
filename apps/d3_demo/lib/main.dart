@@ -15,6 +15,7 @@ import 'package:d3_demo/pages/interpolate_page.dart';
 import 'package:d3_demo/pages/path_page.dart';
 import 'package:d3_demo/pages/quadtree_page.dart';
 import 'package:d3_demo/pages/random_page.dart';
+import 'package:d3_demo/pages/scale_page.dart';
 import 'package:d3_demo/pages/shape_page.dart';
 import 'package:d3_demo/pages/time_format_page.dart';
 import 'package:d3_demo/pages/time_page.dart';
@@ -38,6 +39,7 @@ void main() {
     'random' => 14,
     'geo' => 15,
     'dsv' => 16,
+    'scale' => 17,
     _ => 0,
   };
   runApp(D3DemoApp(initialTab: tab));
@@ -49,11 +51,11 @@ class const D3DemoApp({
   /// `2` = Chromatic, `3` = Path, `4` = Shape, `5` = Format, `6` = Array,
   /// `7` = Contour, `8` = Quadtree, `9` = Hierarchy, `10` = Chord,
   /// `11` = Delaunay, `12` = Time, `13` = Time Format, `14` = Random,
-  /// `15` = Geo, `16` = DSV).
+  /// `15` = Geo, `16` = DSV, `17` = Scale).
   final int initialTab = 0,
   super.key,
 }) extends StatefulWidget {
-  /// Creates the demo app starting on [initialTab] (`0..16`).
+  /// Creates the demo app starting on [initialTab] (`0..17`).
   this;
 
   @override
@@ -62,7 +64,7 @@ class const D3DemoApp({
 
 class _D3DemoAppState() extends State<D3DemoApp> {
   final GlobalKey _bodyKey = GlobalKey();
-  late int _index = widget.initialTab.clamp(0, 16);
+  late int _index = widget.initialTab.clamp(0, 17);
 
   // The pages that were shown once. The stack builds a page at its first
   // visit and keeps it after that.
@@ -102,6 +104,7 @@ class _D3DemoAppState() extends State<D3DemoApp> {
     ('Random', 'd3-random', Icons.casino_outlined, Icons.casino),
     ('Geo', 'd3-geo', Icons.public_outlined, Icons.public),
     ('DSV', 'd3-dsv', Icons.table_chart_outlined, Icons.table_chart),
+    ('Scale', 'd3-scale', Icons.linear_scale_outlined, Icons.linear_scale),
   ];
 
   static const _pages = <Widget>[
@@ -122,6 +125,7 @@ class _D3DemoAppState() extends State<D3DemoApp> {
     RandomDemoPage(),
     GeoDemoPage(),
     DsvDemoPage(),
+    ScaleDemoPage(),
   ];
 
   @override

@@ -308,4 +308,18 @@ void main() {
     expect(geoPath(ortho)(const GeoSphere()), isNotNull);
     expect(d3GeoVersion, '3.1.1');
   });
+
+  test('the bundle exports the names of d3-scale', () {
+    final x = scaleLinear(domain: [0, 100], range: [0, 500]);
+    expect(x(25), 125);
+    expect(x.invert(125), 25);
+    expect(scaleLog(domain: [1, 100], range: [0, 2])(10), closeTo(1, 1e-12));
+    final b = scaleBand<String>(domain: ['a', 'b'], range: [0, 100]);
+    expect(b('b'), 50);
+    expect(b.bandwidth, 50);
+    final c = scaleSequential<Rgb>(interpolateViridis, domain: [0, 100]);
+    expect(c(50), isA<Rgb>());
+    expect(tickFormat(0, 1, 10)(0.2), '0.2');
+    expect(d3ScaleVersion, '4.0.2');
+  });
 }

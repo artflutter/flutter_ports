@@ -1,0 +1,79 @@
+# The projects that packages/flutter_d3_scale_port ports code from (D3 ADR
+# 0008). Each "// Ported from" header must name a project of this file, with
+# the same license and holder. The only entry is d3-scale. flutter_d3_port
+# depends on it.
+#
+# tool/check_upstream_pin.sh and the test/upstream_test.dart of this package
+# and of flutter_d3_port read this file. The pin readers skip the top-level
+# keys other than "sources".
+#
+# The header check of packages/flutter_chartjs_port/tool reads this file
+# (check:headers with this package as its home package).
+
+marker: d3-scale
+
+sources:
+  - header: d3-scale
+    version: "v4.0.2"
+    version_source: d3ScaleVersion in packages/flutter_d3_scale_port/lib/src/upstream.dart
+    url: https://github.com/d3/d3-scale
+    language: js
+    spdx: ISC
+    holder: Mike Bostock
+    pin:
+      kind: submodule
+      path: third_party/d3-scale
+      ref: "v4.0.2"
+      commit: 83555bd759c7314420bd4240642beda5e258db9e
+    targets:
+      - source: src/
+        dart: packages/flutter_d3_scale_port/lib/src/
+      - source: test/
+        dart: packages/flutter_d3_scale_port/test/
+    files:
+      - src/band.js
+      - src/colors.js
+      - src/constant.js
+      - src/continuous.js
+      - src/diverging.js
+      - src/identity.js
+      - src/index.js
+      - src/init.js
+      - src/linear.js
+      - src/log.js
+      - src/nice.js
+      - src/number.js
+      - src/ordinal.js
+      - src/pow.js
+      - src/quantile.js
+      - src/quantize.js
+      - src/radial.js
+      - src/sequential.js
+      - src/sequentialQuantile.js
+      - src/symlog.js
+      - src/threshold.js
+      - src/tickFormat.js
+      - src/time.js
+      - src/utcTime.js
+      - test/asserts.js
+      - test/band-test.js
+      - test/date.js
+      - test/diverging-test.js
+      - test/identity-test.js
+      - test/linear-test.js
+      - test/log-test.js
+      - test/ordinal-test.js
+      - test/point-test.js
+      - test/pow-test.js
+      - test/quantile-test.js
+      - test/quantize-test.js
+      - test/radial-test.js
+      - test/roundEpsilon.js
+      - test/sequential-test.js
+      - test/sequentialQuantile-test.js
+      - test/sqrt-test.js
+      - test/symlog-test.js
+      - test/threshold-test.js
+      - test/tickFormat-test.js
+      - test/time-test.js
+      - test/utcTime-test.js
