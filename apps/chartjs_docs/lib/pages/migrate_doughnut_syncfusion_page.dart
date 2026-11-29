@@ -3,6 +3,7 @@
 
 import 'package:chartjs_docs/migrate/syncfusion/default_doughnut.dart';
 import 'package:chartjs_docs/migrate/syncfusion/default_pie.dart';
+import 'package:chartjs_docs/migrate/syncfusion/rounded_doughnut.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
 import 'package:chartjs_docs/ui/doc_page.dart';
 import 'package:chartjs_docs/ui/replica_block.dart';
@@ -115,6 +116,25 @@ DocPageContent syncfusionPieMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const SfDefaultDoughnut(),
+    ),
+    ReplicaDemo(
+      id: 'sf-doughnut-rounded',
+      title: const Text('Rounded corners'),
+      original: '${_doughnuts}doughnut-with-rounded-corners',
+      region: const CodeRegion(
+        'lib/migrate/syncfusion/rounded_doughnut.dart',
+        'sf-rounded-doughnut',
+      ),
+      notes: const [
+        DocText(
+          '`cornerStyle: CornerStyle.bothCurve` rounds both ends of each '
+          'slice. Chart.js rounds the corners of an arc by `borderRadius` '
+          'and limits a corner to half the width of the ring: '
+          '`borderRadius: 100` gives round ends.',
+        ),
+        DocText('`animationDuration: 0` is `ChartAnimation.none`.'),
+      ],
+      replica: (_) => const SfRoundedDoughnut(),
     ),
   ],
 );
