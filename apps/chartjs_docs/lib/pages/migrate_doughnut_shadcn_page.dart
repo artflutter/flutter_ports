@@ -5,6 +5,7 @@ import 'package:chartjs_docs/migrate/shadcn/pie_donut.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_label.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_label_custom.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_label_list.dart';
+import 'package:chartjs_docs/migrate/shadcn/pie_legend.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_separator_none.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_simple.dart';
 import 'package:chartjs_docs/pages/migrate_shadcn_page.dart';
@@ -159,6 +160,23 @@ DocPageContent shadcnPieMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ShadcnPieLabelCustom(),
+    ),
+    shadcnDemo(
+      'pie-legend',
+      title: const Text('Pie Chart - Legend'),
+      notes: const [
+        DocText(
+          '`<ChartLegend content={<ChartLegendContent nameKey="browser" />} />` '
+          'is the legend of Chart.js under the pie, with the label of each '
+          'sector: `shadcnLegend`. The data is in the reverse order, so '
+          '`reverse: true` gives the legend the order of the block.',
+        ),
+        DocText(
+          'The block has no tooltip: `TooltipOptions(enabled: false)`. The '
+          'chart box is 300 px, and the legend takes a part of it.',
+        ),
+      ],
+      replica: (_) => const ShadcnPieLegend(),
     ),
   ],
 );
