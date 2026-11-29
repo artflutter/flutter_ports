@@ -3,6 +3,7 @@
 
 import 'package:chartjs_docs/migrate/shadcn/radar_default.dart';
 import 'package:chartjs_docs/migrate/shadcn/radar_dots.dart';
+import 'package:chartjs_docs/migrate/shadcn/radar_multiple.dart';
 import 'package:chartjs_docs/pages/migrate_shadcn_page.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
 import 'package:chartjs_docs/ui/doc_page.dart';
@@ -88,6 +89,22 @@ DocPageContent shadcnRadarMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ShadcnRadarDots(),
+    ),
+    shadcnDemo(
+      'radar-multiple',
+      title: const Text('Radar Chart - Multiple'),
+      notes: const [
+        DocText(
+          'Two `<Radar>` elements are two `RadarDataset`s. Recharts draws the '
+          'second one over the first. Chart.js draws the first dataset on '
+          'top: `order: -1` puts the mobile radar on top.',
+        ),
+        DocText(
+          'The second `<Radar>` has no `fillOpacity`: it fills at full alpha. '
+          'The tooltip has `indicator="line"`.',
+        ),
+      ],
+      replica: (_) => const ShadcnRadarMultiple(),
     ),
   ],
 );
