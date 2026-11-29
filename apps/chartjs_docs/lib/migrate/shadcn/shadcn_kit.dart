@@ -1029,8 +1029,9 @@ class const ShadcnCard({
   required final String title,
   required final Widget chart,
   final String description = 'January - June 2024',
-  final String footer = 'Showing total visitors for the last 6 months',
+  final String? footer = 'Showing total visitors for the last 6 months',
   final bool centered = false,
+  final Widget? trailing,
   super.key,
 }) extends StatelessWidget {
   @override
@@ -1045,49 +1046,64 @@ class const ShadcnCard({
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: _CardTitle(
-                title: title,
-                description: description,
-                centered: centered,
-              ),
+              child: trailing == null
+                  ? _CardTitle(
+                      title: title,
+                      description: description,
+                      centered: centered,
+                    )
+                  : Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 8,
+                      children: [
+                        Expanded(
+                          child: _CardTitle(
+                            title: title,
+                            description: description,
+                          ),
+                        ),
+                        trailing!,
+                      ],
+                    ),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: chart,
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: DefaultTextStyle.merge(
-                style: const TextStyle(fontSize: 14, height: 1),
-                child: Column(
-                  crossAxisAlignment: centered
-                      ? CrossAxisAlignment.center
-                      : CrossAxisAlignment.start,
-                  spacing: 8,
-                  children: [
-                    Row(
-                      mainAxisSize: centered
-                          ? MainAxisSize.min
-                          : MainAxisSize.max,
-                      spacing: 8,
-                      children: const [
-                        Flexible(
-                          child: Text(
-                            'Trending up by 5.2% this month',
-                            style: TextStyle(fontWeight: FontWeight.w500),
+            if (footer != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: DefaultTextStyle.merge(
+                  style: const TextStyle(fontSize: 14, height: 1),
+                  child: Column(
+                    crossAxisAlignment: centered
+                        ? CrossAxisAlignment.center
+                        : CrossAxisAlignment.start,
+                    spacing: 8,
+                    children: [
+                      Row(
+                        mainAxisSize: centered
+                            ? MainAxisSize.min
+                            : MainAxisSize.max,
+                        spacing: 8,
+                        children: const [
+                          Flexible(
+                            child: Text(
+                              'Trending up by 5.2% this month',
+                              style: TextStyle(fontWeight: FontWeight.w500),
+                            ),
                           ),
-                        ),
-                        Icon(Icons.trending_up, size: 16),
-                      ],
-                    ),
-                    Text(
-                      footer,
-                      style: const TextStyle(color: Shadcn.mutedForeground),
-                    ),
-                  ],
+                          Icon(Icons.trending_up, size: 16),
+                        ],
+                      ),
+                      Text(
+                        footer!,
+                        style: const TextStyle(color: Shadcn.mutedForeground),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),
@@ -1318,12 +1334,15 @@ class const ShadcnHeaderCard({
 }
 
 /// `Select` of shadcn/ui: a box of [width] px with the text of the value and
-/// a chevron, and a menu of the [items] under it.
+/// a chevron, and a menu of the [items] under it. With [swatches], each
+/// item has a square of its color and the text-xs size.
 class const ShadcnSelect<T>({
   required final T value,
   required final List<(T, String)> items,
   required final ValueChanged<T> onChanged,
   final double width = 160,
+  final double height = 36,
+  final Map<T, Color>? swatches,
   super.key,
 }) extends StatelessWidget {
   @override
@@ -1342,23 +1361,37 @@ class const ShadcnSelect<T>({
         PopupMenuItem(
           value: item,
           height: 32,
-          child: Text(label, style: const TextStyle(fontSize: 14)),
+          child: Row(
+            spacing: 8,
+            children: [
+              if (swatches?[item] case final color?) _Swatch(color: color),
+              Text(
+                label,
+                style: TextStyle(fontSize: swatches == null ? 14 : 12),
+              ),
+            ],
+          ),
         ),
     ],
     child: Container(
       width: width,
-      height: 36,
+      height: height,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         border: Border.all(color: Shadcn.border),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
+        spacing: 8,
         children: [
+          if (swatches?[value] case final color?) _Swatch(color: color),
           Expanded(
             child: Text(
               items.firstWhere((item) => item.$1 == value).$2,
-              style: const TextStyle(fontSize: 14, color: Shadcn.foreground),
+              style: TextStyle(
+                fontSize: swatches == null ? 14 : 12,
+                color: Shadcn.foreground,
+              ),
             ),
           ),
           const Icon(
@@ -1369,6 +1402,18 @@ class const ShadcnSelect<T>({
         ],
       ),
     ),
+  );
+}
+
+/// The color square of a select item: 12 px, rounded-xs.
+class const _Swatch({required final Color color}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(2),
+    ),
+    child: const SizedBox.square(dimension: 12),
   );
 }
 

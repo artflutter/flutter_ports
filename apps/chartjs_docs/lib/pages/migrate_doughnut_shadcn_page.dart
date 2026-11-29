@@ -4,6 +4,7 @@
 import 'package:chartjs_docs/migrate/shadcn/pie_donut.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_donut_active.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_donut_text.dart';
+import 'package:chartjs_docs/migrate/shadcn/pie_interactive.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_label.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_label_custom.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_label_list.dart';
@@ -230,6 +231,24 @@ DocPageContent shadcnPieMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ShadcnPieStacked(),
+    ),
+    shadcnDemo(
+      'pie-interactive',
+      title: const Text('Pie Chart - Interactive'),
+      notes: const [
+        DocText(
+          'The `Select` sets `activeMonth`, and `renderPieShape` draws the '
+          'sector of that month 10 px larger, with a ring from 12 to 25 px '
+          'outside it. An inline plugin of the config sets the radius of that '
+          'arc before the dataset draws and draws the ring after it. The '
+          'select gives a new config, and the chart updates.',
+        ),
+        DocText(
+          'The `<Label>` shows the visitors of the month: a second inline '
+          'plugin writes the text in the middle of the ring.',
+        ),
+      ],
+      replica: (_) => const ShadcnPieInteractive(),
     ),
   ],
 );
