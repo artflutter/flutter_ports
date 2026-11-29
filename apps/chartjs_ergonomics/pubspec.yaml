@@ -30,6 +30,7 @@ flutter:
     - lib/samples/doughnut/
     - lib/samples/mixed/
     - lib/samples/polar/
+    - lib/samples/radar/
   fonts:
     - family: RobotoMono
       fonts:
