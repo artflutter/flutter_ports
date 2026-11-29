@@ -5,6 +5,7 @@ import 'package:chartjs_docs/migrate/shadcn/area_axes.dart';
 import 'package:chartjs_docs/migrate/shadcn/area_default.dart';
 import 'package:chartjs_docs/migrate/shadcn/area_gradient.dart';
 import 'package:chartjs_docs/migrate/shadcn/area_icons.dart';
+import 'package:chartjs_docs/migrate/shadcn/area_interactive.dart';
 import 'package:chartjs_docs/migrate/shadcn/area_legend.dart';
 import 'package:chartjs_docs/migrate/shadcn/area_linear.dart';
 import 'package:chartjs_docs/migrate/shadcn/area_stacked.dart';
@@ -254,6 +255,24 @@ DocPageContent shadcnAreaMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ShadcnAreaIcons(),
+    ),
+    shadcnDemo(
+      'area-interactive',
+      title: const Text('Area Chart - Interactive'),
+      notes: const [
+        DocText(
+          'The `Select` of the time range is a state of the widget. A new '
+          'value builds a new `ChartConfig` with the days of the range. The '
+          '`Select` shows from 640 px, as `hidden sm:flex` does. On a narrow '
+          'screen, the chart shows the last 3 months.',
+        ),
+        DocText(
+          'This block sets no `fillOpacity`. Recharts then takes 0.6, so the '
+          'stops of the gradients are 0.48 and 0.06. The x axis skips labels '
+          'with `autoSkipPadding: 32`, the `minTickGap={32}` of Recharts.',
+        ),
+      ],
+      replica: (_) => const ShadcnAreaInteractive(),
     ),
   ],
 );

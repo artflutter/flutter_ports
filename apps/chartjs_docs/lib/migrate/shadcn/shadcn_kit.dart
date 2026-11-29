@@ -1139,6 +1139,113 @@ class const ShadcnInteractiveCard({
   );
 }
 
+/// The card of a demo with a control in its header (`Card className="pt-0"`
+/// and a `CardHeader` with a bottom border): the title and the description,
+/// and [trailing] right of them from 640 px (`hidden sm:flex`).
+class const ShadcnHeaderCard({
+  required final String title,
+  required final String description,
+  required final Widget trailing,
+  required final Widget chart,
+  super.key,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final wide = constraints.maxWidth >= 640;
+      return _CardBox(
+        padding: const EdgeInsets.only(bottom: 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DecoratedBox(
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: Shadcn.border)),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 20,
+                ),
+                child: Row(
+                  spacing: 8,
+                  children: [
+                    Expanded(
+                      child: _CardTitle(title: title, description: description),
+                    ),
+                    if (wide) trailing,
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: wide
+                  ? const EdgeInsets.fromLTRB(24, 24, 24, 0)
+                  : const EdgeInsets.fromLTRB(8, 16, 8, 0),
+              child: chart,
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+/// `Select` of shadcn/ui: a box of [width] px with the text of the value and
+/// a chevron, and a menu of the [items] under it.
+class const ShadcnSelect<T>({
+  required final T value,
+  required final List<(T, String)> items,
+  required final ValueChanged<T> onChanged,
+  final double width = 160,
+  super.key,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<T>(
+    initialValue: value,
+    onSelected: onChanged,
+    tooltip: '',
+    position: PopupMenuPosition.under,
+    color: Shadcn.background,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+      side: const BorderSide(color: Shadcn.border),
+    ),
+    itemBuilder: (context) => [
+      for (final (item, label) in items)
+        PopupMenuItem(
+          value: item,
+          height: 32,
+          child: Text(label, style: const TextStyle(fontSize: 14)),
+        ),
+    ],
+    child: Container(
+      width: width,
+      height: 36,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        border: Border.all(color: Shadcn.border),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              items.firstWhere((item) => item.$1 == value).$2,
+              style: const TextStyle(fontSize: 14, color: Shadcn.foreground),
+            ),
+          ),
+          const Icon(
+            Icons.keyboard_arrow_down,
+            size: 16,
+            color: Shadcn.mutedForeground,
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 class const _SeriesButton({
   required final String label,
   required final int total,
