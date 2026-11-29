@@ -1,6 +1,7 @@
 // Original code, not ported from Chart.js: the entry of the docs site.
 
 import 'package:chartjs_docs/examples/line_examples.dart';
+import 'package:chartjs_docs/pages/area_chart_page.dart';
 import 'package:chartjs_docs/pages/bar_chart_page.dart';
 import 'package:chartjs_docs/pages/line_chart_page.dart';
 import 'package:chartjs_docs/pages/migrate_apexcharts_js_page.dart';
@@ -127,6 +128,13 @@ final List<DocPageLink> docPages = [
     navLabel: Text('From shadcn/ui'),
     icon: Icons.swap_horiz,
     build: shadcnBarMigrationPage,
+  ),
+  const DocPageLink(
+    route: '/charts/area',
+    group: 'Area chart',
+    navLabel: Text('Area chart'),
+    icon: Icons.area_chart,
+    build: areaChartPage,
   ),
   const DocPageLink(
     route: '/plugins/zoom',

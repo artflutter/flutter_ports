@@ -566,6 +566,12 @@ Before a push, run `format:check`, `analyze`, `test --no-select`, `test:web`, `t
     source files.
     `test/bar_chart_page_test.dart` compares the table with the chart defaults and the parameters of
     `BarDataset`.
+  - The area chart page has the section structure of `docs/charts/area.md`:
+    `lib/pages/area_chart_page.dart` has the text and the table of the filler options.
+    `lib/examples/area/` has the code of the charts, one file for each code panel, and
+    `lib/examples/area_examples.dart` exports them. Each region name of these files starts with
+    `area-`. `test/area_chart_page_test.dart` compares the table with the defaults of the filler
+    plugin and the parameters of `FillerOptions`.
   - `docPages` of `lib/main.dart` lists the pages with their routes and their groups in the sidebar. Each
     chart type is one group: its docs page (`/charts/<type>`), then its migration pages
     (`/charts/<type>/migrate/<library>`). The browser address `#/<route>` opens a page. `movedRoutes` sends
