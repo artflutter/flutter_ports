@@ -578,6 +578,10 @@ Before a push, run `format:check`, `analyze`, `test --no-select`, `test:web`, `t
     `lib/examples/bubble_examples.dart`. A bubble config is `final`: `DataPoint.bubble` is not a
     const constructor. `test/bubble_chart_page_test.dart` compares the table with the point defaults
     and the parameters of `BubbleDataset`.
+  - The doughnut and pie chart page has the section structure of `docs/charts/doughnut.md`:
+    `lib/pages/doughnut_chart_page.dart`, the code in `lib/examples/doughnut/` (regions `doughnut-`)
+    and `lib/examples/doughnut_examples.dart`. `test/doughnut_chart_page_test.dart` compares the
+    table with the arc and doughnut defaults and the parameters of `DoughnutDataset`.
   - `docPages` of `lib/main.dart` lists the pages with their routes and their groups in the sidebar. Each
     chart type is one group: its docs page (`/charts/<type>`), then its migration pages
     (`/charts/<type>/migrate/<library>`). The browser address `#/<route>` opens a page. `movedRoutes` sends
