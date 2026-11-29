@@ -3,6 +3,7 @@
 
 import 'package:chartjs_docs/migrate/shadcn/area_axes.dart';
 import 'package:chartjs_docs/migrate/shadcn/area_default.dart';
+import 'package:chartjs_docs/migrate/shadcn/area_gradient.dart';
 import 'package:chartjs_docs/migrate/shadcn/area_legend.dart';
 import 'package:chartjs_docs/migrate/shadcn/area_linear.dart';
 import 'package:chartjs_docs/migrate/shadcn/area_stacked.dart';
@@ -213,6 +214,24 @@ DocPageContent shadcnAreaMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ShadcnAreaAxes(),
+    ),
+    shadcnDemo(
+      'area-gradient',
+      title: const Text('Area Chart - Gradient'),
+      notes: const [
+        DocText(
+          'The SVG `<linearGradient>` of an area is a `ChartGradient.linear` '
+          'in `backgroundColor`. Its coordinates are pixels of the canvas, so '
+          'a resolver reads the pixels of the top and the bottom of the area '
+          'from the y scale: `.resolver((context) => ...)`.',
+        ),
+        DocText(
+          '`fillOpacity={0.4}` multiplies the alpha of the two stops: 0.8 '
+          'becomes 0.32, and 0.1 becomes 0.04. The `stops` 0.05 and 0.95 are '
+          'the offsets 5 % and 95 %.',
+        ),
+      ],
+      replica: (_) => const ShadcnAreaGradient(),
     ),
   ],
 );
