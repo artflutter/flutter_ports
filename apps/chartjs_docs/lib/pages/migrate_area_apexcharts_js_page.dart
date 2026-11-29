@@ -6,6 +6,7 @@ import 'package:chartjs_docs/migrate/apexcharts_js/area_datetime.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/area_github.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/area_irregular.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/area_missing.dart';
+import 'package:chartjs_docs/migrate/apexcharts_js/area_multi_axis.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/area_negative.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/area_stacked.dart';
 import 'package:chartjs_docs/pages/migrate_apexcharts_js_page.dart';
@@ -239,6 +240,31 @@ DocPageContent apexJsAreaMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ApexJsAreaIrregular(),
+    ),
+    apexJsDemo(
+      'apexjs-area-multi-axis',
+      folder: 'area-charts',
+      file: 'multi-axis-with-seriesname-arrays',
+      title: const Text('Multiple Y-Axis with Series Name Arrays'),
+      notes: const [
+        DocText(
+          '`yaxis` with two objects is two `LinearAxis` objects in `scales`, '
+          'the second with `position: .right` (`opposite: true`). '
+          '`seriesName: [...]` of an axis is the `yAxis` of each dataset: the '
+          'dataset names its axis by the axis object.',
+        ),
+        DocText(
+          '`axisBorder`, `axisTicks`, `labels.style` and `title.style` with a '
+          'color are the `border`, the `tickColor` of the grid, the tick '
+          '`color` and the `AxisTitle` of each axis. Only the first axis '
+          'draws the grid lines: `drawOnChartArea: false` on the second.',
+        ),
+        DocText(
+          '`stroke.width` and `stroke.dashArray` with one item for each series '
+          'are the `borderWidth` and the `borderDash` of each dataset.',
+        ),
+      ],
+      replica: (_) => const ApexJsAreaMultiAxis(),
     ),
   ],
 );
