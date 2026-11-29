@@ -2,6 +2,7 @@
 // Each note is one long text, split over lines of the source.
 
 import 'package:chartjs_docs/migrate/apexcharts_js/pie_donut.dart';
+import 'package:chartjs_docs/migrate/apexcharts_js/pie_gradient_donut.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/pie_monochrome.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/pie_simple.dart';
 import 'package:chartjs_docs/pages/migrate_apexcharts_js_page.dart';
@@ -125,6 +126,27 @@ DocPageContent apexJsPieMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ApexJsPieMonochrome(),
+    ),
+    apexJsDemo(
+      'apexjs-pie-gradient-donut',
+      folder: 'pie-charts',
+      file: 'gradient-donut',
+      title: const Text('Gradient Donut'),
+      notes: const [
+        DocText(
+          "`fill: {type: 'gradient'}` of a donut is a radial gradient around "
+          'the center: the slice color to 80 % of the radius, then 35 % '
+          'lighter at the edge. A resolver of `backgroundColor` makes a '
+          '`ChartGradient.radial` for each slice from the chart area.',
+        ),
+        DocText(
+          '`startAngle: -90` starts the first slice at 9 o clock: '
+          '`rotation: -90`. The `legend.formatter` adds the value to the '
+          'name. The legend items of the kit give the text and the solid '
+          'color of each slice.',
+        ),
+      ],
+      replica: (_) => const ApexJsPieGradientDonut(),
     ),
   ],
 );
