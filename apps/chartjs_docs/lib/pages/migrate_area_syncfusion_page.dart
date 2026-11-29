@@ -3,6 +3,7 @@
 
 import 'package:chartjs_docs/migrate/syncfusion/default_area.dart';
 import 'package:chartjs_docs/migrate/syncfusion/spline_area.dart';
+import 'package:chartjs_docs/migrate/syncfusion/step_area.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
 import 'package:chartjs_docs/ui/doc_page.dart';
 import 'package:chartjs_docs/ui/replica_block.dart';
@@ -126,6 +127,28 @@ DocPageContent syncfusionAreaMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const SfSplineArea(),
+    ),
+    ReplicaDemo(
+      id: 'sf-area-step',
+      title: const Text('Step area chart'),
+      original: '${_demos}step-area/step-area-chart',
+      region: const CodeRegion(
+        'lib/migrate/syncfusion/step_area.dart',
+        'sf-step-area',
+      ),
+      notes: const [
+        DocText(
+          '`StepAreaSeries` is a `LineDataset` with a fill and '
+          '`stepped: SteppedLine.after`: the line keeps the value of a '
+          'point up to the next point, and steps there.',
+        ),
+        DocText(
+          "`labelFormat: '{value}°C'` with `interval: 2` and `maximum: 16` "
+          'is a tick `callback`, `stepSize: 2` and `max: 16`. The '
+          '`DateTimeAxis` shows the day of each date.',
+        ),
+      ],
+      replica: (_) => const SfStepArea(),
     ),
   ],
 );
