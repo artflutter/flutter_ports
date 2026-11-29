@@ -15,7 +15,8 @@ final List<num> _totals = [
 ];
 
 /// An `<Area type="natural" fillOpacity={0.4} stackId="a" />` of [color]:
-/// the first area fills to 0, the next one to the area below it.
+/// the first area fills to 0, the next one to the line of the area below
+/// it.
 LineDataset _area(
   String label,
   List<num> values,
@@ -42,7 +43,7 @@ ChartConfig _config(ShadcnTip tip) => ChartConfig(
   labels: _months,
   datasets: [
     _area('Mobile', _mobile, Shadcn.chart2, .toOrigin),
-    _area('Desktop', _desktop, Shadcn.chart1, .toStacked),
+    _area('Desktop', _desktop, Shadcn.chart1, .toPrevious),
   ],
   aspectRatio: 16 / 9,
   padding: const EdgeInsets.symmetric(horizontal: 12),

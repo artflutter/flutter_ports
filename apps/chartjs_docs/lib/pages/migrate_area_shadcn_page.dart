@@ -139,7 +139,12 @@ DocPageContent shadcnAreaMigrationPage() => migrationPage(
         DocText(
           '`stackId="a"` stacks the areas: `stacked: true` on the value axis. '
           'The first area fills to 0 (`fill: .toOrigin`), and the next area '
-          'fills to the area below it (`fill: .toStacked`).',
+          'fills to the line of the area below it (`fill: .toPrevious`).',
+        ),
+        DocText(
+          'Do not use `fill: .toStacked` with a curve. For that fill, Chart.js '
+          'builds the line below from straight segments, and thin gaps show '
+          'between the curves.',
         ),
         DocText(
           'Recharts draws the areas in the order of the JSX, from the bottom '

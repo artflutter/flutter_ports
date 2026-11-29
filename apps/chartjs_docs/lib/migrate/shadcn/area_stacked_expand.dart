@@ -20,7 +20,8 @@ List<num> _shares(List<num> values) => [
 ];
 
 /// An `<Area type="natural" stackId="a" />` of [color] with the fill alpha
-/// [opacity]: the first area fills to 0, the next ones to the area below.
+/// [opacity]: the first area fills to 0, the next ones to the line of the
+/// area below.
 LineDataset _area(
   String label,
   List<num> values,
@@ -52,8 +53,8 @@ ChartConfig _config(ShadcnTip tip) => ChartConfig(
   labels: _months,
   datasets: [
     _area('Other', _other, Shadcn.chart3, 0.1, .toOrigin),
-    _area('Mobile', _mobile, Shadcn.chart2, 0.4, .toStacked),
-    _area('Desktop', _desktop, Shadcn.chart1, 0.4, .toStacked),
+    _area('Mobile', _mobile, Shadcn.chart2, 0.4, .toPrevious),
+    _area('Desktop', _desktop, Shadcn.chart1, 0.4, .toPrevious),
   ],
   aspectRatio: 16 / 9,
   // margin={{left: 12, right: 12, top: 12}}
