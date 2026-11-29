@@ -99,11 +99,12 @@ Plugin<Object?> sfExplode(int index) {
 /// (`labelPosition: ChartDataLabelPosition.outside`), a connector line in
 /// the slice color goes out by 10 % of the radius and 10 px to the side,
 /// and the black lines follow it. [explode] is the index of the exploded
-/// slice.
+/// slice. A slice of less than [minAngle] degrees gets no label.
 Plugin<Object?> sfPieLabels(
   List<String> Function(int index) text, {
   bool outside = false,
   int? explode,
+  double minAngle = 0,
 }) => Plugin(
   id: 'sfPieLabels',
   afterDatasetsDraw: (chart, args, options) {
@@ -114,7 +115,8 @@ Plugin<Object?> sfPieLabels(
       ..textBaseline = CanvasTextBaseline.middle;
     for (final (i, element) in c.getDatasetMeta(0).data.indexed) {
       final arc = element as ArcElement;
-      if (arc.endAngle - arc.startAngle <= 0) continue;
+      final angle = arc.endAngle - arc.startAngle;
+      if (angle <= 0 || angle * 180 / math.pi < minAngle) continue;
       final center =
           Offset(arc.x, arc.y) +
           (i == explode ? sfExplodeShift(arc) : Offset.zero);

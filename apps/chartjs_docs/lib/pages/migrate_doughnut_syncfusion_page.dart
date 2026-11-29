@@ -1,6 +1,7 @@
 // Original code, not ported from Chart.js: the pie page "From Syncfusion".
 // Each note is one long text, split over lines of the source.
 
+import 'package:chartjs_docs/migrate/syncfusion/default_doughnut.dart';
 import 'package:chartjs_docs/migrate/syncfusion/default_pie.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
 import 'package:chartjs_docs/ui/doc_page.dart';
@@ -10,6 +11,9 @@ import 'package:material_ui/material_ui.dart';
 
 const String _pies =
     'https://flutter.syncfusion.com/#/circular-charts/chart-types/pie/';
+
+const String _doughnuts =
+    'https://flutter.syncfusion.com/#/circular-charts/chart-types/doughnut/';
 
 /// The page "Migrate doughnut and pie charts from Syncfusion": the pie and
 /// doughnut demos of the Syncfusion Flutter gallery.
@@ -89,6 +93,28 @@ DocPageContent syncfusionPieMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const SfDefaultPie(),
+    ),
+    ReplicaDemo(
+      id: 'sf-doughnut-default',
+      title: const Text('Default doughnut chart'),
+      original: '${_doughnuts}default-doughnut-chart',
+      region: const CodeRegion(
+        'lib/migrate/syncfusion/default_doughnut.dart',
+        'sf-default-doughnut',
+      ),
+      notes: const [
+        DocText(
+          'A `DoughnutSeries` has a hole of 50 % of the radius by default: '
+          '`cutout: PercentRadius(50)`. It starts at 12 o clock, as Chart.js.',
+        ),
+        DocText(
+          'The tooltip `format` `point.x : point.y%` is the label callback of '
+          '`sfPieTooltip`. The tap explodes a slice, as in the default pie. '
+          'The replica gives no label to the three small slices, which have no '
+          'room in the ring: `minAngle: 20`.',
+        ),
+      ],
+      replica: (_) => const SfDefaultDoughnut(),
     ),
   ],
 );
