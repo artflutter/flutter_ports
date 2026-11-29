@@ -180,8 +180,8 @@ void main() {
     // range of dates converts to their times, the input is a time.
     expect((scaleLinear()..range = [0, 2]).invert(1), 0.5);
     expect(
-      scaleLinearOf<DateTime>(range: [local(1990), local(1991)])
-          .invert(local(1990, 6, 2, 13).millisecondsSinceEpoch),
+      scaleLinearOf<DateTime>(range: [utc(1990), utc(1991)])
+          .invert(utc(1990, 6, 2, 12).millisecondsSinceEpoch),
       0.5,
     );
   });
