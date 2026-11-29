@@ -7,6 +7,7 @@ import 'package:chartjs_ergonomics/samples/doughnut/index.dart';
 import 'package:chartjs_ergonomics/samples/line/index.dart';
 import 'package:chartjs_ergonomics/samples/mixed/index.dart';
 import 'package:chartjs_ergonomics/samples/polar/index.dart';
+import 'package:chartjs_ergonomics/samples/radar/index.dart';
 import 'package:chartjs_ergonomics/ui/code_panel.dart';
 import 'package:chartjs_ergonomics/ui/sample_card.dart';
 import 'package:flutter_chartjs_port/flutter_chartjs_port.dart';
@@ -47,6 +48,7 @@ final List<SampleSection> sampleSections = [
   ),
   SampleSection(title: 'Mixed', folder: mixedFolder, samples: mixedSamples),
   SampleSection(title: 'Polar', folder: polarFolder, samples: polarSamples),
+  SampleSection(title: 'Radar', folder: radarFolder, samples: radarSamples),
 ];
 
 /// The samples of each chart type in a tab, the shared data first.
