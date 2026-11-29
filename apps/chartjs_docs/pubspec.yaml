@@ -35,6 +35,7 @@ flutter:
     - lib/examples/bubble/
     - lib/examples/doughnut/
     - lib/examples/mixed/
+    - lib/examples/polar/
     - lib/examples/zoom/
     - lib/migrate/fl_chart/
     - lib/migrate/graphic/

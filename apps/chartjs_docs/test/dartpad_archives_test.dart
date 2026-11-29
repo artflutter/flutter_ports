@@ -16,7 +16,7 @@ void main() {
     final paths = archives.samplePaths(docs);
     expect(
       paths.where((path) => path.startsWith('lib/examples/')),
-      hasLength(86),
+      hasLength(96),
     );
     expect(
       paths.where((path) => path.startsWith('lib/migrate/')),
