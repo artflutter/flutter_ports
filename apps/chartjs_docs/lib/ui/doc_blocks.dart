@@ -665,6 +665,14 @@ class const LiveExample({
   State<LiveExample> createState() => _LiveExampleState();
 }
 
+/// The chart types with an aspect ratio of 1.
+const Set<ChartKind> _squareKinds = {
+  ChartKind.doughnut,
+  ChartKind.pie,
+  ChartKind.polarArea,
+  ChartKind.radar,
+};
+
 class _LiveExampleState() extends State<LiveExample> {
   int _selected = 0;
 
@@ -707,12 +715,24 @@ class _LiveExampleState() extends State<LiveExample> {
             ),
           Padding(
             padding: const EdgeInsets.all(12),
-            child: RepaintBoundary(
-              child: ChartView(
-                key: ValueKey('${widget.id}.chart'),
-                config: variant.config,
-                semanticLabel: '${widget.description}: ${variant.name}',
-                onChartCreated: (chart) => _chart = chart,
+            // A doughnut, pie, polar area or radar chart is as high as it
+            // is wide. At the full width of the page it is taller than the
+            // window: the box keeps it at 520 px, in the middle.
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: _squareKinds.contains(variant.config.type)
+                      ? 520
+                      : double.infinity,
+                ),
+                child: RepaintBoundary(
+                  child: ChartView(
+                    key: ValueKey('${widget.id}.chart'),
+                    config: variant.config,
+                    semanticLabel: '${widget.description}: ${variant.name}',
+                    onChartCreated: (chart) => _chart = chart,
+                  ),
+                ),
               ),
             ),
           ),
