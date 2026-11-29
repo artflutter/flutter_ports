@@ -11,6 +11,13 @@ for Dart 1 web apps. This package is also not the [`d4`](https://pub.dev/package
 packages. For the D3 packages that exist now and how they work, see the
 [prior-art survey](https://github.com/artflutter/flutter_ports/blob/main/packages/flutter_d3_port/doc/prior-art/README.md).
 
+CSV, TSV and custom-delimited text are available through the standalone
+[flutter_d3_dsv_port](../flutter_d3_dsv_port/README.md), also re-exported here.
+`csvParse` returns string-valued maps with column metadata; `csvParseAs<T>`
+converts them into typed records or domain objects. `autoType` returns sealed
+cell values, and `csvFormat` writes them back to text. The module has no runtime
+dependencies and runs on native Dart, JavaScript and WebAssembly.
+
 ## Upstream
 
 The port tracks D3 **7.9.0** (`d3Version`). Git submodules under `third_party/` pin the d3 bundle

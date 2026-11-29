@@ -1,0 +1,43 @@
+{
+  "label": "mobile-chrome",
+  "mode": "opt-js",
+  "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+  "lines": [
+    {
+      "target": "mobile-chrome-opt-js",
+      "case": "parseRows.plain1000",
+      "ns": 132630.95238095237,
+      "ops": 336
+    },
+    {
+      "target": "mobile-chrome-opt-js",
+      "case": "parseRows.quoted1000",
+      "ns": 354202.8985507246,
+      "ops": 138
+    },
+    {
+      "target": "mobile-chrome-opt-js",
+      "case": "parse.records1000",
+      "ns": 567287.356321839,
+      "ops": 87
+    },
+    {
+      "target": "mobile-chrome-opt-js",
+      "case": "formatRows.1000",
+      "ns": 233719.806763285,
+      "ops": 207
+    },
+    {
+      "target": "mobile-chrome-opt-js",
+      "case": "format.records1000",
+      "ns": 502741.93548387097,
+      "ops": 93
+    },
+    {
+      "target": "mobile-chrome-opt-js",
+      "case": "autoType.1000",
+      "ns": 1824200,
+      "ops": 25
+    }
+  ]
+}

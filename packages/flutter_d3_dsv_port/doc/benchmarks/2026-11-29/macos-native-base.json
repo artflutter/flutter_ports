@@ -1,0 +1,38 @@
+[
+  {
+    "target": "macos-base",
+    "case": "parseRows.plain1000",
+    "ns": 442375.0,
+    "ops": 112
+  },
+  {
+    "target": "macos-base",
+    "case": "parseRows.quoted1000",
+    "ns": 518729.1666666667,
+    "ops": 96
+  },
+  {
+    "target": "macos-base",
+    "case": "parse.records1000",
+    "ns": 595000.0,
+    "ops": 78
+  },
+  {
+    "target": "macos-base",
+    "case": "formatRows.1000",
+    "ns": 695774.647887324,
+    "ops": 71
+  },
+  {
+    "target": "macos-base",
+    "case": "format.records1000",
+    "ns": 885611.1111111111,
+    "ops": 54
+  },
+  {
+    "target": "macos-base",
+    "case": "autoType.1000",
+    "ns": 2076360.0,
+    "ops": 25
+  }
+]

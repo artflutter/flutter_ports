@@ -88,7 +88,7 @@ The columns:
 | [d3-delaunay](https://github.com/d3/d3-delaunay/tree/v6.0.4) | v6.0.4 | 5 | 636 | 2 | 41 | 5 | ported in the package `flutter_d3_delaunay_port` ([D3 ADR 0022](adr/0022-delaunay-native-forms.md)): all 41 upstream cases pass (plus Node.js reference parity, faster-form twin, and `UiPathContext` tests), on the VM, DDC and dart2wasm. |
 | [d3-dispatch](https://github.com/d3/d3-dispatch/tree/v3.0.1) | v3.0.1 | 2 | 85 | 1 | 36 | 2 | not started |
 | [d3-drag](https://github.com/d3/d3-drag/tree/v3.0.0) | v3.0.0 | 6 | 266 | 1 | 1 | 7 | not started |
-| [d3-dsv](https://github.com/d3/d3-dsv/tree/v3.0.1) | v3.0.1 | 5 | 209 | 4 | 136 | 3 | not started |
+| [d3-dsv](https://github.com/d3/d3-dsv/tree/v3.0.1) | v3.0.1 | 5 | 209 | 4 | 136 | 3 | ported in `flutter_d3_dsv_port` (D3 ADR 0028); all five source files and 136 upstream cases. |
 | [d3-ease](https://github.com/d3/d3-ease/tree/v3.0.1) | v3.0.1 | 12 | 273 | 10 | 77 | 2 | not started |
 | [d3-fetch](https://github.com/d3/d3-fetch/tree/v3.0.1) | v3.0.1 | 8 | 83 | 1 | 1 | 7 | not started |
 | [d3-force](https://github.com/d3/d3-force/tree/v3.0.0) | v3.0.0 | 12 | 693 | 5 | 16 | 6 | not started |
@@ -200,3 +200,15 @@ On 2026-10-20, the script ran over scratch clones at the tags of the table. It a
 34 submodules of this repository. Both runs gave the same counts. A longer script of the same
 research gave the other figures of this file from the same file lists. These are the split counts
 of the Phase column, the [By phase](#by-phase) table and the figures of the [Notes](#notes).
+
+## d3-dsv source files
+
+| Source | Status |
+|---|---|
+| `src/autoType.js` | ported |
+| `src/csv.js` | ported |
+| `src/dsv.js` | ported |
+| `src/index.js` | ported |
+| `src/tsv.js` | ported |
+
+`bin/` CLI scripts remain n/a: not library code.

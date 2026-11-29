@@ -1,0 +1,28 @@
+// Original code, not ported from d3-dsv: native release benchmark host.
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'bench.dart';
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const MaterialApp(home: Scaffold(body: Center(child: Text('DSV release benchmark')))));
+  await Future<void>.delayed(const Duration(seconds: 2));
+  final all = <String>[];
+  for (final baseline in [true,false]) {
+    final target='${Platform.operatingSystem}-${baseline ? "base" : "opt"}';
+    final lines=runBenchmarks(target:target,baselineMode:baseline);
+    all.addAll(lines);
+    File('${Directory.systemTemp.path}/dsv-results.txt').writeAsStringSync(all.join('\n'));
+    for(final line in lines) { print(line); }
+    final client=HttpClient()..connectionTimeout=const Duration(seconds:3);
+    try {
+      final req=await client.postUrl(Uri.parse('http://${const String.fromEnvironment("BENCH_HOST",defaultValue:"127.0.0.1")}:8769/results'));
+      final payload=jsonEncode({'label':Platform.operatingSystem,'mode':baseline?'native-base':'native-opt','userAgent':Platform.version,'lines':[for(final line in lines) jsonDecode(line.substring(6))]});
+      req.contentLength=utf8.encode(payload).length;
+      req.write(payload);
+      await (await req.close()).drain<void>();
+    } catch(e) {print('UPLOAD_ERROR $e');}
+    client.close();
+  }
+  print('DSV_NATIVE_DONE');
+}

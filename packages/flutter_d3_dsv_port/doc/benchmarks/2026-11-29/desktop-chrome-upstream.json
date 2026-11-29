@@ -1,0 +1,43 @@
+{
+  "label": "desktop-chrome",
+  "mode": "upstream",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "lines": [
+    {
+      "target": "node",
+      "case": "parseRows.plain1000",
+      "ns": 92515.33695525187,
+      "ops": 489
+    },
+    {
+      "target": "node",
+      "case": "parseRows.quoted1000",
+      "ns": 179047.61946681654,
+      "ops": 273
+    },
+    {
+      "target": "node",
+      "case": "parse.records1000",
+      "ns": 133333.33361972202,
+      "ops": 333
+    },
+    {
+      "target": "node",
+      "case": "formatRows.1000",
+      "ns": 92908.74502958001,
+      "ops": 526
+    },
+    {
+      "target": "node",
+      "case": "format.records1000",
+      "ns": 122588.38403104532,
+      "ops": 396
+    },
+    {
+      "target": "node",
+      "case": "autoType.1000",
+      "ns": 193444.88279087338,
+      "ops": 254
+    }
+  ]
+}

@@ -191,3 +191,6 @@ it. [porting-flow.md](porting-flow.md) §7 lists the other open questions:
 - a D3 `upstream-tracking.md`
 - the release model of the shared runtime
 - the DOM layer in the scope of 0.1.0
+
+CSV, TSV and custom delimiters: [flutter_d3_dsv_port](../../flutter_d3_dsv_port/README.md),
+with generic row conversion and sealed automatic cell types (D3 ADR 0028).

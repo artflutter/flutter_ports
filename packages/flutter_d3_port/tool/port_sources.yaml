@@ -5,7 +5,7 @@
 # packages/flutter_d3_interpolate_port, d3-scale-chromatic in
 # packages/flutter_d3_scale_chromatic_port, d3-path in
 # packages/flutter_d3_path_port, d3-shape in packages/flutter_d3_shape_port,
-# d3-format in packages/flutter_d3_format_port, d3-geo in
+# d3-dsv in packages/flutter_d3_dsv_port, d3-format in packages/flutter_d3_format_port, d3-geo in
 # packages/flutter_d3_geo_port, d3-array in
 # packages/flutter_d3_array_port, d3-chord in packages/flutter_d3_chord_port,
 # d3-contour in packages/flutter_d3_contour_port, d3-delaunay (with delaunator
@@ -159,24 +159,6 @@ sources:
         dart: packages/flutter_d3_port/lib/src/d3-drag/
       - source: test/
         dart: packages/flutter_d3_port/test/specs/d3-drag/
-
-  - header: d3-dsv
-    version: "v3.0.1"
-    version_source: the newest release tag in the range "3" of the d3 v7.9.0 package.json:47 on 2026-10-20. The d3 v7.9.0 yarn.lock:988-989 also locks 3.0.1.
-    url: https://github.com/d3/d3-dsv
-    language: js
-    spdx: ISC
-    holder: Mike Bostock
-    pin:
-      kind: submodule
-      path: third_party/d3-dsv
-      ref: "v3.0.1"
-      commit: 344677983ac44e7bbf0e2527ad7f0223d66a2f38
-    targets:
-      - source: src/
-        dart: packages/flutter_d3_port/lib/src/d3-dsv/
-      - source: test/
-        dart: packages/flutter_d3_port/test/specs/d3-dsv/
 
   - header: d3-ease
     version: "v3.0.1"

@@ -1,0 +1,43 @@
+{
+  "label": "desktop-safari",
+  "mode": "opt-js",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Safari/605.1.15",
+  "lines": [
+    {
+      "target": "desktop-safari-opt-js",
+      "case": "parseRows.plain1000",
+      "ns": 62470.433639947434,
+      "ops": 761
+    },
+    {
+      "target": "desktop-safari-opt-js",
+      "case": "parseRows.quoted1000",
+      "ns": 166493.5064935065,
+      "ops": 308
+    },
+    {
+      "target": "desktop-safari-opt-js",
+      "case": "parse.records1000",
+      "ns": 117246.75324675324,
+      "ops": 385
+    },
+    {
+      "target": "desktop-safari-opt-js",
+      "case": "formatRows.1000",
+      "ns": 77089.6785109983,
+      "ops": 591
+    },
+    {
+      "target": "desktop-safari-opt-js",
+      "case": "format.records1000",
+      "ns": 169523.80952380953,
+      "ops": 294
+    },
+    {
+      "target": "desktop-safari-opt-js",
+      "case": "autoType.1000",
+      "ns": 583809.5238095238,
+      "ops": 84
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "label": "mobile-firefox",
+  "mode": "base-wasm",
+  "userAgent": "Mozilla/5.0 (Android 17; Mobile; rv:160.0) Gecko/160.0 Firefox/160.0",
+  "lines": [
+    {
+      "target": "mobile-firefox-base-wasm",
+      "case": "parseRows.plain1000",
+      "ns": 6110000,
+      "ops": 10
+    },
+    {
+      "target": "mobile-firefox-base-wasm",
+      "case": "parseRows.quoted1000",
+      "ns": 4825454.545454546,
+      "ops": 11
+    },
+    {
+      "target": "mobile-firefox-base-wasm",
+      "case": "parse.records1000",
+      "ns": 6134000,
+      "ops": 10
+    },
+    {
+      "target": "mobile-firefox-base-wasm",
+      "case": "formatRows.1000",
+      "ns": 1038750,
+      "ops": 48
+    },
+    {
+      "target": "mobile-firefox-base-wasm",
+      "case": "format.records1000",
+      "ns": 1388387.0967741935,
+      "ops": 31
+    },
+    {
+      "target": "mobile-firefox-base-wasm",
+      "case": "autoType.1000",
+      "ns": 3541666.6666666665,
+      "ops": 12
+    }
+  ]
+}

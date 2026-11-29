@@ -1,0 +1,31 @@
+marker: d3-dsv
+
+sources:
+  - header: d3-dsv
+    version: "v3.0.1"
+    version_source: d3DsvVersion in packages/flutter_d3_dsv_port/lib/src/upstream.dart
+    url: https://github.com/d3/d3-dsv
+    language: js
+    spdx: ISC
+    holder: Mike Bostock
+    pin:
+      kind: submodule
+      path: third_party/d3-dsv
+      ref: "v3.0.1"
+      commit: 344677983ac44e7bbf0e2527ad7f0223d66a2f38
+    targets:
+      - source: src/
+        dart: packages/flutter_d3_dsv_port/lib/src/
+      - source: test/
+        dart: packages/flutter_d3_dsv_port/test/
+
+    files:
+      - src/autoType.js
+      - src/csv.js
+      - src/dsv.js
+      - src/index.js
+      - src/tsv.js
+      - test/autoType-test.js
+      - test/csv-test.js
+      - test/dsv-test.js
+      - test/tsv-test.js

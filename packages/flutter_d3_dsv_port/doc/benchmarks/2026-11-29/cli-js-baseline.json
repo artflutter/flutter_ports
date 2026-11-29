@@ -1,0 +1,38 @@
+[
+  {
+    "target": "js",
+    "case": "parseRows.plain1000",
+    "ns": 108460.43165467626,
+    "ops": 417
+  },
+  {
+    "target": "js",
+    "case": "parseRows.quoted1000",
+    "ns": 283028.4090909091,
+    "ops": 176
+  },
+  {
+    "target": "js",
+    "case": "parse.records1000",
+    "ns": 335382.97872340423,
+    "ops": 141
+  },
+  {
+    "target": "js",
+    "case": "formatRows.1000",
+    "ns": 281430.23255813954,
+    "ops": 172
+  },
+  {
+    "target": "js",
+    "case": "format.records1000",
+    "ns": 473103.09278350516,
+    "ops": 97
+  },
+  {
+    "target": "js",
+    "case": "autoType.1000",
+    "ns": 1132604.6511627906,
+    "ops": 43
+  }
+]
