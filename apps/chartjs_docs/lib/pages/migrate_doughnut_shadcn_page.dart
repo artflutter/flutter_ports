@@ -63,7 +63,10 @@ DocPageContent shadcnPieMigrationPage() => migrationPage(
       Text('outerRadius="80%", the default'),
       DocText('`radius: PercentRadius(80)`'),
     ),
-    (Text('innerRadius={60}'), DocText('`cutout: PixelRadius(60)`')),
+    (
+      Text('innerRadius={60}'),
+      DocText('`cutout: PercentRadius(60)` of an outer radius of 100 px'),
+    ),
     (
       Text('startAngle={0}, counterclockwise'),
       DocText('reversed data, `rotation: 90`'),
@@ -101,7 +104,10 @@ DocPageContent shadcnPieMigrationPage() => migrationPage(
       notes: const [
         DocText(
           '`innerRadius={60}` cuts a hole of 60 px in the middle: a '
-          '`DoughnutDataset` with `cutout: PixelRadius(60)`.',
+          '`DoughnutDataset` with a `cutout`. Chart.js reads a pixel '
+          '`cutout` as a part of the largest radius, and applies that part '
+          'to the outer radius. The outer radius is 100 px, so '
+          '`PercentRadius(60)` gives the hole of 60 px.',
         ),
       ],
       replica: (_) => const ShadcnPieDonut(),

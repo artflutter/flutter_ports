@@ -61,7 +61,9 @@ ChartConfig _config(ShadcnTip tip) => ChartConfig(
       hoverBorderWidth: 0,
       // The outerRadius of Recharts: 80 %.
       radius: const PercentRadius(80),
-      cutout: const PixelRadius(60),
+      // Chart.js applies a pixel cutout as a part of the largest radius
+      // to the outer radius: 60 % of the outer radius of 100 px is 60 px.
+      cutout: const PercentRadius(60),
       rotation: 90,
     ),
   ],
