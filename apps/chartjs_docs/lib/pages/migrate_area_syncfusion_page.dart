@@ -3,6 +3,7 @@
 
 import 'package:chartjs_docs/migrate/syncfusion/default_area.dart';
 import 'package:chartjs_docs/migrate/syncfusion/empty_points_area.dart';
+import 'package:chartjs_docs/migrate/syncfusion/range_area.dart';
 import 'package:chartjs_docs/migrate/syncfusion/spline_area.dart';
 import 'package:chartjs_docs/migrate/syncfusion/stacked_area.dart';
 import 'package:chartjs_docs/migrate/syncfusion/stacked_area_100.dart';
@@ -248,6 +249,34 @@ DocPageContent syncfusionAreaMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const SfEmptyPointsArea(),
+    ),
+    ReplicaDemo(
+      id: 'sf-area-range',
+      title: const Text('Range area chart'),
+      original: '${_demos}range-area/range-area-chart',
+      region: const CodeRegion(
+        'lib/migrate/syncfusion/range_area.dart',
+        'sf-range-area',
+      ),
+      notes: const [
+        DocText(
+          '`RangeAreaSeries` with `highValueMapper` and `lowValueMapper` is '
+          'two `LineDataset`s: one edge, and the other edge with '
+          '`fill: .toPrevious`. The fill is the range between them. '
+          '`borderDrawMode: excludeSides` draws the border on the two edges '
+          'only, as the two lines do.',
+        ),
+        DocText(
+          'The legend shows the series once: a legend `filter` hides the '
+          'first edge. The tooltip shows the high and the low of the date '
+          'with one decimal place (`decimalPlaces: 1`).',
+        ),
+        DocText(
+          'The demo draws a new random walk with `Random.secure` at each '
+          'start. The replica takes the same walk with a fixed seed.',
+        ),
+      ],
+      replica: (_) => const SfRangeArea(),
     ),
   ],
 );
