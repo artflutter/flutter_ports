@@ -2,6 +2,7 @@
 // Each note is one long text, split over lines of the source.
 
 import 'package:chartjs_docs/migrate/shadcn/pie_donut.dart';
+import 'package:chartjs_docs/migrate/shadcn/pie_donut_active.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_donut_text.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_label.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_label_custom.dart';
@@ -190,6 +191,20 @@ DocPageContent shadcnPieMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ShadcnPieDonutText(),
+    ),
+    shadcnDemo(
+      'pie-donut-active',
+      title: const Text('Pie Chart - Donut Active'),
+      notes: const [
+        DocText(
+          'The `shape` function draws the sector of `ACTIVE_INDEX` with an '
+          '`outerRadius` 10 px larger. Chart.js has no option for one larger '
+          'sector: an inline plugin sets the radius of that arc before the '
+          'dataset draws, and puts it back after the draw. The animations '
+          'and the hit test keep the radius of the chart.',
+        ),
+      ],
+      replica: (_) => const ShadcnPieDonutActive(),
     ),
   ],
 );
