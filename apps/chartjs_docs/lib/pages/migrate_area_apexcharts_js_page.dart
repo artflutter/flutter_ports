@@ -2,6 +2,7 @@
 // Each note is one long text, split over lines of the source.
 
 import 'package:chartjs_docs/migrate/apexcharts_js/area_basic.dart';
+import 'package:chartjs_docs/migrate/apexcharts_js/area_negative.dart';
 import 'package:chartjs_docs/pages/migrate_apexcharts_js_page.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
 import 'package:chartjs_docs/ui/doc_page.dart';
@@ -86,6 +87,25 @@ DocPageContent apexJsAreaMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ApexJsAreaBasic(),
+    ),
+    apexJsDemo(
+      'apexjs-area-negative',
+      folder: 'area-charts',
+      file: 'area-with-negative',
+      title: const Text('Area with Negative Values'),
+      notes: const [
+        DocText(
+          '`plotOptions.line.colors` with `threshold: 0` colors the area '
+          'above 0 and the area below 0. In the port, the fill target has two '
+          'colors: `FillTarget.toOrigin.split(above: ..., below: ...)`.',
+        ),
+        DocText(
+          '`stroke: {width: 0}` is `borderWidth: 0`: the chart draws no '
+          'line. The replica gives the two areas the opacity 0.65 of the top '
+          'of the default gradient of ApexCharts.js.',
+        ),
+      ],
+      replica: (_) => const ApexJsAreaNegative(),
     ),
   ],
 );
