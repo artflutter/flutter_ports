@@ -251,7 +251,12 @@ Plugin<Object?> apexJsRowStripes(List<Color> colors, {double opacity = 0.5}) =>
 
 /// `dataLabels: {enabled: true}` on a line: the value of each point in a
 /// box of the series color, white 12 px text of weight 600.
-final apexJsLineLabels = Plugin<Object?>(
+final Plugin<Object?> apexJsLineLabels = apexJsLineLabelsOn();
+
+/// `dataLabels: {enabledOnSeries: [...]}`: the labels of
+/// [apexJsLineLabels] on the datasets of the indexes [only], or on each
+/// dataset.
+Plugin<Object?> apexJsLineLabelsOn([Set<int>? only]) => Plugin(
   id: 'apexJsLineLabels',
   afterDatasetsDraw: (chart, args, options) {
     final c = chart as Chart;
@@ -263,6 +268,7 @@ final apexJsLineLabels = Plugin<Object?>(
       ..textAlign = TextAlign.center
       ..textBaseline = CanvasTextBaseline.middle;
     for (final meta in c.getSortedVisibleDatasetMetas()) {
+      if (only != null && !only.contains(meta.index)) continue;
       final color = apexSeriesColor(c, meta.index);
       for (final (j, point) in meta.data.indexed) {
         final parsed = meta.controller!.getParsed(j)! as JsObjectFace;

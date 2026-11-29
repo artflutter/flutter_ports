@@ -24,6 +24,7 @@ import 'package:chartjs_docs/pages/migrate_doughnut_shadcn_page.dart';
 import 'package:chartjs_docs/pages/migrate_doughnut_syncfusion_page.dart';
 import 'package:chartjs_docs/pages/migrate_fl_chart_page.dart';
 import 'package:chartjs_docs/pages/migrate_graphic_page.dart';
+import 'package:chartjs_docs/pages/migrate_mixed_apexcharts_js_page.dart';
 import 'package:chartjs_docs/pages/migrate_shadcn_page.dart';
 import 'package:chartjs_docs/pages/migrate_syncfusion_page.dart';
 import 'package:chartjs_docs/pages/mixed_chart_page.dart';
@@ -223,6 +224,13 @@ final List<DocPageLink> docPages = [
     navLabel: Text('Mixed chart'),
     icon: Icons.insights,
     build: mixedChartPage,
+  ),
+  const DocPageLink(
+    route: '/charts/mixed/migrate/apexcharts_js',
+    group: 'Mixed chart',
+    navLabel: Text('From ApexCharts.js'),
+    icon: Icons.swap_horiz,
+    build: apexJsMixedMigrationPage,
   ),
   const DocPageLink(
     route: '/plugins/zoom',
