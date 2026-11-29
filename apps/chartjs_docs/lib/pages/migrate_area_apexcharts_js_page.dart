@@ -3,6 +3,7 @@
 
 import 'package:chartjs_docs/migrate/apexcharts_js/area_basic.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/area_datetime.dart';
+import 'package:chartjs_docs/migrate/apexcharts_js/area_github.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/area_missing.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/area_negative.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/area_stacked.dart';
@@ -182,6 +183,35 @@ DocPageContent apexJsAreaMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ApexJsAreaDatetime(),
+    ),
+    apexJsDemo(
+      'apexjs-area-github',
+      folder: 'area-charts',
+      file: 'area-github-style',
+      title: const Text('Github Style'),
+      notes: const [
+        DocText(
+          'The lower chart is a brush: `chart.brush` with the target '
+          '`chartyear`, and `chart.selection` from 15 Feb 2016 to 14 Feb '
+          '2017. The replica keeps the selection in the state of the widget. '
+          'A drag on the lower chart moves the selection, or draws a new '
+          'one. The upper chart then gets a new `ChartConfig` with the `min` '
+          'and the `max` of its time axis.',
+        ),
+        DocText(
+          'An inline plugin draws the selection rectangle after the datasets '
+          'of the lower chart. `getValueForPixel` of its x scale turns the '
+          'pointer into a time. The text of the commits is the sum of the '
+          'commits in the selection: `getSeriesTotalXRange` of ApexCharts.js.',
+        ),
+        DocText(
+          "`stroke: {width: 0}` and `fill: {type: 'solid', opacity: 1}` give "
+          'an area with no line. `chart.background` is a `ColoredBox` behind '
+          'each chart. The replica shows an icon in place of the image of '
+          'the user, and the lower chart has no toolbar.',
+        ),
+      ],
+      replica: (_) => const ApexJsAreaGithub(),
     ),
   ],
 );
