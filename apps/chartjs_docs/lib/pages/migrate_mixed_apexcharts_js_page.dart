@@ -1,6 +1,7 @@
 // Original code, not ported from Chart.js: the ApexCharts.js mixed page.
 // Each note is one long text, split over lines of the source.
 
+import 'package:chartjs_docs/migrate/apexcharts_js/mixed_line_area.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/mixed_line_column.dart';
 import 'package:chartjs_docs/pages/migrate_apexcharts_js_page.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
@@ -68,6 +69,23 @@ DocPageContent apexJsMixedMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ApexJsMixedLineColumn(),
+    ),
+    apexJsDemo(
+      'apexjs-mixed-line-area',
+      folder: 'mixed-charts',
+      file: 'line-area',
+      title: const Text('Line Area'),
+      notes: const [
+        DocText(
+          "`type: 'area'` is a `LineDataset` with `fill: .toStart`. The solid "
+          'fill of `opacity: 0.35` is the alpha of its `backgroundColor`.',
+        ),
+        DocText(
+          'The tooltip `y.formatter` writes the points: the `value` function '
+          'of `apexTooltip`.',
+        ),
+      ],
+      replica: (_) => const ApexJsMixedLineArea(),
     ),
   ],
 );
