@@ -3,6 +3,7 @@
 
 import 'package:chartjs_docs/migrate/syncfusion/colored_bubble.dart';
 import 'package:chartjs_docs/migrate/syncfusion/default_bubble.dart';
+import 'package:chartjs_docs/migrate/syncfusion/gradient_bubble.dart';
 import 'package:chartjs_docs/migrate/syncfusion/multiple_bubble.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
 import 'package:chartjs_docs/ui/doc_page.dart';
@@ -133,6 +134,28 @@ DocPageContent syncfusionBubbleMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const SfColoredBubble(),
+    ),
+    ReplicaDemo(
+      id: 'sf-bubble-gradient',
+      title: const Text('Bubble filled with gradient'),
+      original: '${_bubbles}bubble-filled-with-gradient',
+      region: const CodeRegion(
+        'lib/migrate/syncfusion/gradient_bubble.dart',
+        'sf-gradient-bubble',
+      ),
+      notes: const [
+        DocText(
+          'Syncfusion gives each bubble the `gradient` over its own circle. '
+          'In the port, a `ChartValue.resolver` makes a `ChartGradient.linear` '
+          'for each bubble: it reads the center of the bubble from the x and '
+          'the y scale, and the radius from the data.',
+        ),
+        DocText(
+          r'A name with `\n` is a label of two lines: a `List<String>` in '
+          '`labels`. `minimumRadius: 5` is the `min` of `sfBubbleRadius`.',
+        ),
+      ],
+      replica: (_) => const SfGradientBubble(),
     ),
   ],
 );
