@@ -2,6 +2,7 @@
 // Each note is one long text, split over lines of the source.
 
 import 'package:chartjs_docs/migrate/syncfusion/default_bubble.dart';
+import 'package:chartjs_docs/migrate/syncfusion/multiple_bubble.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
 import 'package:chartjs_docs/ui/doc_page.dart';
 import 'package:chartjs_docs/ui/replica_block.dart';
@@ -78,6 +79,30 @@ DocPageContent syncfusionBubbleMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const SfDefaultBubble(),
+    ),
+    ReplicaDemo(
+      id: 'sf-bubble-multiple',
+      title: const Text('Bubble with multiple series'),
+      original: '${_bubbles}bubble-with-multiple-series',
+      region: const CodeRegion(
+        'lib/migrate/syncfusion/multiple_bubble.dart',
+        'sf-multiple-bubble',
+      ),
+      notes: const [
+        DocText(
+          'Each `BubbleSeries` is a `BubbleDataset` with a color of the '
+          'palette. Syncfusion scales the sizes of each series by the largest '
+          'size of that series, so the replica computes the radii for each '
+          'series.',
+        ),
+        DocText(
+          'Syncfusion draws each series over the series before it. Chart.js '
+          'draws the first dataset on top: `order: -i` gives the order of '
+          'Syncfusion, and `reverse: true` of the legend keeps the order of '
+          'the series in the legend.',
+        ),
+      ],
+      replica: (_) => const SfMultipleBubble(),
     ),
   ],
 );
