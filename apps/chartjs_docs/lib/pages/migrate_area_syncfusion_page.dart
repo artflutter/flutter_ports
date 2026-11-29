@@ -4,6 +4,7 @@
 import 'package:chartjs_docs/migrate/syncfusion/default_area.dart';
 import 'package:chartjs_docs/migrate/syncfusion/spline_area.dart';
 import 'package:chartjs_docs/migrate/syncfusion/stacked_area.dart';
+import 'package:chartjs_docs/migrate/syncfusion/stacked_area_100.dart';
 import 'package:chartjs_docs/migrate/syncfusion/step_area.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
 import 'package:chartjs_docs/ui/doc_page.dart';
@@ -172,6 +173,27 @@ DocPageContent syncfusionAreaMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const SfStackedArea(),
+    ),
+    ReplicaDemo(
+      id: 'sf-area-stacked-100',
+      title: const Text('100% stacked area chart'),
+      original: '${_areas}100%25-stacked-area-chart',
+      region: const CodeRegion(
+        'lib/migrate/syncfusion/stacked_area_100.dart',
+        'sf-stacked-area-100',
+      ),
+      notes: const [
+        DocText(
+          '`StackedArea100Series` shows the share of each series in the total '
+          'of its year. Chart.js has no such option. The replica gives each '
+          'dataset the shares in percent, on a stacked axis from 0 to 100.',
+        ),
+        DocText(
+          'The tooltip shows the value of the data, not the share. Its text '
+          'function reads the data at the index of the item.',
+        ),
+      ],
+      replica: (_) => const SfStackedArea100(),
     ),
   ],
 );
