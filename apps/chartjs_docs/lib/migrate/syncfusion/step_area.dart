@@ -41,6 +41,7 @@ final ChartConfig _config = ChartConfig(
       Sf.purple.withValues(alpha: 0.6),
       border: Sf.purple,
       stepped: SteppedLine.after,
+      order: -1,
     ),
   ],
   maintainAspectRatio: false,
@@ -49,7 +50,9 @@ final ChartConfig _config = ChartConfig(
   plugins: [sfTooltipLook],
   pluginOptions: [
     sfTitle('Temperature variation of Paris'),
-    sfLegend(const SfAreaIcon()),
+    // order: -1 draws the second series over the first: the legend keeps
+    // the order of the series with reverse.
+    sfLegend(const SfAreaIcon(), reverse: true),
     sfAreaTooltip(
       text: (item) =>
           '${sfPointTime(item).day} : ${sfNumber(sfPointY(item))}°C',

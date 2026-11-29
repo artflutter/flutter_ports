@@ -24,7 +24,13 @@ final ChartConfig _config = ChartConfig(
   datasets: [
     // AreaSeries(opacity: 0.7): no border.
     sfArea('Product A', _points((s) => s.$2), Sf.blue, opacity: 0.7),
-    sfArea('Product B', _points((s) => s.$3), Sf.purple, opacity: 0.7),
+    sfArea(
+      'Product B',
+      _points((s) => s.$3),
+      Sf.purple,
+      opacity: 0.7,
+      order: -1,
+    ),
   ],
   maintainAspectRatio: false,
   padding: sfPadding,
@@ -32,7 +38,9 @@ final ChartConfig _config = ChartConfig(
   plugins: [sfTooltipLook],
   pluginOptions: [
     sfTitle('Average sales comparison'),
-    sfLegend(const SfAreaIcon()),
+    // order: -1 draws the second series over the first: the legend keeps
+    // the order of the series with reverse.
+    sfLegend(const SfAreaIcon(), reverse: true),
     // The default text of the tooltip: 'x : y', with the label format.
     sfAreaTooltip(
       text: (item) =>

@@ -7,7 +7,9 @@ import 'package:material_ui/material_ui.dart';
 
 /// An `AreaSeries` of [color]: a fill of [color] at [opacity] to the bottom
 /// of the plot. Syncfusion draws a border of 2 px only where the series has
-/// a `borderColor`: [border].
+/// a `borderColor`: [border]. Syncfusion draws each series over the series
+/// before it, and Chart.js draws the first dataset last: an [order] of
+/// minus the index of the series gives the order of Syncfusion.
 LineDataset sfArea(
   String name,
   List<DataPoint> points,
@@ -19,8 +21,10 @@ LineDataset sfArea(
   SteppedLine? stepped,
   CubicInterpolationMode? curve,
   LinearAxis? yAxis,
+  int? order,
 }) => LineDataset(
   label: name,
+  order: order,
   data: .points(points),
   yAxis: yAxis,
   fill: fill,
