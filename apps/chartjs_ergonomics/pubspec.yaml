@@ -26,6 +26,7 @@ flutter:
     # Each card shows the code of its chart from these source files.
     - lib/samples/line/
     - lib/samples/area/
+    - lib/samples/bubble/
   fonts:
     - family: RobotoMono
       fonts:
