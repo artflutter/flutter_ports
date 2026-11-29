@@ -1,0 +1,35 @@
+// Ported from Chart.js v4.6.1 docs/charts/scatter.md (MIT, Chart.js Contributors).
+// DIVERGES(chartjs): adapt-direct-colors, native Color inputs and values.
+// The doc comments would show in the code panels.
+// ignore_for_file: public_member_api_docs
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_chartjs_port/flutter_chartjs_port.dart';
+
+// #docregion scatter-data
+final dataScatter = ChartConfig(
+  datasets: [
+    ScatterDataset(
+      label: 'Points',
+      // Each data item is a point with an x and a y.
+      data: .points([DataPoint(10, 20), DataPoint(15, 10)]),
+    ),
+  ],
+);
+// #enddocregion scatter-data
+
+void main() {
+  Chart.register(registerables);
+  runApp(
+    Directionality(
+      textDirection: TextDirection.ltr,
+      child: ColoredBox(
+        color: const Color(0xFFFFFFFF),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Center(child: ChartView(config: dataScatter)),
+        ),
+      ),
+    ),
+  );
+}
