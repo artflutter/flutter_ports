@@ -1,0 +1,103 @@
+// Original code, not ported from Chart.js: the area page "From Syncfusion".
+// Each note is one long text, split over lines of the source.
+
+import 'package:chartjs_docs/migrate/syncfusion/default_area.dart';
+import 'package:chartjs_docs/ui/doc_blocks.dart';
+import 'package:chartjs_docs/ui/doc_page.dart';
+import 'package:chartjs_docs/ui/replica_block.dart';
+import 'package:chartjs_docs/ui/snippets.dart';
+import 'package:material_ui/material_ui.dart';
+
+const String _demos =
+    'https://flutter.syncfusion.com/#/cartesian-charts/chart-types/';
+const String _areas = '${_demos}area/';
+
+/// The page "Migrate area charts from Syncfusion": the area chart demos of
+/// the Syncfusion Flutter gallery.
+DocPageContent syncfusionAreaMigrationPage() => migrationPage(
+  chart: 'area',
+  library: 'Syncfusion',
+  version: '35.1.43',
+  gallery: '${_areas}default-area-chart',
+  icon: Icons.swap_horiz,
+  frame: const ReplicaFrame(background: Colors.white),
+  kit: const CodeRegion(
+    'lib/migrate/syncfusion/sf_area_kit.dart',
+    'sf-area-kit',
+  ),
+  credit: const Text(
+    'The demos come from the Syncfusion Flutter gallery. The replicas are '
+    'new code, and they use no Syncfusion code.',
+  ),
+  intro: const [
+    DocParagraph(
+      DocText(
+        '`SfCartesianChart` takes an `AreaSeries`, a `SplineAreaSeries` or a '
+        '`StepAreaSeries`. In the port, each one is a `LineDataset` with a '
+        '`fill`: the curve and the steps are options of the line. The '
+        'replicas set the colors of the Syncfusion light Material 3 theme. '
+        'The area parts are in `sf_area_kit.dart` at the end of the page, '
+        'and the axes and the title come from the kit of the bar page.',
+      ),
+    ),
+  ],
+  mapping: const [
+    (Text('SfCartesianChart'), DocText('`ChartView(config: ChartConfig())`')),
+    (
+      Text('AreaSeries'),
+      DocText('`LineDataset(fill: .toStart, ...)`: `sfArea` of the kit'),
+    ),
+    (
+      Text('dataSource, xValueMapper, yValueMapper'),
+      DocText('`data: .points([DataPoint.time(x, y)])`'),
+    ),
+    (
+      Text('opacity, color.withValues(alpha: ...)'),
+      DocText('the alpha of the `backgroundColor`'),
+    ),
+    (
+      Text('borderColor, borderWidth'),
+      DocText('`borderColor` and `borderWidth`: no border by default'),
+    ),
+    (Text('DateTimeAxis'), DocText('`TimeAxis`: `sfDateAxis` of the kit')),
+    (Text('NumericAxis'), DocText('`LinearAxis`: `sfValueAxis`')),
+    (Text("labelFormat: '{value}M'"), DocText('a tick `callback`')),
+    (
+      Text('TooltipBehavior(enable: true)'),
+      DocText('`sfAreaTooltip`: the point nearest to the pointer'),
+    ),
+    (
+      Text('Legend(isVisible: true)'),
+      DocText('`sfLegend(SfAreaIcon())`: the area icon of Syncfusion'),
+    ),
+  ],
+  demos: [
+    ReplicaDemo(
+      id: 'sf-area-default',
+      title: const Text('Default area chart'),
+      original: '${_areas}default-area-chart',
+      region: const CodeRegion(
+        'lib/migrate/syncfusion/default_area.dart',
+        'sf-default-area',
+      ),
+      notes: const [
+        DocText(
+          '`AreaSeries` with `opacity: 0.7` is a `LineDataset` with '
+          '`fill: .toStart` and its color at 0.7 alpha. Its `borderColor` is '
+          'transparent by default, so the line has no border: '
+          '`borderWidth: 0`.',
+        ),
+        DocText(
+          '`DateTimeAxis` with `interval: 1` and `intervalType: years` is a '
+          '`TimeAxis` with `unit: .year`. Syncfusion picks the range 2 to 4 '
+          'of the value axis by itself. The replica sets `min` and `max`.',
+        ),
+        DocText(
+          'The tooltip shows the series name, then the year and the value of '
+          'the point nearest to the pointer, as `TooltipBehavior` does.',
+        ),
+      ],
+      replica: (_) => const SfDefaultArea(),
+    ),
+  ],
+);
