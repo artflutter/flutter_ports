@@ -40,7 +40,10 @@ ChartConfig _config(ShadcnTip tip) => ChartConfig(
   pluginOptions: [
     shadcnTooltip(
       tip,
-      const ShadcnTooltipContent(hideLabel: true, icon: Icons.monitor_heart),
+      const ShadcnTooltipContent(
+        hideLabel: true,
+        icons: {'Desktop': Icons.monitor_heart},
+      ),
     ),
     shadcnNoLegend,
   ],

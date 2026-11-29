@@ -4,6 +4,7 @@
 import 'package:chartjs_docs/migrate/shadcn/area_axes.dart';
 import 'package:chartjs_docs/migrate/shadcn/area_default.dart';
 import 'package:chartjs_docs/migrate/shadcn/area_gradient.dart';
+import 'package:chartjs_docs/migrate/shadcn/area_icons.dart';
 import 'package:chartjs_docs/migrate/shadcn/area_legend.dart';
 import 'package:chartjs_docs/migrate/shadcn/area_linear.dart';
 import 'package:chartjs_docs/migrate/shadcn/area_stacked.dart';
@@ -126,9 +127,10 @@ DocPageContent shadcnAreaMigrationPage() => migrationPage(
         ),
         DocText(
           'The series has the icon `Activity` of lucide in `chartConfig`. The '
-          'tooltip shows the icon in place of the dot: `icon` of '
-          '`ShadcnTooltipContent`. Flutter has no lucide icons. The replica '
-          'takes `Icons.monitor_heart`, a pulse line in a heart.',
+          'tooltip shows the icon in place of the dot: `icons` of '
+          '`ShadcnTooltipContent`, by series name. Flutter has no lucide '
+          'icons. The replica takes `Icons.monitor_heart`, a pulse line in a '
+          'heart.',
         ),
       ],
       replica: (_) => const ShadcnAreaStep(),
@@ -232,6 +234,26 @@ DocPageContent shadcnAreaMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ShadcnAreaGradient(),
+    ),
+    shadcnDemo(
+      'area-icons',
+      title: const Text('Area Chart - Icons'),
+      notes: const [
+        DocText(
+          'Each series has an `icon` in `chartConfig`. The legend and the '
+          'tooltip show the icon in place of the color square. In the legend, '
+          'the icon is a point style: `ShadcnIconStyle` of the shared code '
+          'draws the glyph of a Material icon, and `usePointStyle: true` '
+          'shows it.',
+        ),
+        DocText(
+          '`shadcnIconItems` gives each legend item its icon by series name. '
+          'In the tooltip, the `icons` map of `ShadcnTooltipContent` does the '
+          'same. `TrendingDown` and `TrendingUp` of lucide are '
+          '`Icons.trending_down` and `Icons.trending_up`.',
+        ),
+      ],
+      replica: (_) => const ShadcnAreaIcons(),
     ),
   ],
 );

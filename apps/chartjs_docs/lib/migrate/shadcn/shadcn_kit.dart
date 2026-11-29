@@ -321,6 +321,62 @@ const LegendOptions shadcnAreaLegend = LegendOptions(
   ),
 );
 
+/// The legend of `ChartLegendContent` with the `icon` of each series:
+/// [generate] gives the items with their icons, for example with
+/// [shadcnIconItems].
+LegendOptions shadcnIconLegend(LegendLabelsGenerator generate) => LegendOptions(
+  position: ChartPosition.bottom,
+  onClick: _shadcnLegendClick,
+  labels: LegendLabelOptions(
+    boxWidth: 12,
+    boxHeight: 12,
+    color: const .solid(Shadcn.foreground),
+    font: shadcnTextXs,
+    padding: 16,
+    usePointStyle: true,
+    generateLabels: generate,
+  ),
+);
+
+/// The items of the default legend with the icon of [icons] for the name
+/// of each item, in place of the square.
+List<LegendItem> shadcnIconItems(Chart chart, Map<String, IconData> icons) => [
+  for (final item in _strokeLegendItems(chart))
+    item.copyWith(pointStyle: ShadcnIconStyle(icons[item.text.join(' ')]!)),
+];
+
+/// A Material icon as a point style: the glyph, 12 px in the muted color,
+/// at the center of the point. `[&>svg]:h-3 [&>svg]:text-muted-foreground`
+/// of the legend of shadcn/ui.
+final class const ShadcnIconStyle(final IconData icon) extends PointStyle {
+  @override
+  void draw(
+    CanvasRenderingContext2D ctx, {
+    required double x,
+    required double y,
+    required double radius,
+    required double rad,
+    required bool rotated,
+    required double? width,
+    required double borderWidth,
+  }) {
+    ctx
+      ..save()
+      ..font = toFont(
+        TextStyle(
+          fontFamily: icon.fontFamily,
+          package: icon.fontPackage,
+          fontSize: 12,
+        ),
+      )
+      ..fillStyle = Shadcn.mutedForeground
+      ..textAlign = TextAlign.center
+      ..textBaseline = CanvasTextBaseline.middle
+      ..fillText(String.fromCharCode(icon.codePoint), x, y)
+      ..restore();
+  }
+}
+
 /// The items of the default legend, with the stroke color as the fill and
 /// no border.
 List<LegendItem> _strokeLegendItems(Chart chart) {
@@ -371,9 +427,9 @@ final class const ShadcnTooltipContent({
   /// The width of `className="w-[150px]"`.
   final double? width,
 
-  /// The `icon` of the series in `chartConfig`: the row shows it, 10 px in
-  /// the muted color, in place of the indicator.
-  final IconData? icon,
+  /// The `icon` of each series in `chartConfig`, by series name: the row
+  /// shows it, 10 px in the muted color, in place of the indicator.
+  final Map<String, IconData>? icons,
 
   /// The text of the value of an item. By default, the formatted value of
   /// the chart.
@@ -381,7 +437,12 @@ final class const ShadcnTooltipContent({
 });
 
 /// One row of the tooltip: the indicator color, the name and the value.
-typedef ShadcnTipRow = ({Color color, String name, String value});
+typedef ShadcnTipRow = ({
+  Color color,
+  String name,
+  String value,
+  IconData? icon,
+});
 
 /// What the tooltip shows: the point of the hovered index under the
 /// pointer, the label and the rows.
@@ -422,6 +483,7 @@ final class ShadcnTip() {
             color: _tipColorOf(item),
             name: content.name ?? item.datasetLabel ?? '',
             value: content.value?.call(item) ?? item.formattedValue,
+            icon: content.icons?[item.datasetLabel],
           ),
       ],
       content: content,
@@ -648,7 +710,7 @@ class const _TipRow({
             : CrossAxisAlignment.stretch,
         spacing: 8,
         children: [
-          if (content.icon case final icon?)
+          if (row.icon case final icon?)
             Icon(icon, size: 10, color: Shadcn.mutedForeground)
           else if (!content.hideIndicator)
             _Indicator(content.indicator, row.color, nested: label != null),
