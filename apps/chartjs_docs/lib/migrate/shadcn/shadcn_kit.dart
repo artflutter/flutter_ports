@@ -434,6 +434,10 @@ final class const ShadcnTooltipContent({
   /// The text of the value of an item. By default, the formatted value of
   /// the chart.
   final String Function(TooltipItem item)? value,
+
+  /// Whether the name of a row is the label of its data index, as for the
+  /// sectors of a pie (`nameKey`). By default, it is the dataset label.
+  final bool nameFromLabel = false,
 });
 
 /// One row of the tooltip: the indicator color, the name and the value.
@@ -481,9 +485,16 @@ final class ShadcnTip() {
         for (final item in items)
           (
             color: _tipColorOf(item),
-            name: content.name ?? item.datasetLabel ?? '',
+            name:
+                content.name ??
+                (content.nameFromLabel
+                    ? item.label.join(' ')
+                    : item.datasetLabel ?? ''),
             value: content.value?.call(item) ?? item.formattedValue,
-            icon: content.icons?[item.datasetLabel],
+            icon:
+                content.icons?[content.nameFromLabel
+                    ? item.label.join(' ')
+                    : item.datasetLabel],
           ),
       ],
       content: content,
@@ -498,6 +509,7 @@ Color _tipColorOf(TooltipItem item) {
   final paint = switch (item.element?.options) {
     PointOptions(:final backgroundColor) => backgroundColor,
     BarOptions(:final backgroundColor) => backgroundColor,
+    ArcOptions(:final backgroundColor) => backgroundColor,
     _ => null,
   };
   return paint is SolidChartPaint
@@ -527,6 +539,34 @@ TooltipOptions shadcnTooltip(
         : const ShadcnTipPositioner(),
     external: tip.external,
   );
+}
+
+/// `ChartTooltip` of a pie: the sector under the pointer, and the tooltip
+/// next to the pointer. A pie has no index axis.
+TooltipOptions shadcnPieTooltip(
+  ShadcnTip tip, [
+  ShadcnTooltipContent content = const ShadcnTooltipContent(
+    nameFromLabel: true,
+  ),
+]) {
+  tip.content = content;
+  return TooltipOptions(
+    enabled: false,
+    mode: const PointInteractionMode(),
+    intersect: true,
+    position: const ShadcnPointerPositioner(),
+    external: tip.external,
+  );
+}
+
+/// The place of the tooltip of a pie: the pointer.
+final class const ShadcnPointerPositioner() extends TooltipPositioner {
+  @override
+  TooltipPosition? positionOf(
+    TooltipModel tooltip,
+    List<ActiveElement> items,
+    Object? eventPosition,
+  ) => eventPosition is TooltipPosition ? eventPosition : null;
 }
 
 /// The place of the Recharts tooltip: the hovered index on the index axis,
@@ -917,6 +957,7 @@ class const ShadcnCard({
   required final Widget chart,
   final String description = 'January - June 2024',
   final String footer = 'Showing total visitors for the last 6 months',
+  final bool centered = false,
   super.key,
 }) extends StatelessWidget {
   @override
@@ -931,7 +972,11 @@ class const ShadcnCard({
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: _CardTitle(title: title, description: description),
+              child: _CardTitle(
+                title: title,
+                description: description,
+                centered: centered,
+              ),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -942,12 +987,17 @@ class const ShadcnCard({
               child: DefaultTextStyle.merge(
                 style: const TextStyle(fontSize: 14, height: 1),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: centered
+                      ? CrossAxisAlignment.center
+                      : CrossAxisAlignment.start,
                   spacing: 8,
                   children: [
-                    const Row(
+                    Row(
+                      mainAxisSize: centered
+                          ? MainAxisSize.min
+                          : MainAxisSize.max,
                       spacing: 8,
-                      children: [
+                      children: const [
                         Flexible(
                           child: Text(
                             'Trending up by 5.2% this month',
@@ -1011,11 +1061,14 @@ class const _CardBox({
 class const _CardTitle({
   required final String title,
   required final String description,
+  final bool centered = false,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.start,
+    crossAxisAlignment: centered
+        ? CrossAxisAlignment.center
+        : CrossAxisAlignment.start,
     spacing: 8,
     children: [
       Text(
