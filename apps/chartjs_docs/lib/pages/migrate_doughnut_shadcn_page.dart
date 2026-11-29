@@ -3,6 +3,7 @@
 
 import 'package:chartjs_docs/migrate/shadcn/pie_donut.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_label.dart';
+import 'package:chartjs_docs/migrate/shadcn/pie_label_list.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_separator_none.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_simple.dart';
 import 'package:chartjs_docs/pages/migrate_shadcn_page.dart';
@@ -129,6 +130,22 @@ DocPageContent shadcnPieMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ShadcnPieLabel(),
+    ),
+    shadcnDemo(
+      'pie-label-list',
+      title: const Text('Pie Chart - Label List'),
+      notes: const [
+        DocText(
+          '`<LabelList dataKey="browser" />` in the `<Pie>` writes the name of '
+          'each browser in the middle of its sector, in the background color: '
+          '`shadcnPieLabels(at: .inside, color: Shadcn.background)`.',
+        ),
+        DocText(
+          '`nameKey="visitors"` of the tooltip gives each row the name '
+          'Visitors: `ShadcnTooltipContent(name: ...)`.',
+        ),
+      ],
+      replica: (_) => const ShadcnPieLabelList(),
     ),
   ],
 );
