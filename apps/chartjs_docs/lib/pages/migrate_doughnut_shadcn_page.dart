@@ -2,6 +2,7 @@
 // Each note is one long text, split over lines of the source.
 
 import 'package:chartjs_docs/migrate/shadcn/pie_donut.dart';
+import 'package:chartjs_docs/migrate/shadcn/pie_label.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_separator_none.dart';
 import 'package:chartjs_docs/migrate/shadcn/pie_simple.dart';
 import 'package:chartjs_docs/pages/migrate_shadcn_page.dart';
@@ -111,6 +112,23 @@ DocPageContent shadcnPieMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ShadcnPieSeparatorNone(),
+    ),
+    shadcnDemo(
+      'pie-label',
+      title: const Text('Pie Chart - Label'),
+      notes: const [
+        DocText(
+          '`<Pie label />` writes the value of each sector 20 px out of the '
+          'sector, with a line in the color of the sector. Chart.js has no '
+          'such label: `shadcnPieLabels(lines: true)` of the shared code is an '
+          'inline plugin that draws them after the datasets.',
+        ),
+        DocText(
+          'The labels need room on the left and on the right. The replica '
+          'keeps the pie radius of 100 px and gives the canvas more width.',
+        ),
+      ],
+      replica: (_) => const ShadcnPieLabel(),
     ),
   ],
 );
