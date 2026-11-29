@@ -5,7 +5,6 @@ library;
 import 'dart:io';
 
 import 'package:chartjs_docs/examples/line_examples.dart';
-import 'package:chartjs_docs/examples/radar_examples.dart';
 import 'package:chartjs_docs/main.dart';
 import 'package:chartjs_docs/pages/radar_chart_page.dart';
 import 'package:chartjs_docs/ui/snippets.dart';
