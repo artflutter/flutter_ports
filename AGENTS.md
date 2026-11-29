@@ -605,9 +605,10 @@ Before a push, run `format:check`, `analyze`, `test --no-select`, `test:web`, `t
     gives each line and area chart the zoom of `flutter_chartjs_plugin_zoom_port` and the zoom toolbar of
     apexcharts_flutter. The stacked and the horizontal bar replicas show the chart of their options, not
     the axis defects of apexcharts_flutter 0.1.2. Their notes state the difference.
-  - The ApexCharts.js pages (`lib/pages/migrate_apexcharts_js_page.dart` and
-    `migrate_bar_apexcharts_js_page.dart`, routes `/charts/<type>/migrate/apexcharts_js`, "From
-    ApexCharts.js") rebuild 6 line and area demos and 9 column and bar demos of `samples/vanilla-js` of
+  - The ApexCharts.js pages (`lib/pages/migrate_apexcharts_js_page.dart`,
+    `migrate_bar_apexcharts_js_page.dart` and `migrate_area_apexcharts_js_page.dart`, routes
+    `/charts/<type>/migrate/apexcharts_js`, "From ApexCharts.js") rebuild 6 line and area demos, 9
+    column and bar demos and the other 8 area demos of `samples/vanilla-js` of
     ApexCharts.js 4.7.0, the last release under the MIT license (5.x has a license that forbids use in
     competing chart products: never take a demo from it). The **Original** link of a demo is
     `https://apexcharts.com/javascript-chart-demos/<folder>/<sample file name>/`. The replicas are in
@@ -615,9 +616,12 @@ Before a push, run `format:check`, `analyze`, `test --no-select`, `test:web`, `t
     `apexjs_kit.dart` imports `apex_kit.dart` and adds the ApexCharts.js defaults: the palette, the
     title, the legend, the axes with the axis line and tick marks, the line and bar series helpers, the
     bar tooltip, the grid bands, the line and bar data labels with the stack totals and the column
-    crosshair. A replica whose original shows the zoom tools uses `ApexZoomChart`.
-  - The shadcn/ui pages (`lib/pages/migrate_shadcn_page.dart` and `migrate_bar_shadcn_page.dart`, routes
-    `/charts/<type>/migrate/shadcn`) rebuild the 10 line and the 10 bar chart blocks of shadcn/ui at commit
+    crosshair. A replica whose original shows the zoom tools uses `ApexZoomChart`. The data of a sample
+    page that replaces `Math.random` with the generator of seed 42 is the output of that generator.
+    `apex_kit.dart` has `apexAnnotations`, the lines and labels of `annotations.xaxis` and `yaxis`.
+  - The shadcn/ui pages (`lib/pages/migrate_shadcn_page.dart`, `migrate_bar_shadcn_page.dart` and
+    `migrate_area_shadcn_page.dart`, routes `/charts/<type>/migrate/shadcn`) rebuild the 10 line, the 10
+    bar and the 10 area chart blocks of shadcn/ui at commit
     `e62c9435` (Recharts 3.8.0). The replica of the block `chart-<name>` is
     `lib/migrate/shadcn/<name with _>.dart`, and its **Original** link is
     `https://ui.shadcn.com/view/new-york-v4/chart-<name>`. `shadcn_kit.dart` has the shared parts. These are
@@ -627,7 +631,11 @@ Before a push, run `format:check`, `analyze`, `test --no-select`, `test:web`, `t
     Flutter widget over a `ChartView`: the chart tooltip has `enabled: false`, and its `external` callback
     gives each change to the widget. A private name of the kit must not be a name of a replica: the DartPad
     archive puts both into one file. `test/shadcn_replicas_test.dart` pins the tooltip widget, the series
-    buttons of the interactive line and `rechartsRange`.
+    buttons of the interactive line and `rechartsRange`. A stacked area with a curve fills to the line below
+    it (`fill: .toPrevious`): Chart.js builds the target of `fill: .toStacked` from straight segments. The
+    kit also has the area legend (`shadcnAreaLegend`, `shadcnIconLegend`), the icons of the series
+    (`ShadcnIconStyle`, `ShadcnTooltipContent.icons`), and the card with a control in its header
+    (`ShadcnHeaderCard`, `ShadcnSelect`).
   - The replicas are new code. The Syncfusion replicas use no Syncfusion code, the apexcharts_flutter
     replicas use no apexcharts_flutter code, the ApexCharts.js replicas use no ApexCharts.js code, and
     the shadcn/ui replicas use no shadcn/ui or Recharts code.
