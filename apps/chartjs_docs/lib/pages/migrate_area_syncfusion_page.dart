@@ -6,6 +6,7 @@ import 'package:chartjs_docs/migrate/syncfusion/spline_area.dart';
 import 'package:chartjs_docs/migrate/syncfusion/stacked_area.dart';
 import 'package:chartjs_docs/migrate/syncfusion/stacked_area_100.dart';
 import 'package:chartjs_docs/migrate/syncfusion/step_area.dart';
+import 'package:chartjs_docs/migrate/syncfusion/vertical_gradient.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
 import 'package:chartjs_docs/ui/doc_page.dart';
 import 'package:chartjs_docs/ui/replica_block.dart';
@@ -15,6 +16,8 @@ import 'package:material_ui/material_ui.dart';
 const String _demos =
     'https://flutter.syncfusion.com/#/cartesian-charts/chart-types/';
 const String _areas = '${_demos}area/';
+const String _gradients =
+    'https://flutter.syncfusion.com/#/cartesian-charts/series-features/gradient/';
 
 /// The page "Migrate area charts from Syncfusion": the area chart demos of
 /// the Syncfusion Flutter gallery.
@@ -155,7 +158,7 @@ DocPageContent syncfusionAreaMigrationPage() => migrationPage(
     ReplicaDemo(
       id: 'sf-area-stacked',
       title: const Text('Stacked area chart'),
-      original: '${_areas}stacked-area-chart',
+      original: '${_demos}stacked-charts/stacked-area-chart',
       region: const CodeRegion(
         'lib/migrate/syncfusion/stacked_area.dart',
         'sf-stacked-area',
@@ -177,7 +180,7 @@ DocPageContent syncfusionAreaMigrationPage() => migrationPage(
     ReplicaDemo(
       id: 'sf-area-stacked-100',
       title: const Text('100% stacked area chart'),
-      original: '${_areas}100%25-stacked-area-chart',
+      original: '${_demos}100%25-stacked-charts/100%25-stacked-area-chart',
       region: const CodeRegion(
         'lib/migrate/syncfusion/stacked_area_100.dart',
         'sf-stacked-area-100',
@@ -194,6 +197,35 @@ DocPageContent syncfusionAreaMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const SfStackedArea100(),
+    ),
+    ReplicaDemo(
+      id: 'sf-area-vertical-gradient',
+      title: const Text('Vertical gradient'),
+      original: '${_gradients}vertical-gradient',
+      region: const CodeRegion(
+        'lib/migrate/syncfusion/vertical_gradient.dart',
+        'sf-vertical-gradient',
+      ),
+      notes: const [
+        DocText(
+          'The `gradient` of a series is a `ChartGradient.linear` in '
+          '`backgroundColor`. Its coordinates are pixels of the canvas: a '
+          'resolver reads the pixels of the bottom of the plot and of the top '
+          'value from the y scale. `begin: bottomCenter` puts the first color '
+          'at the bottom, and `stops` are the `stops` of the gradient.',
+        ),
+        DocText(
+          '`TrackballBehavior` shows the values of all series at the year '
+          'under the pointer: `IndexInteractionMode`, a shared tooltip and an '
+          'inline plugin that draws the line of the trackball.',
+        ),
+        DocText(
+          '`labelPlacement: LabelPlacement.onTicks` is `offset: false` of the '
+          '`CategoryAxis`, and `labelRotation: -45` is a rotation of 45 '
+          'degrees.',
+        ),
+      ],
+      replica: (_) => const SfVerticalGradient(),
     ),
   ],
 );
