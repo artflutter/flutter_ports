@@ -19,6 +19,7 @@ import 'package:chartjs_docs/pages/migrate_bar_shadcn_page.dart';
 import 'package:chartjs_docs/pages/migrate_bar_syncfusion_page.dart';
 import 'package:chartjs_docs/pages/migrate_bubble_apexcharts_js_page.dart';
 import 'package:chartjs_docs/pages/migrate_bubble_syncfusion_page.dart';
+import 'package:chartjs_docs/pages/migrate_doughnut_shadcn_page.dart';
 import 'package:chartjs_docs/pages/migrate_fl_chart_page.dart';
 import 'package:chartjs_docs/pages/migrate_graphic_page.dart';
 import 'package:chartjs_docs/pages/migrate_shadcn_page.dart';
@@ -191,6 +192,13 @@ final List<DocPageLink> docPages = [
     navLabel: Text('Doughnut and pie chart'),
     icon: Icons.donut_large,
     build: doughnutChartPage,
+  ),
+  const DocPageLink(
+    route: '/charts/doughnut/migrate/shadcn',
+    group: 'Doughnut and pie chart',
+    navLabel: Text('From shadcn/ui'),
+    icon: Icons.swap_horiz,
+    build: shadcnPieMigrationPage,
   ),
   const DocPageLink(
     route: '/plugins/zoom',
