@@ -438,6 +438,10 @@ final class const ShadcnTooltipContent({
   /// Whether the name of a row is the label of its data index, as for the
   /// sectors of a pie (`nameKey`). By default, it is the dataset label.
   final bool nameFromLabel = false,
+
+  /// Whether the label of the tooltip is the label of the dataset of the
+  /// first item (`labelKey`). By default, it is the label of the index.
+  final bool labelFromDataset = false,
 });
 
 /// One row of the tooltip: the indicator color, the name and the value.
@@ -475,7 +479,9 @@ final class ShadcnTip() {
       state.value = null;
       return;
     }
-    final label = items.first.label.join(' ');
+    final label = content.labelFromDataset
+        ? items.first.datasetLabel ?? ''
+        : items.first.label.join(' ');
     state.value = (
       at: Offset(tooltip.caretX, tooltip.caretY),
       label: content.hideLabel
