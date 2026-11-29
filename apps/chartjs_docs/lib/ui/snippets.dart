@@ -16,6 +16,10 @@ const String barExamples = 'lib/examples/bar';
 /// panel.
 const String areaExamples = 'lib/examples/area';
 
+/// The folder of the code panels of the bubble chart page, one file for
+/// each panel.
+const String bubbleExamples = 'lib/examples/bubble';
+
 /// The folder of the code panels of the zoom plugin page, one file for each
 /// panel.
 const String zoomExamples = 'lib/examples/zoom';
@@ -26,6 +30,7 @@ const List<String> snippetFolders = [
   '$lineExamples/',
   '$barExamples/',
   '$areaExamples/',
+  '$bubbleExamples/',
   '$zoomExamples/',
   'lib/migrate/fl_chart/',
   'lib/migrate/graphic/',

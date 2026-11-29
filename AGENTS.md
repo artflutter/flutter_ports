@@ -573,6 +573,11 @@ Before a push, run `format:check`, `analyze`, `test --no-select`, `test:web`, `t
     `lib/examples/area_examples.dart` exports them. Each region name of these files starts with
     `area-`. `test/area_chart_page_test.dart` compares the table with the defaults of the filler
     plugin and the parameters of `FillerOptions`.
+  - The bubble chart page has the section structure of `docs/charts/bubble.md`:
+    `lib/pages/bubble_chart_page.dart`, the code in `lib/examples/bubble/` (regions `bubble-`) and
+    `lib/examples/bubble_examples.dart`. A bubble config is `final`: `DataPoint.bubble` is not a
+    const constructor. `test/bubble_chart_page_test.dart` compares the table with the point defaults
+    and the parameters of `BubbleDataset`.
   - `docPages` of `lib/main.dart` lists the pages with their routes and their groups in the sidebar. Each
     chart type is one group: its docs page (`/charts/<type>`), then its migration pages
     (`/charts/<type>/migrate/<library>`). The browser address `#/<route>` opens a page. `movedRoutes` sends
