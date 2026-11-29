@@ -3,6 +3,7 @@
 
 import 'package:chartjs_docs/migrate/shadcn/area_default.dart';
 import 'package:chartjs_docs/migrate/shadcn/area_linear.dart';
+import 'package:chartjs_docs/migrate/shadcn/area_stacked.dart';
 import 'package:chartjs_docs/migrate/shadcn/area_step.dart';
 import 'package:chartjs_docs/pages/migrate_shadcn_page.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
@@ -127,6 +128,23 @@ DocPageContent shadcnAreaMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ShadcnAreaStep(),
+    ),
+    shadcnDemo(
+      'area-stacked',
+      title: const Text('Area Chart - Stacked'),
+      notes: const [
+        DocText(
+          '`stackId="a"` stacks the areas: `stacked: true` on the value axis. '
+          'The first area fills to 0 (`fill: .toOrigin`), and the next area '
+          'fills to the area below it (`fill: .toStacked`).',
+        ),
+        DocText(
+          'Recharts draws the areas in the order of the JSX, from the bottom '
+          'of the stack. The datasets have the same order, so the tooltip '
+          'lists Mobile first, as in Recharts.',
+        ),
+      ],
+      replica: (_) => const ShadcnAreaStacked(),
     ),
   ],
 );
