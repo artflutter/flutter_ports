@@ -32,6 +32,7 @@ import 'package:chartjs_docs/pages/migrate_syncfusion_page.dart';
 import 'package:chartjs_docs/pages/mixed_chart_page.dart';
 import 'package:chartjs_docs/pages/polar_chart_page.dart';
 import 'package:chartjs_docs/pages/radar_chart_page.dart';
+import 'package:chartjs_docs/pages/scatter_chart_page.dart';
 import 'package:chartjs_docs/pages/zoom_plugin_page.dart';
 import 'package:chartjs_docs/ui/doc_page.dart';
 import 'package:chartjs_docs/ui/docs_theme.dart';
@@ -263,6 +264,13 @@ final List<DocPageLink> docPages = [
     navLabel: Text('From shadcn/ui'),
     icon: Icons.swap_horiz,
     build: shadcnRadarMigrationPage,
+  ),
+  const DocPageLink(
+    route: '/charts/scatter',
+    group: 'Scatter chart',
+    navLabel: Text('Scatter chart'),
+    icon: Icons.scatter_plot,
+    build: scatterChartPage,
   ),
   const DocPageLink(
     route: '/plugins/zoom',

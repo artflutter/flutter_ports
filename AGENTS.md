@@ -594,6 +594,10 @@ Before a push, run `format:check`, `analyze`, `test --no-select`, `test:web`, `t
     `lib/pages/radar_chart_page.dart`, the code in `lib/examples/radar/` (regions `radar-`) and
     `lib/examples/radar_examples.dart`. `test/radar_chart_page_test.dart` compares the table with the
     line, point and radar defaults and the parameters of `RadarDataset`.
+  - The scatter chart page has the section structure of `docs/charts/scatter.md`:
+    `lib/pages/scatter_chart_page.dart`, the code in `lib/examples/scatter/` (regions `scatter-`) and
+    `lib/examples/scatter_examples.dart`. A scatter config is `final`: `DataPoint` is not a const
+    constructor. `test/scatter_chart_page_test.dart` pins the page.
   - `docPages` of `lib/main.dart` lists the pages with their routes and their groups in the sidebar. Each
     chart type is one group: its docs page (`/charts/<type>`), then its migration pages
     (`/charts/<type>/migrate/<library>`). The browser address `#/<route>` opens a page. `movedRoutes` sends
