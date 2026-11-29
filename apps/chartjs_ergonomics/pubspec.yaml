@@ -31,6 +31,7 @@ flutter:
     - lib/samples/mixed/
     - lib/samples/polar/
     - lib/samples/radar/
+    - lib/samples/scatter/
   fonts:
     - family: RobotoMono
       fonts:
