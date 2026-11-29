@@ -4,6 +4,7 @@ import 'package:chartjs_docs/examples/line_examples.dart';
 import 'package:chartjs_docs/pages/area_chart_page.dart';
 import 'package:chartjs_docs/pages/bar_chart_page.dart';
 import 'package:chartjs_docs/pages/bubble_chart_page.dart';
+import 'package:chartjs_docs/pages/doughnut_chart_page.dart';
 import 'package:chartjs_docs/pages/line_chart_page.dart';
 import 'package:chartjs_docs/pages/migrate_apexcharts_js_page.dart';
 import 'package:chartjs_docs/pages/migrate_apexcharts_page.dart';
@@ -183,6 +184,13 @@ final List<DocPageLink> docPages = [
     navLabel: Text('From ApexCharts.js'),
     icon: Icons.swap_horiz,
     build: apexJsBubbleMigrationPage,
+  ),
+  const DocPageLink(
+    route: '/charts/doughnut',
+    group: 'Doughnut and pie chart',
+    navLabel: Text('Doughnut and pie chart'),
+    icon: Icons.donut_large,
+    build: doughnutChartPage,
   ),
   const DocPageLink(
     route: '/plugins/zoom',

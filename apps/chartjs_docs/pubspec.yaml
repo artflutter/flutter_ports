@@ -33,6 +33,7 @@ flutter:
     - lib/examples/bar/
     - lib/examples/area/
     - lib/examples/bubble/
+    - lib/examples/doughnut/
     - lib/examples/zoom/
     - lib/migrate/fl_chart/
     - lib/migrate/graphic/
