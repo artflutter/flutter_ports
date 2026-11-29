@@ -1,6 +1,7 @@
 // Original code, not ported from Chart.js: the ApexCharts.js pie page.
 // Each note is one long text, split over lines of the source.
 
+import 'package:chartjs_docs/migrate/apexcharts_js/pie_donut.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/pie_simple.dart';
 import 'package:chartjs_docs/pages/migrate_apexcharts_js_page.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
@@ -84,6 +85,25 @@ DocPageContent apexJsPieMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ApexJsPieSimple(),
+    ),
+    apexJsDemo(
+      'apexjs-pie-donut',
+      folder: 'pie-charts',
+      file: 'simple-donut',
+      title: const Text('Simple Donut'),
+      notes: const [
+        DocText(
+          "`chart: {type: 'donut'}` is a `DoughnutDataset`. The hole of "
+          "ApexCharts.js is 65 % of the radius (`donut.size: '65%'`): "
+          '`cutout: PercentRadius(65)`. The percent of a slice is in the '
+          'middle of the ring.',
+        ),
+        DocText(
+          'The demo has no `labels`: ApexCharts.js names the slices series-1 '
+          'to series-5. The replica gives these names in `ChartConfig.labels`.',
+        ),
+      ],
+      replica: (_) => const ApexJsPieDonut(),
     ),
   ],
 );
