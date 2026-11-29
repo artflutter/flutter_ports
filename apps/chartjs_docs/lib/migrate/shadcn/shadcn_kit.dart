@@ -341,6 +341,10 @@ final class const ShadcnTooltipContent({
 
   /// The width of `className="w-[150px]"`.
   final double? width,
+
+  /// The `icon` of the series in `chartConfig`: the row shows it, 10 px in
+  /// the muted color, in place of the indicator.
+  final IconData? icon,
 });
 
 /// One row of the tooltip: the indicator color, the name and the value.
@@ -611,7 +615,9 @@ class const _TipRow({
             : CrossAxisAlignment.stretch,
         spacing: 8,
         children: [
-          if (!content.hideIndicator)
+          if (content.icon case final icon?)
+            Icon(icon, size: 10, color: Shadcn.mutedForeground)
+          else if (!content.hideIndicator)
             _Indicator(content.indicator, row.color, nested: label != null),
           Expanded(
             child: Row(

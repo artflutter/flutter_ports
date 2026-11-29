@@ -3,6 +3,7 @@
 
 import 'package:chartjs_docs/migrate/shadcn/area_default.dart';
 import 'package:chartjs_docs/migrate/shadcn/area_linear.dart';
+import 'package:chartjs_docs/migrate/shadcn/area_step.dart';
 import 'package:chartjs_docs/pages/migrate_shadcn_page.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
 import 'package:chartjs_docs/ui/doc_page.dart';
@@ -109,6 +110,23 @@ DocPageContent shadcnAreaMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ShadcnAreaLinear(),
+    ),
+    shadcnDemo(
+      'area-step',
+      title: const Text('Area Chart - Step'),
+      notes: const [
+        DocText(
+          '`type="step"` is `stepped: SteppedLine.middle`: the step is '
+          'halfway between two months. The fill follows the steps.',
+        ),
+        DocText(
+          'The series has the icon `Activity` of lucide in `chartConfig`. The '
+          'tooltip shows the icon in place of the dot: `icon` of '
+          '`ShadcnTooltipContent`. Flutter has no lucide icons. The replica '
+          'takes `Icons.monitor_heart`, a pulse line in a heart.',
+        ),
+      ],
+      replica: (_) => const ShadcnAreaStep(),
     ),
   ],
 );
