@@ -3,6 +3,7 @@
 
 import 'package:chartjs_docs/migrate/syncfusion/default_area.dart';
 import 'package:chartjs_docs/migrate/syncfusion/spline_area.dart';
+import 'package:chartjs_docs/migrate/syncfusion/stacked_area.dart';
 import 'package:chartjs_docs/migrate/syncfusion/step_area.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
 import 'package:chartjs_docs/ui/doc_page.dart';
@@ -149,6 +150,28 @@ DocPageContent syncfusionAreaMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const SfStepArea(),
+    ),
+    ReplicaDemo(
+      id: 'sf-area-stacked',
+      title: const Text('Stacked area chart'),
+      original: '${_areas}stacked-area-chart',
+      region: const CodeRegion(
+        'lib/migrate/syncfusion/stacked_area.dart',
+        'sf-stacked-area',
+      ),
+      notes: const [
+        DocText(
+          '`StackedAreaSeries` is a `LineDataset` on a value axis with '
+          '`stacked: StackMode.on`. The first area fills to 0, and each next '
+          'area fills to the stack below it: `fill: .toStacked`. The lines '
+          'are straight, so the edge of the fill is the line below.',
+        ),
+        DocText(
+          "`TooltipBehavior(header: '', canShowMarker: false)` shows only the "
+          'year and the value: `sfAreaTooltip(header: false, ...)`.',
+        ),
+      ],
+      replica: (_) => const SfStackedArea(),
     ),
   ],
 );
