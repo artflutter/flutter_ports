@@ -373,6 +373,10 @@ final class const ShadcnTooltipContent({
   /// The `icon` of the series in `chartConfig`: the row shows it, 10 px in
   /// the muted color, in place of the indicator.
   final IconData? icon,
+
+  /// The text of the value of an item. By default, the formatted value of
+  /// the chart.
+  final String Function(TooltipItem item)? value,
 });
 
 /// One row of the tooltip: the indicator color, the name and the value.
@@ -416,7 +420,7 @@ final class ShadcnTip() {
           (
             color: _tipColorOf(item),
             name: content.name ?? item.datasetLabel ?? '',
-            value: item.formattedValue,
+            value: content.value?.call(item) ?? item.formattedValue,
           ),
       ],
       content: content,

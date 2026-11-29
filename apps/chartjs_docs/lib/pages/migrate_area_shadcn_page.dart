@@ -5,6 +5,7 @@ import 'package:chartjs_docs/migrate/shadcn/area_default.dart';
 import 'package:chartjs_docs/migrate/shadcn/area_legend.dart';
 import 'package:chartjs_docs/migrate/shadcn/area_linear.dart';
 import 'package:chartjs_docs/migrate/shadcn/area_stacked.dart';
+import 'package:chartjs_docs/migrate/shadcn/area_stacked_expand.dart';
 import 'package:chartjs_docs/migrate/shadcn/area_step.dart';
 import 'package:chartjs_docs/pages/migrate_shadcn_page.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
@@ -165,6 +166,28 @@ DocPageContent shadcnAreaMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ShadcnAreaLegend(),
+    ),
+    shadcnDemo(
+      'area-stacked-expand',
+      title: const Text('Area Chart - Stacked Expanded'),
+      notes: const [
+        DocText(
+          '`stackOffset="expand"` shows the share of each series in the total '
+          'of its month, from 0 to 1. Chart.js has no such option. The '
+          'replica gives each dataset the shares, and the value axis goes '
+          'from 0 to 1.',
+        ),
+        DocText(
+          'The tooltip of Recharts shows the values of the data, not the '
+          'shares. The `value` function of `ShadcnTooltipContent` reads the '
+          'value of the data at the index of the item.',
+        ),
+        DocText(
+          '`fillOpacity={0.1}` of the bottom area is the alpha 0.1 of its '
+          '`backgroundColor`. `margin={{top: 12}}` is the top of `padding`.',
+        ),
+      ],
+      replica: (_) => const ShadcnAreaStackedExpand(),
     ),
   ],
 );
