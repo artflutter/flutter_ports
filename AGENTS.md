@@ -582,6 +582,10 @@ Before a push, run `format:check`, `analyze`, `test --no-select`, `test:web`, `t
     `lib/pages/doughnut_chart_page.dart`, the code in `lib/examples/doughnut/` (regions `doughnut-`)
     and `lib/examples/doughnut_examples.dart`. `test/doughnut_chart_page_test.dart` compares the
     table with the arc and doughnut defaults and the parameters of `DoughnutDataset`.
+  - The mixed chart page has the section structure of `docs/charts/mixed.md`:
+    `lib/pages/mixed_chart_page.dart`, the code in `lib/examples/mixed/` (regions `mixed-`) and
+    `lib/examples/mixed_examples.dart`. The class of the first dataset gives the chart type.
+    `test/mixed_chart_page_test.dart` pins the page.
   - `docPages` of `lib/main.dart` lists the pages with their routes and their groups in the sidebar. Each
     chart type is one group: its docs page (`/charts/<type>`), then its migration pages
     (`/charts/<type>/migrate/<library>`). The browser address `#/<route>` opens a page. `movedRoutes` sends
