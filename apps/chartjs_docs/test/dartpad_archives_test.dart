@@ -20,7 +20,7 @@ void main() {
     );
     expect(
       paths.where((path) => path.startsWith('lib/migrate/')),
-      hasLength(137),
+      hasLength(138),
     );
     for (final path in paths) {
       final source = archives.bundle(docs, path);
