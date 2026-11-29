@@ -41,7 +41,7 @@ final ChartConfig _config = ChartConfig(
   ],
   scales: [
     // DateTimeAxis(dateFormat: y, interval: 1, intervalType: years)
-    sfDateAxis(unit: .year, format: 'yyyy'),
+    sfDateAxis(unit: .year, format: 'yyyy', shift: true),
     // NumericAxis(labelFormat: '{value}M', interval: 1, title)
     sfValueAxis(
       min: 2,

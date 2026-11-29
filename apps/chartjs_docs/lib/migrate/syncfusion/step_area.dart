@@ -57,7 +57,7 @@ final ChartConfig _config = ChartConfig(
   ],
   scales: [
     // DateTimeAxis with no grid lines: the days.
-    sfDateAxis(unit: .day, format: 'd'),
+    sfDateAxis(unit: .day, format: 'd', shift: true),
     // labelFormat: '{value}°C', interval: 2, maximum: 16.
     sfValueAxis(min: 0, max: 16, stepSize: 2, callback: _celsius),
   ],

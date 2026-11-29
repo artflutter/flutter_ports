@@ -126,13 +126,15 @@ final class const SfAreaIcon() extends PathPointStyle {
 }
 
 /// A `DateTimeAxis` of Syncfusion with no grid lines: the axis line, the
-/// tick marks and the labels of [format] at each [unit]. The first and the
-/// last label stay inside the plot (`EdgeLabelPlacement.shift`).
+/// tick marks and the labels of [format] at each [unit]. With [shift], the
+/// first and the last label stay inside the plot
+/// (`EdgeLabelPlacement.shift`).
 TimeAxis sfDateAxis({
   required TimeUnit unit,
   required String format,
   String? title,
   double? stepSize,
+  bool shift = false,
 }) => TimeAxis(
   .x,
   unit: unit,
@@ -153,7 +155,7 @@ TimeAxis sfDateAxis({
     font: const .constant(sfLabelFont),
     padding: 5,
     maxRotation: 0,
-    align: .inner,
+    align: shift ? .inner : .center,
     autoSkipPadding: 12,
   ),
   border: const AxisBorder(color: ChartPaint.solid(Sf.axisLine)),
