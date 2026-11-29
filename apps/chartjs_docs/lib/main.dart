@@ -30,6 +30,7 @@ import 'package:chartjs_docs/pages/migrate_shadcn_page.dart';
 import 'package:chartjs_docs/pages/migrate_syncfusion_page.dart';
 import 'package:chartjs_docs/pages/mixed_chart_page.dart';
 import 'package:chartjs_docs/pages/polar_chart_page.dart';
+import 'package:chartjs_docs/pages/radar_chart_page.dart';
 import 'package:chartjs_docs/pages/zoom_plugin_page.dart';
 import 'package:chartjs_docs/ui/doc_page.dart';
 import 'package:chartjs_docs/ui/docs_theme.dart';
@@ -247,6 +248,13 @@ final List<DocPageLink> docPages = [
     navLabel: Text('From ApexCharts.js'),
     icon: Icons.swap_horiz,
     build: apexJsPolarMigrationPage,
+  ),
+  const DocPageLink(
+    route: '/charts/radar',
+    group: 'Radar chart',
+    navLabel: Text('Radar chart'),
+    icon: Icons.radar,
+    build: radarChartPage,
   ),
   const DocPageLink(
     route: '/plugins/zoom',
