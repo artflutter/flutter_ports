@@ -4,6 +4,7 @@
 import 'package:chartjs_docs/migrate/apexcharts_js/pie_donut.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/pie_gradient_donut.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/pie_monochrome.dart';
+import 'package:chartjs_docs/migrate/apexcharts_js/pie_pattern_donut.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/pie_semi_donut.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/pie_simple.dart';
 import 'package:chartjs_docs/pages/migrate_apexcharts_js_page.dart';
@@ -167,6 +168,30 @@ DocPageContent apexJsPieMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ApexJsPieSemiDonut(),
+    ),
+    apexJsDemo(
+      'apexjs-pie-pattern-donut',
+      folder: 'pie-charts',
+      file: 'donut-with-pattern',
+      title: const Text('Donut with Pattern'),
+      notes: const [
+        DocText(
+          "`fill: {type: 'pattern'}` fills each slice with a pattern of 6 x 6 "
+          'px in the slice color. The replica draws each tile into an image, '
+          'and a `ChartPattern` repeats it.',
+        ),
+        DocText(
+          '`chart.dropShadow` puts a shadow under the slices. An inline plugin '
+          'sets the shadow of the canvas before the datasets draw and removes '
+          'it after them.',
+        ),
+        DocText(
+          '`donut.labels` with `total.showAlways` writes Total and the sum in '
+          'the hole, or the name and the value of the hovered slice. A second '
+          'inline plugin reads `getActiveElements` and writes the two lines.',
+        ),
+      ],
+      replica: (_) => const ApexJsPiePatternDonut(),
     ),
   ],
 );
