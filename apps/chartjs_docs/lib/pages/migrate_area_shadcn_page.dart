@@ -2,6 +2,7 @@
 // Each note is one long text, split over lines of the source.
 
 import 'package:chartjs_docs/migrate/shadcn/area_default.dart';
+import 'package:chartjs_docs/migrate/shadcn/area_legend.dart';
 import 'package:chartjs_docs/migrate/shadcn/area_linear.dart';
 import 'package:chartjs_docs/migrate/shadcn/area_stacked.dart';
 import 'package:chartjs_docs/migrate/shadcn/area_step.dart';
@@ -145,6 +146,25 @@ DocPageContent shadcnAreaMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ShadcnAreaStacked(),
+    ),
+    shadcnDemo(
+      'area-legend',
+      title: const Text('Area Chart - Legend'),
+      notes: const [
+        DocText(
+          '`ChartLegendContent` is the legend of Chart.js under the chart: '
+          '`shadcnAreaLegend` of the shared code, with an 8 px square of 2 px '
+          'corners before each name.',
+        ),
+        DocText(
+          'The square of shadcn/ui has the stroke color of the area. The '
+          'default legend of Chart.js fills the square with the '
+          '`backgroundColor`, here the light fill. A `generateLabels` '
+          'function calls the default function and puts the stroke color '
+          'into each square.',
+        ),
+      ],
+      replica: (_) => const ShadcnAreaLegend(),
     ),
   ],
 );

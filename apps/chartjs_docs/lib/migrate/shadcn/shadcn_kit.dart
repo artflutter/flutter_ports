@@ -303,6 +303,34 @@ const LegendOptions shadcnLegend = LegendOptions(
   ),
 );
 
+/// The legend of `ChartLegendContent` under an area chart: the square of
+/// each item has the stroke color of its area, not the light fill.
+const LegendOptions shadcnAreaLegend = LegendOptions(
+  position: ChartPosition.bottom,
+  onClick: _shadcnLegendClick,
+  labels: LegendLabelOptions(
+    boxWidth: 8,
+    boxHeight: 8,
+    color: .solid(Shadcn.foreground),
+    font: shadcnTextXs,
+    padding: 16,
+    useBorderRadius: true,
+    borderRadius: BorderRadius.all(Radius.circular(2)),
+    generateLabels: _strokeLegendItems,
+  ),
+);
+
+/// The items of the default legend, with the stroke color as the fill and
+/// no border.
+List<LegendItem> _strokeLegendItems(Chart chart) {
+  final labels = (legend.defaults! as LegendOptions).labels!;
+  final generate = labels.generateLabels! as LegendLabelsGenerator;
+  return [
+    for (final item in generate(chart))
+      item.copyWith(fillStyle: item.strokeStyle, lineWidth: 0),
+  ];
+}
+
 /// A tap on a legend item of [shadcnLegend]: nothing.
 void _shadcnLegendClick(
   ChartEvent event,
