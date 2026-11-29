@@ -1,6 +1,7 @@
 // Original code, not ported from Chart.js: the ApexCharts.js bubble page.
 // Each note is one long text, split over lines of the source.
 
+import 'package:chartjs_docs/migrate/apexcharts_js/bubble_3d.dart';
 import 'package:chartjs_docs/migrate/apexcharts_js/bubble_simple.dart';
 import 'package:chartjs_docs/pages/migrate_apexcharts_js_page.dart';
 import 'package:chartjs_docs/ui/doc_blocks.dart';
@@ -71,6 +72,27 @@ DocPageContent apexJsBubbleMigrationPage() => migrationPage(
         ),
       ],
       replica: (_) => const ApexJsBubbleSimple(),
+    ),
+    apexJsDemo(
+      'apexjs-bubble-3d',
+      folder: 'bubble-charts',
+      file: '3d-bubble',
+      title: const Text('3D Bubble Chart'),
+      notes: const [
+        DocText(
+          "`fill: {type: 'gradient'}` of a bubble chart is a vertical "
+          'gradient over each bubble: a light color at 0.4 alpha on the top, '
+          'the series color at 0.8 alpha at the bottom. A resolver makes a '
+          '`ChartGradient.linear` for each bubble from the scales and the '
+          'radius of the data.',
+        ),
+        DocText(
+          "`theme: {palette: 'palette2'}` gives the four colors. The legend "
+          'shows the palette color of each series: a `generateLabels` '
+          'function, because the fill of a bubble is a gradient.',
+        ),
+      ],
+      replica: (_) => const ApexJsBubble3d(),
     ),
   ],
 );
