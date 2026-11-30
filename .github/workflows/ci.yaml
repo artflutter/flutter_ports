@@ -143,7 +143,9 @@ jobs:
     # the shadow tests, the byte twins of the rectangle shadow and the byte
     # twins of the fused rounded bar (Chart.js ADRs 0106, 0149 and 0158):
     # they prove the pixels on Impeller.
-    runs-on: macos-latest
+    # SwiftShader needs no ARM hardware. Use the Intel pool so ARM capacity
+    # shortages do not cancel this standalone job before a runner starts.
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
