@@ -20,3 +20,6 @@ the rows of the files of `packages/flutter_d3_port`. It has no rows yet.
 
 | ID | Dart file and symbol | Upstream file@version:lines | Category | Reason | Upstream reference | Pinning test | Re-check on bump |
 |---|---|---|---|---|---|---|---|
+
+The d3-dispatch native API and performance forms are recorded in
+[its differences](../../flutter_d3_dispatch_port/doc/differences.md), D3 ADR 0029.

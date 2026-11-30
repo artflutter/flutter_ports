@@ -1,0 +1,24 @@
+marker: d3-dispatch
+
+sources:
+  - header: d3-dispatch
+    version: "v3.0.1"
+    version_source: d3DispatchVersion in packages/flutter_d3_dispatch_port/lib/src/upstream.dart
+    url: https://github.com/d3/d3-dispatch
+    language: js
+    spdx: ISC
+    holder: Mike Bostock
+    pin:
+      kind: submodule
+      path: third_party/d3-dispatch
+      ref: "v3.0.1"
+      commit: 904ddf22634bb642460685992f4ce22898f8aeb4
+    targets:
+      - source: src/
+        dart: packages/flutter_d3_dispatch_port/lib/src/
+      - source: test/
+        dart: packages/flutter_d3_dispatch_port/test/
+    files:
+      - src/dispatch.js
+      - src/index.js
+      - test/dispatch-test.js

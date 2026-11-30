@@ -458,3 +458,10 @@ path = ["apps/chartjs_docs/lib/examples/zoom/**", "apps/chartjs_docs/lib/pages/z
 precedence = "override"
 SPDX-FileCopyrightText = "2013-2024 chartjs-plugin-zoom contributors"
 SPDX-License-Identifier = "MIT"
+
+# The d3-dispatch 3.0.1 port (ISC).
+[[annotations]]
+path = "packages/flutter_d3_dispatch_port/**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2010-2021 Mike Bostock"
+SPDX-License-Identifier = "ISC"

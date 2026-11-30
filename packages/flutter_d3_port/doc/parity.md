@@ -88,7 +88,7 @@ The columns:
 | [d3-color](https://github.com/d3/d3-color/tree/v3.1.0) | v3.1.0 | 6 | 595 | 8 | 170 | 2 | ported in the package `flutter_d3_color_port` ([D3 ADR 0008](adr/0008-module-packages.md)): 162 cases pass and 8 skip as `diverges: adapt-color-factories`, on the VM, DDC and dart2wasm. `src/define.js`: `n/a: Dart classes take the place of the prototype helper` |
 | [d3-contour](https://github.com/d3/d3-contour/tree/v4.0.2) | v4.0.2 | 9 | 416 | 3 | 23 | 5 | ported in the package `flutter_d3_contour_port` ([D3 ADR 0020](adr/0020-contour-native-forms.md)): all 23 upstream cases pass (13 `contours`, 8 `density`, 2 `snapshot` geometry) on the VM, DDC and dart2wasm. |
 | [d3-delaunay](https://github.com/d3/d3-delaunay/tree/v6.0.4) | v6.0.4 | 5 | 636 | 2 | 41 | 5 | ported in the package `flutter_d3_delaunay_port` ([D3 ADR 0022](adr/0022-delaunay-native-forms.md)): all 41 upstream cases pass (plus Node.js reference parity, faster-form twin, and `UiPathContext` tests), on the VM, DDC and dart2wasm. |
-| [d3-dispatch](https://github.com/d3/d3-dispatch/tree/v3.0.1) | v3.0.1 | 2 | 85 | 1 | 36 | 2 | not started |
+| [d3-dispatch](https://github.com/d3/d3-dispatch/tree/v3.0.1) | v3.0.1 | 2 | 85 | 1 | 36 | 2 | ported in `flutter_d3_dispatch_port` ([D3 ADR 0029](adr/0029-dispatch-native-forms.md)): both source files; 36 upstream cases (34 pass, 2 JS-only divergence skips), Node reference traces and faster-form twins |
 | [d3-drag](https://github.com/d3/d3-drag/tree/v3.0.0) | v3.0.0 | 6 | 266 | 1 | 1 | 7 | not started |
 | [d3-dsv](https://github.com/d3/d3-dsv/tree/v3.0.1) | v3.0.1 | 5 | 209 | 4 | 136 | 3 | not started |
 | [d3-ease](https://github.com/d3/d3-ease/tree/v3.0.1) | v3.0.1 | 12 | 273 | 10 | 77 | 2 | not started |

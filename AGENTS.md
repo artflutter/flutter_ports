@@ -23,7 +23,9 @@ version 0.1.0, on pub.dev), d3-time-format 4.1.0 → `packages/flutter_d3_time_f
 (D3 ADR 0025, version 0.1.0, on pub.dev), d3-random 3.0.1 → `packages/flutter_d3_random_port`
 (D3 ADR 0026, version 0.1.0, on pub.dev), d3-geo 3.1.1 → `packages/flutter_d3_geo_port`
 (D3 ADR 0024, version 0.1.0, on pub.dev), and d3-scale 4.0.2 → `packages/flutter_d3_scale_port`
-(D3 ADR 0027, version 0.1.0, on pub.dev). Third port: Apache
+(D3 ADR 0027, version 0.1.0, on pub.dev). d3-dispatch 3.0.1 →
+`packages/flutter_d3_dispatch_port` (D3 ADR 0029, version 0.1.0) is fully typed and
+framework-free with zero runtime dependencies. Third port: Apache
 ECharts 6.1.0 with its renderer zrender 6.1.0 → `packages/flutter_echarts_port`, in phase 0
 (scaffold and design, no ported code). Fourth port: chartjs-plugin-zoom 2.2.0+fb81d331, an add-on
 of the Chart.js port (ADR 0009) → `packages/flutter_chartjs_plugin_zoom_port`, phases 1-4 done
@@ -68,11 +70,11 @@ longer supported. No global color installer exists. Paint options carry `ChartPa
   `third_party/d3-interpolate`, `third_party/d3-scale-chromatic`, `third_party/d3-path`, `third_party/d3-shape`, `third_party/d3-format`, `third_party/d3-geo`, `third_party/d3-array`, `third_party/d3-chord`, `third_party/d3-contour`, `third_party/d3-delaunay`, `third_party/delaunator`, `third_party/robust-predicates`, `third_party/d3-hierarchy`, `third_party/d3-quadtree`, `third_party/d3-random`, `third_party/d3-scale`, `third_party/d3-time`, `third_party/d3-time-format`, the two ECharts submodules, `third_party/chartjs-plugin-zoom` and
   `third_party/chartjs-chart-sankey` by path in each shard, for the `test/upstream_test.dart` of
   `flutter_chartjs_port`, `flutter_d3_port`, `flutter_d3_color_port`,
-  `flutter_d3_interpolate_port`, `flutter_d3_scale_chromatic_port`, `flutter_d3_path_port`, `flutter_d3_shape_port`, `flutter_d3_format_port`, `flutter_d3_geo_port`, `flutter_d3_array_port`, `flutter_d3_chord_port`, `flutter_d3_contour_port`, `flutter_d3_delaunay_port`, `flutter_d3_hierarchy_port`, `flutter_d3_quadtree_port`, `flutter_d3_random_port`, `flutter_d3_scale_port`, `flutter_d3_time_port`, `flutter_d3_time_format_port`, `flutter_echarts_port`, `flutter_chartjs_plugin_zoom_port` and
+  `flutter_d3_interpolate_port`, `flutter_d3_scale_chromatic_port`, `flutter_d3_path_port`, `flutter_d3_shape_port`, `flutter_d3_dispatch_port`, `flutter_d3_format_port`, `flutter_d3_geo_port`, `flutter_d3_array_port`, `flutter_d3_chord_port`, `flutter_d3_contour_port`, `flutter_d3_delaunay_port`, `flutter_d3_hierarchy_port`, `flutter_d3_quadtree_port`, `flutter_d3_random_port`, `flutter_d3_scale_port`, `flutter_d3_time_port`, `flutter_d3_time_format_port`, `flutter_echarts_port`, `flutter_chartjs_plugin_zoom_port` and
   `flutter_chartjs_chart_sankey_port`.
 - `dart run melos run test:web`: the `flutter_chartjs_port`, `chartjs_test_utils`,
   `flutter_kurkle_color_port`, `flutter_d3_port`, `flutter_d3_color_port`,
-  `flutter_d3_interpolate_port`, `flutter_d3_scale_chromatic_port`, `flutter_d3_path_port`, `flutter_d3_shape_port`, `flutter_d3_format_port`, `flutter_d3_geo_port`, `flutter_d3_array_port`, `flutter_d3_chord_port`, `flutter_d3_contour_port`, `flutter_d3_delaunay_port`, `flutter_d3_hierarchy_port`, `flutter_d3_quadtree_port`, `flutter_d3_random_port`, `flutter_d3_scale_port`, `flutter_d3_time_port` and `flutter_d3_time_format_port` tests without
+  `flutter_d3_interpolate_port`, `flutter_d3_scale_chromatic_port`, `flutter_d3_path_port`, `flutter_d3_shape_port`, `flutter_d3_dispatch_port`, `flutter_d3_format_port`, `flutter_d3_geo_port`, `flutter_d3_array_port`, `flutter_d3_chord_port`, `flutter_d3_contour_port`, `flutter_d3_delaunay_port`, `flutter_d3_hierarchy_port`, `flutter_d3_quadtree_port`, `flutter_d3_random_port`, `flutter_d3_scale_port`, `flutter_d3_time_port` and `flutter_d3_time_format_port` tests without
   `@TestOn('vm')`, in Chrome through Flutter (JavaScript/DDC and WebAssembly). `tool/test_web.dart`
   selects browser-capable files before compilation. A leg fails when it ends by a signal or exits
   with 0 without the summary of a run that passed: `flutter test` exits with 0 when a SIGTERM stops
@@ -88,7 +90,7 @@ longer supported. No global color installer exists. Paint options carry `ChartPa
   Each check can also run alone:
   - `check:headers`: the line-1 header of each Dart file in `lib/`, `test/` and `tool/` of the home
     package and of each package that a `dart` target of its `tool/port_sources.yaml` names. The
-    script runs it twenty-two times: `flutter_chartjs_port` with `chartjs_test_utils`, then
+    script runs it twenty-three times: `flutter_chartjs_port` with `chartjs_test_utils`, then
     `packages/flutter_chartjs_plugin_zoom_port` alone, then
     `packages/flutter_chartjs_chart_sankey_port` alone, then `packages/flutter_kurkle_color_port`
     alone, then `packages/flutter_d3_port` alone, then `packages/flutter_d3_color_port` alone, then
@@ -99,7 +101,8 @@ longer supported. No global color installer exists. Paint options carry `ChartPa
     `packages/flutter_d3_contour_port` alone, then `packages/flutter_d3_delaunay_port` alone, then
     `packages/flutter_d3_hierarchy_port` alone, then `packages/flutter_d3_quadtree_port` alone, then
     `packages/flutter_d3_random_port` alone, then `packages/flutter_d3_scale_port` alone, then
-    `packages/flutter_d3_time_port` alone, then `packages/flutter_d3_time_format_port` alone. The primary project of the home is the
+    `packages/flutter_d3_time_port` alone, then `packages/flutter_d3_time_format_port` alone, then
+    `packages/flutter_d3_dispatch_port` alone. The primary project of the home is the
     entry whose `version_source` is `<constant> in <home>/lib/src/upstream.dart` (Chart.js,
     chartjs-plugin-zoom, chartjs-chart-sankey, @kurkle/color, d3, d3-color, d3-interpolate,
     d3-scale-chromatic, d3-path, d3-shape, d3-format, d3-geo, d3-array, d3-chord, d3-contour, d3-delaunay, d3-hierarchy, d3-quadtree, d3-random, d3-scale, d3-time, d3-time-format). Its `version` is `v<constant value>`, the port-only marker names it, and
@@ -2051,3 +2054,11 @@ sankey ADRs are proposed. The doc paths are relative to
 - Toolchain: Flutter 3.50.0-0.4.pre (beta channel, Dart 3.14.0-315.3.beta), pinned in `.fvmrc`; CI reads the same file, and `.github/actions/setup/action.yaml` names its channel. All
   packages and the gallery have the floor `sdk: ^3.13.0` and `flutter: ">=3.47.0"`
   (`packages/flutter_chartjs_port/doc/porting-flow.md` §2.12).
+
+## d3-dispatch
+
+`packages/flutter_d3_dispatch_port` ports d3-dispatch 3.0.1 with zero runtime dependencies
+(D3 ADR 0029). Its `Dispatch<T>` has typed payloads, `on`, `onGet`, `onRemove`, `call`,
+`apply`, and isolated `copy`. Both source modules and all 36 upstream cases are tracked.
+The D3 demo has a Dispatch tab with bounded history and repaint-driven animation.
+The package participates in headers, VM, browser, pin and Pages checks.

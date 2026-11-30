@@ -1,0 +1,21 @@
+name: flutter_d3_dispatch_port
+description: >-
+  A fully typed, pure Dart port of d3-dispatch 3.0.1: synchronous event dispatch,
+  namespaced listeners, re-entrant mutation safety and isolated copies.
+version: 0.1.0
+repository: https://github.com/artflutter/flutter_ports/tree/main/packages/flutter_d3_dispatch_port
+issue_tracker: https://github.com/artflutter/flutter_ports/issues
+topics:
+  - d3
+  - events
+  - dispatch
+  - visualization
+
+environment:
+  sdk: ^3.13.0
+
+resolution: workspace
+
+dev_dependencies:
+  test: ^1.32.0
+  very_good_analysis: ^11.0.0

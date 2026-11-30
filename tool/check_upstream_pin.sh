@@ -976,6 +976,39 @@ if [ "$d3scale_seen" = 0 ]; then
   failed=1
 fi
 
+# d3-dispatch (D3 ADRs 0008 and 0029). A release pin: the gitlink is the commit
+# of the tag "v<d3DispatchVersion>" and the "commit" of the entry.
+d3dispatch_upstream=packages/flutter_d3_dispatch_port/lib/src/upstream.dart
+d3dispatch_sources=packages/flutter_d3_dispatch_port/tool/port_sources.yaml
+d3dispatch_path=third_party/d3-dispatch
+d3dispatch_version=$(sed -n "s/^const String d3DispatchVersion = '\(.*\)';\$/\1/p" "$d3dispatch_upstream")
+if [ -z "$d3dispatch_version" ]; then
+  echo "d3DispatchVersion not found in $d3dispatch_upstream" >&2
+  exit 1
+fi
+if [ ! -f "$d3dispatch_sources" ]; then
+  echo "$d3dispatch_sources not found" >&2
+  exit 1
+fi
+d3dispatch_seen=0
+while read -r path ref recorded <&3; do
+  if [ "$path" != "$d3dispatch_path" ]; then
+    echo "$d3dispatch_sources pins $path. It must pin only $d3dispatch_path." >&2
+    failed=1
+    continue
+  fi
+  d3dispatch_seen=1
+  if [ "$ref" != "v$d3dispatch_version" ]; then
+    echo "$d3dispatch_sources gives ref $ref for $path, but d3DispatchVersion is $d3dispatch_version." >&2
+    failed=1
+  fi
+  check_pin "$path" "v$d3dispatch_version" "$recorded" "$d3dispatch_sources"
+done 3< <(read_pins "$d3dispatch_sources")
+if [ "$d3dispatch_seen" = 0 ]; then
+  echo "$d3dispatch_sources has no entry for $d3dispatch_path" >&2
+  failed=1
+fi
+
 # The loops above examine the D3, d3-color, d3-interpolate, d3-scale-chromatic, d3-path, d3-shape, d3-format, d3-geo, d3-array, d3-chord, d3-contour, d3-delaunay (with delaunator and robust-predicates), d3-hierarchy, d3-quadtree, d3-random, d3-scale, d3-time, d3-time-format, ECharts, zoom and sankey entries. This loop finds a
 # submodule without an entry. Each port lists its submodules in its own
 # tool/port_sources.yaml. The Chart.js file lists the Chart.js submodules.

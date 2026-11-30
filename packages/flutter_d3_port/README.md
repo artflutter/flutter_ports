@@ -24,3 +24,5 @@ ISC, the license of D3. [LICENSE](LICENSE) keeps the D3 notice of Mike Bostock. 
 use other licenses or name other holders. Their notices go into [LICENSE](LICENSE) and
 [REUSE.toml](https://github.com/artflutter/flutter_ports/blob/main/REUSE.toml) when the port of
 their code starts. This project is not affiliated with the D3 project.
+
+The bundle also exports [flutter_d3_dispatch_port](../flutter_d3_dispatch_port): fully typed `Dispatch<T>`, namespaced listeners and isolated copies (D3 ADR 0029).

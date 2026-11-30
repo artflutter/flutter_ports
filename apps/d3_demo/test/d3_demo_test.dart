@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  testWidgets('renders all seventeen D3 demo tabs and interacts cleanly', (
+  testWidgets('renders all eighteen D3 demo tabs and interacts cleanly', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(1200, 900));
@@ -404,6 +404,17 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Quantize'));
     await tester.pump();
+
+    // Tab 17: Dispatch demo.
+    await tester.ensureVisible(find.text('Dispatch'));
+    await tester.pump();
+    await tester.tap(find.text('Dispatch'));
+    await tester.pump();
+    expect(find.text('Dispatch · a typed event bus'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('dispatch.burst')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 900));
+    expect(find.textContaining('2000 deliveries'), findsOneWidget);
   });
 
   testWidgets('preserves active page button state across width breakpoint', (

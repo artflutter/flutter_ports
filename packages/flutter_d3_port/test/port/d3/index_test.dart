@@ -315,4 +315,12 @@ void main() {
     expect(tickFormat(0, 1, 10)(0.2), '0.2');
     expect(d3ScaleVersion, '4.0.2');
   });
+  test('the bundle exports d3-dispatch', () {
+    final values = <int>[];
+    final bus = dispatch<int>(['tick']);
+    final callback = values.add;
+    bus.on('tick.ui', callback).call('tick', 7);
+    expect(values, [7]);
+    expect(d3DispatchVersion, '3.0.1');
+  });
 }
