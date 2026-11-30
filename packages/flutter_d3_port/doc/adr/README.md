@@ -30,5 +30,6 @@ The list below comes from the header of each ADR (`dart run tool/adr_index.dart`
 - [0025](0025-time-format-native-forms.md) Native forms of d3-time-format: accepted.
 - [0026](0026-random-native-forms.md) Native forms of d3-random: accepted.
 - [0027](0027-scale-native-forms.md) Native forms of d3-scale: accepted.
+- [0028](0028-dsv-native-forms.md) Native forms of d3-dsv: accepted.
 - [0029](0029-dispatch-native-forms.md) Native forms of d3-dispatch: accepted.
 <!-- adr-index:end -->

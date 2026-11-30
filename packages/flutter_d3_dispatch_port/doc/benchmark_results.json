@@ -244,6 +244,55 @@
       }
     ]
   },
+  "ios-native-base": {
+    "label": "ios",
+    "mode": "native-base",
+    "userAgent": "3.14.0-315.3.beta (beta) (Thu Oct 22 14:42:43 2026 -0700) on \"ios_arm64\"",
+    "lines": [
+      {
+        "case": "call.8",
+        "ns": 43.375,
+        "min": 42.305,
+        "max": 44.565,
+        "sink": 42176000
+      },
+      {
+        "case": "apply.8",
+        "ns": 45.57,
+        "min": 44.745,
+        "max": 46.845,
+        "sink": 91912000
+      },
+      {
+        "case": "get.single",
+        "ns": 196.66,
+        "min": 194.38,
+        "max": 198.645,
+        "sink": 94710000
+      },
+      {
+        "case": "get.namespace",
+        "ns": 370.95,
+        "min": 369.15,
+        "max": 373.575,
+        "sink": 97049000
+      },
+      {
+        "case": "replace",
+        "ns": 511.085,
+        "min": 507.895,
+        "max": 525.42,
+        "sink": 97049000
+      },
+      {
+        "case": "copy",
+        "ns": 274.66,
+        "min": 271.34,
+        "max": 279.58,
+        "sink": 99579000
+      }
+    ]
+  },
   "android-frames-readout": {
     "label": "android",
     "mode": "frames",
@@ -311,49 +360,49 @@
   "chrome-js-opt": {
     "label": "chrome",
     "mode": "js-opt",
-    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
     "lines": [
       {
         "case": "call.8",
-        "ns": 19.495,
-        "min": 18.995,
-        "max": 22.5,
-        "sink": 99984000
+        "ns": 20.995,
+        "min": 19,
+        "max": 23,
+        "sink": 99104000
       },
       {
         "case": "apply.8",
-        "ns": 22,
-        "min": 21.5,
-        "max": 23.005,
-        "sink": 187128000
+        "ns": 22.5,
+        "min": 21.495,
+        "max": 24.005,
+        "sink": 186464000
       },
       {
         "case": "get.single",
-        "ns": 14.005,
-        "min": 13.995,
-        "max": 14.5,
-        "sink": 203185000
+        "ns": 14,
+        "min": 13,
+        "max": 15,
+        "sink": 202245000
       },
       {
         "case": "get.namespace",
-        "ns": 83.495,
-        "min": 81.005,
-        "max": 84.505,
-        "sink": 207353000
+        "ns": 87.5,
+        "min": 85,
+        "max": 89.005,
+        "sink": 206288000
       },
       {
         "case": "replace",
-        "ns": 124.5,
-        "min": 123.505,
-        "max": 126.5,
-        "sink": 207353000
+        "ns": 131.495,
+        "min": 126.005,
+        "max": 135.995,
+        "sink": 206288000
       },
       {
         "case": "copy",
-        "ns": 163.5,
-        "min": 162.5,
-        "max": 164.5,
-        "sink": 210357000
+        "ns": 168.5,
+        "min": 166.005,
+        "max": 170.5,
+        "sink": 209236000
       }
     ]
   },
@@ -4764,49 +4813,49 @@
   "chrome-wasm-opt": {
     "label": "chrome",
     "mode": "wasm-opt",
-    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
     "lines": [
       {
         "case": "call.8",
-        "ns": 72,
-        "min": 70,
-        "max": 73,
-        "sink": 36664000
+        "ns": 73.495,
+        "min": 71.505,
+        "max": 79.505,
+        "sink": 36320000
       },
       {
         "case": "apply.8",
-        "ns": 69,
-        "min": 68,
-        "max": 72.5,
-        "sink": 73960000
+        "ns": 72,
+        "min": 70.5,
+        "max": 73.995,
+        "sink": 72840000
       },
       {
         "case": "get.single",
-        "ns": 42.5,
-        "min": 42,
-        "max": 43.5,
-        "sink": 80401000
+        "ns": 43.505,
+        "min": 43.005,
+        "max": 44.495,
+        "sink": 79125000
       },
       {
         "case": "get.namespace",
-        "ns": 194.5,
-        "min": 189.5,
-        "max": 200,
-        "sink": 83237000
+        "ns": 202.5,
+        "min": 199.495,
+        "max": 203.5,
+        "sink": 81907000
       },
       {
         "case": "replace",
-        "ns": 200,
-        "min": 191.5,
-        "max": 204,
-        "sink": 83237000
+        "ns": 209.495,
+        "min": 206.005,
+        "max": 214.5,
+        "sink": 81907000
       },
       {
         "case": "copy",
-        "ns": 100.5,
-        "min": 98.5,
-        "max": 101,
-        "sink": 86957000
+        "ns": 107.5,
+        "min": 105.5,
+        "max": 110.5,
+        "sink": 85546000
       }
     ]
   },
@@ -6331,49 +6380,49 @@
   "chrome-wasm-base": {
     "label": "chrome",
     "mode": "wasm-base",
-    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
     "lines": [
       {
         "case": "call.8",
-        "ns": 80.5,
-        "min": 80,
-        "max": 81,
-        "sink": 33760000
+        "ns": 81.995,
+        "min": 80.995,
+        "max": 83.5,
+        "sink": 33280000
       },
       {
         "case": "apply.8",
-        "ns": 80,
-        "min": 79,
-        "max": 81,
-        "sink": 67728000
+        "ns": 82.005,
+        "min": 80.995,
+        "max": 83,
+        "sink": 66824000
       },
       {
         "case": "get.single",
-        "ns": 248.5,
+        "ns": 250.5,
         "min": 247.5,
-        "max": 252,
-        "sink": 70319000
+        "max": 254.5,
+        "sink": 69402000
       },
       {
         "case": "get.namespace",
-        "ns": 312.5,
+        "ns": 313.505,
         "min": 307.5,
-        "max": 321,
-        "sink": 72747000
+        "max": 321.505,
+        "sink": 71829000
       },
       {
         "case": "replace",
-        "ns": 495,
-        "min": 488,
-        "max": 512,
-        "sink": 72747000
+        "ns": 489,
+        "min": 478.5,
+        "max": 501.995,
+        "sink": 71829000
       },
       {
         "case": "copy",
-        "ns": 313,
-        "min": 305.5,
-        "max": 320.5,
-        "sink": 75174000
+        "ns": 318.495,
+        "min": 313.995,
+        "max": 323,
+        "sink": 74253000
       }
     ]
   },
@@ -6429,49 +6478,98 @@
   "chrome-js-base": {
     "label": "chrome",
     "mode": "js-base",
-    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
     "lines": [
       {
         "case": "call.8",
-        "ns": 12,
-        "min": 11,
-        "max": 19.5,
-        "sink": 148584000
+        "ns": 15,
+        "min": 12,
+        "max": 21.5,
+        "sink": 142544000
       },
       {
         "case": "apply.8",
-        "ns": 25.5,
-        "min": 17,
-        "max": 26,
-        "sink": 263488000
+        "ns": 12,
+        "min": 11.5,
+        "max": 16.5,
+        "sink": 280024000
       },
       {
         "case": "get.single",
         "ns": 53,
-        "min": 52.5,
-        "max": 54,
-        "sink": 269044000
+        "min": 51.5,
+        "max": 53,
+        "sink": 285749000
       },
       {
         "case": "get.namespace",
-        "ns": 90,
-        "min": 90,
-        "max": 92.5,
-        "sink": 273039000
+        "ns": 89.5,
+        "min": 88,
+        "max": 92,
+        "sink": 289760000
       },
       {
         "case": "replace",
-        "ns": 200,
-        "min": 195.5,
-        "max": 204,
-        "sink": 273039000
+        "ns": 204.5,
+        "min": 201.5,
+        "max": 207,
+        "sink": 289760000
       },
       {
         "case": "copy",
-        "ns": 217,
-        "min": 214.5,
+        "ns": 218.5,
+        "min": 217,
         "max": 224,
-        "sink": 275728000
+        "sink": 292458000
+      }
+    ]
+  },
+  "ios-native-opt": {
+    "label": "ios",
+    "mode": "native-opt",
+    "userAgent": "3.14.0-315.3.beta (beta) (Thu Oct 22 14:42:43 2026 -0700) on \"ios_arm64\"",
+    "lines": [
+      {
+        "case": "call.8",
+        "ns": 39.43,
+        "min": 38.48,
+        "max": 39.495,
+        "sink": 55088000
+      },
+      {
+        "case": "apply.8",
+        "ns": 38.375,
+        "min": 37.315,
+        "max": 39.605,
+        "sink": 111032000
+      },
+      {
+        "case": "get.single",
+        "ns": 17.0,
+        "min": 15.985,
+        "max": 18.01,
+        "sink": 124398000
+      },
+      {
+        "case": "get.namespace",
+        "ns": 73.51,
+        "min": 71.78,
+        "max": 80.94,
+        "sink": 128928000
+      },
+      {
+        "case": "replace",
+        "ns": 77.605,
+        "min": 77.27,
+        "max": 81.665,
+        "sink": 128928000
+      },
+      {
+        "case": "copy",
+        "ns": 93.245,
+        "min": 91.63,
+        "max": 96.34,
+        "sink": 132969000
       }
     ]
   },

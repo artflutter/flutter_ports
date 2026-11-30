@@ -1,0 +1,38 @@
+[
+  {
+    "target": "android-opt",
+    "case": "parseRows.plain1000",
+    "ns": 147430.26706231455,
+    "ops": 337
+  },
+  {
+    "target": "android-opt",
+    "case": "parseRows.quoted1000",
+    "ns": 274681.08108108107,
+    "ops": 185
+  },
+  {
+    "target": "android-opt",
+    "case": "parse.records1000",
+    "ns": 279207.86516853934,
+    "ops": 178
+  },
+  {
+    "target": "android-opt",
+    "case": "formatRows.1000",
+    "ns": 268573.7704918033,
+    "ops": 183
+  },
+  {
+    "target": "android-opt",
+    "case": "format.records1000",
+    "ns": 469594.3396226415,
+    "ops": 106
+  },
+  {
+    "target": "android-opt",
+    "case": "autoType.1000",
+    "ns": 1472419.3548387096,
+    "ops": 31
+  }
+]

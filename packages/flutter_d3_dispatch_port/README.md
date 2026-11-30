@@ -67,10 +67,10 @@ Nanoseconds/op; baseline → optimized. Node is the desktop reference.
 | Node.js upstream | 67.2 | 73.8 | 215.0 | 110.0 |
 | macOS CLI AOT | 59.4 → 55.8 | 313.5 → 22.6 | 642.5 → 109.1 | 360.8 → 115.6 |
 | macOS Flutter release | 61.7 → 53.7 | 268.1 → 23.3 | 653.2 → 112.8 | 372.5 → 121.4 |
-| iOS Flutter release | Pending device unlock | — | — | — |
+| iOS Flutter release | 43.4 → 39.4 | 196.7 → 17.0 | 511.1 → 77.6 | 274.7 → 93.2 |
 | Android Flutter release | 96.0 → 93.3 | 345.7 → 42.5 | 825.4 → 174.6 | 519.3 → 197.6 |
-| Chrome desktop (headless) js | 12.0 → 19.5 | 53.0 → 14.0 | 200.0 → 124.5 | 217.0 → 163.5 |
-| Chrome desktop (headless) wasm | 80.5 → 72.0 | 248.5 → 42.5 | 495.0 → 200.0 | 313.0 → 100.5 |
+| Chrome desktop (headless) js | 15.0 → 21.0 | 53.0 → 14.0 | 204.5 → 131.5 | 218.5 → 168.5 |
+| Chrome desktop (headless) wasm | 82.0 → 73.5 | 250.5 → 43.5 | 489.0 → 209.5 | 318.5 → 107.5 |
 | Firefox desktop (headless) js | 20.0 → 40.0 | 80.0 → 25.0 | 360.0 → 185.0 | 335.0 → 275.0 |
 | Firefox desktop (headless) wasm | 195.0 → 180.0 | 405.0 → 80.0 | 895.0 → 385.0 | 565.0 → 220.0 |
 | Safari desktop js | 10.0 → 20.0 | 125.0 → 20.0 | 320.0 → 135.0 | 355.0 → 140.0 |

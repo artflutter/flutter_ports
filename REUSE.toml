@@ -459,6 +459,19 @@ precedence = "override"
 SPDX-FileCopyrightText = "2013-2024 chartjs-plugin-zoom contributors"
 SPDX-License-Identifier = "MIT"
 
+# d3-dsv 3.0.1, with only the upstream copyright notice.
+[[annotations]]
+path = "packages/flutter_d3_dsv_port/**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "Copyright 2013-2021 Mike Bostock"
+SPDX-License-Identifier = "ISC"
+
+[[annotations]]
+path = "packages/flutter_d3_dsv_port/test/port/spectrum.dart"
+precedence = "override"
+SPDX-FileCopyrightText = "Max Ogden"
+SPDX-License-Identifier = "BSD-2-Clause"
+
 # The d3-dispatch 3.0.1 port (ISC).
 [[annotations]]
 path = "packages/flutter_d3_dispatch_port/**"

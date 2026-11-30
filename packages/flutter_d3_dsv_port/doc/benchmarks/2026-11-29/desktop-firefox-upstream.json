@@ -1,0 +1,43 @@
+{
+  "label": "desktop-firefox",
+  "mode": "upstream",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:161.0) Gecko/20100101 Firefox/161.0",
+  "lines": [
+    {
+      "target": "node",
+      "case": "parseRows.plain1000",
+      "ns": 121994.60916442047,
+      "ops": 371
+    },
+    {
+      "target": "node",
+      "case": "parseRows.quoted1000",
+      "ns": 188615.38461538448,
+      "ops": 260
+    },
+    {
+      "target": "node",
+      "case": "parse.records1000",
+      "ns": 163819.44444444467,
+      "ops": 288
+    },
+    {
+      "target": "node",
+      "case": "formatRows.1000",
+      "ns": 127653.0612244897,
+      "ops": 392
+    },
+    {
+      "target": "node",
+      "case": "format.records1000",
+      "ns": 168027.21088435405,
+      "ops": 294
+    },
+    {
+      "target": "node",
+      "case": "autoType.1000",
+      "ns": 176993.0069930066,
+      "ops": 286
+    }
+  ]
+}

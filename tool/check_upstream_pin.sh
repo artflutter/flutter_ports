@@ -563,6 +563,39 @@ if [ "$d3shape_seen" = 0 ]; then
   failed=1
 fi
 
+# d3-dsv (D3 ADR 0008). A release pin: the gitlink is the commit of the tag
+# "v<d3DsvVersion>" and the "commit" of the entry.
+d3dsv_upstream=packages/flutter_d3_dsv_port/lib/src/upstream.dart
+d3dsv_sources=packages/flutter_d3_dsv_port/tool/port_sources.yaml
+d3dsv_path=third_party/d3-dsv
+d3dsv_version=$(sed -n "s/^const String d3DsvVersion = '\(.*\)';\$/\1/p" "$d3dsv_upstream")
+if [ -z "$d3dsv_version" ]; then
+  echo "d3DsvVersion not found in $d3dsv_upstream" >&2
+  exit 1
+fi
+if [ ! -f "$d3dsv_sources" ]; then
+  echo "$d3dsv_sources not found" >&2
+  exit 1
+fi
+d3dsv_seen=0
+while read -r path ref recorded <&3; do
+  if [ "$path" != "$d3dsv_path" ]; then
+    echo "$d3dsv_sources pins $path. It must pin only $d3dsv_path." >&2
+    failed=1
+    continue
+  fi
+  d3dsv_seen=1
+  if [ "$ref" != "v$d3dsv_version" ]; then
+    echo "$d3dsv_sources gives ref $ref for $path, but d3DsvVersion is $d3dsv_version." >&2
+    failed=1
+  fi
+  check_pin "$path" "v$d3dsv_version" "$recorded" "$d3dsv_sources"
+done 3< <(read_pins "$d3dsv_sources")
+if [ "$d3dsv_seen" = 0 ]; then
+  echo "$d3dsv_sources has no entry for $d3dsv_path" >&2
+  failed=1
+fi
+
 # d3-format (D3 ADR 0008). A release pin: the gitlink is the commit of the tag
 # "v<d3FormatVersion>" and the "commit" of the entry.
 d3format_upstream=packages/flutter_d3_format_port/lib/src/upstream.dart

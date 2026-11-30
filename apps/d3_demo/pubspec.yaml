@@ -18,6 +18,7 @@ dependencies:
   flutter_d3_contour_port: ^0.1.0
   flutter_d3_delaunay_port: ^0.1.0
   flutter_d3_dispatch_port: ^0.1.0
+  flutter_d3_dsv_port: ^0.1.0
   flutter_d3_format_port: ^0.1.0
   flutter_d3_geo_port: ^0.1.0
   flutter_d3_hierarchy_port: ^0.1.0

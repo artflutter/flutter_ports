@@ -65,7 +65,14 @@ it is never exported by the package library.
 
 ### iOS Flutter release
 
-Not measured: the signed benchmark is installed, but iOS requires the user to unlock the device before launching it. No result is inferred.
+| Workload | Node desktop | Baseline | Optimized | Baseline / optimized |
+|---|---:|---:|---:|---:|
+| `call.8` | 67.24 | 43.38 | 39.43 | 1.10× |
+| `apply.8` | 41.44 | 45.57 | 38.38 | 1.19× |
+| `get.single` | 73.81 | 196.66 | 17.00 | 11.57× |
+| `get.namespace` | 118.83 | 370.95 | 73.51 | 5.05× |
+| `replace` | 215.00 | 511.08 | 77.61 | 6.59× |
+| `copy` | 110.02 | 274.66 | 93.25 | 2.95× |
 
 ### Android Flutter release
 
@@ -82,23 +89,23 @@ Not measured: the signed benchmark is installed, but iOS requires the user to un
 
 | Workload | Node desktop | Baseline | Optimized | Baseline / optimized |
 |---|---:|---:|---:|---:|
-| `call.8` | 67.24 | 12.00 | 19.50 | 0.62× |
-| `apply.8` | 41.44 | 25.50 | 22.00 | 1.16× |
-| `get.single` | 73.81 | 53.00 | 14.01 | 3.78× |
-| `get.namespace` | 118.83 | 90.00 | 83.50 | 1.08× |
-| `replace` | 215.00 | 200.00 | 124.50 | 1.61× |
-| `copy` | 110.02 | 217.00 | 163.50 | 1.33× |
+| `call.8` | 67.24 | 15.00 | 21.00 | 0.71× |
+| `apply.8` | 41.44 | 12.00 | 22.50 | 0.53× |
+| `get.single` | 73.81 | 53.00 | 14.00 | 3.79× |
+| `get.namespace` | 118.83 | 89.50 | 87.50 | 1.02× |
+| `replace` | 215.00 | 204.50 | 131.50 | 1.56× |
+| `copy` | 110.02 | 218.50 | 168.50 | 1.30× |
 
 ### Chrome desktop (headless) wasm
 
 | Workload | Node desktop | Baseline | Optimized | Baseline / optimized |
 |---|---:|---:|---:|---:|
-| `call.8` | 67.24 | 80.50 | 72.00 | 1.12× |
-| `apply.8` | 41.44 | 80.00 | 69.00 | 1.16× |
-| `get.single` | 73.81 | 248.50 | 42.50 | 5.85× |
-| `get.namespace` | 118.83 | 312.50 | 194.50 | 1.61× |
-| `replace` | 215.00 | 495.00 | 200.00 | 2.48× |
-| `copy` | 110.02 | 313.00 | 100.50 | 3.11× |
+| `call.8` | 67.24 | 82.00 | 73.50 | 1.12× |
+| `apply.8` | 41.44 | 82.00 | 72.00 | 1.14× |
+| `get.single` | 73.81 | 250.50 | 43.51 | 5.76× |
+| `get.namespace` | 118.83 | 313.50 | 202.50 | 1.55× |
+| `replace` | 215.00 | 489.00 | 209.50 | 2.33× |
+| `copy` | 110.02 | 318.50 | 107.50 | 2.96× |
 
 ### Firefox desktop (headless) js
 

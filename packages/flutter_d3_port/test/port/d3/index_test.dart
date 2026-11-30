@@ -3,6 +3,13 @@ import 'package:flutter_d3_port/d3.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('d3-dsv is re-exported', () {
+    expect(csvParse('name,value\nAda,42').first, {
+      'name': 'Ada',
+      'value': '42',
+    });
+  });
+
   test('the bundle exports the names of d3-color', () {
     final c = color('steelblue')!;
     expect(c, isA<Rgb>());

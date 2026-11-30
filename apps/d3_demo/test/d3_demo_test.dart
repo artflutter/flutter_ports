@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  testWidgets('renders all eighteen D3 demo tabs and interacts cleanly', (
+  testWidgets('renders all nineteen D3 demo tabs and interacts cleanly', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(1200, 900));
@@ -376,7 +376,7 @@ void main() {
     await tester.pump();
     expect(find.text('Tokyo → London'), findsOneWidget);
 
-    // Tab 16: Scale demo.
+    // Tab 17: Scale demo.
     await tester.ensureVisible(find.text('Scale'));
     await tester.pump();
     await tester.tap(find.text('Scale'));
@@ -405,7 +405,7 @@ void main() {
     await tester.tap(find.text('Quantize'));
     await tester.pump();
 
-    // Tab 17: Dispatch demo.
+    // Tab 18: Dispatch demo.
     await tester.ensureVisible(find.text('Dispatch'));
     await tester.pump();
     await tester.tap(find.text('Dispatch'));

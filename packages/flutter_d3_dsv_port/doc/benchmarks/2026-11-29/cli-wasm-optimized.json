@@ -1,0 +1,38 @@
+[
+  {
+    "target": "wasm",
+    "case": "parseRows.plain1000",
+    "ns": 112354.76190476191,
+    "ops": 420
+  },
+  {
+    "target": "wasm",
+    "case": "parseRows.quoted1000",
+    "ns": 209495.6896551724,
+    "ops": 232
+  },
+  {
+    "target": "wasm",
+    "case": "parse.records1000",
+    "ns": 194984.25196850393,
+    "ops": 254
+  },
+  {
+    "target": "wasm",
+    "case": "formatRows.1000",
+    "ns": 114693.39622641509,
+    "ops": 424
+  },
+  {
+    "target": "wasm",
+    "case": "format.records1000",
+    "ns": 335782.31292517006,
+    "ops": 147
+  },
+  {
+    "target": "wasm",
+    "case": "autoType.1000",
+    "ns": 913961.5384615385,
+    "ops": 52
+  }
+]

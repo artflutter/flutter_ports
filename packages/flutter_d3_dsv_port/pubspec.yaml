@@ -1,0 +1,12 @@
+name: flutter_d3_dsv_port
+description: Native Dart CSV, TSV and delimiter-separated value parsing and formatting, with generic row conversion and typed automatic value inference. Ports d3-dsv 3.0.1.
+version: 0.1.0
+repository: https://github.com/artflutter/flutter_ports/tree/main/packages/flutter_d3_dsv_port
+issue_tracker: https://github.com/artflutter/flutter_ports/issues
+topics: [d3, csv, tsv, parsing, serialization]
+environment:
+  sdk: ^3.13.0
+resolution: workspace
+dev_dependencies:
+  test: ^1.32.0
+  very_good_analysis: ^11.0.0
