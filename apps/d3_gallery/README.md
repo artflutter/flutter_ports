@@ -1,28 +1,33 @@
 # D3 Gallery for Flutter
 
-An interactive gallery of native Dart and Flutter data visualizations modeled
-after the official [Observable D3 Gallery](https://observablehq.com/@d3/gallery).
+A complete 100% parity gallery of native Dart and Flutter data visualizations
+matching the canonical [Observable D3 Gallery](https://observablehq.com/@d3/gallery)
+(**14 categories, 174 canonical visualizations** + 2 bonus interactive demos =
+**176 live visualizations**).
 
-Every chart renders directly onto Flutter's `Canvas` using the native Dart D3
-module ports in `packages/flutter_d3_*_port` — with no WebView and no
-JavaScript.
+Every visualization renders directly onto Flutter's `Canvas` using the native
+Dart D3 module ports in `packages/flutter_d3_*_port` — with zero WebViews, zero
+JavaScript, a collapsible syntax-highlighted Dart source viewer, and live
+**Try in DartPad** and **Observable** links on every chart page.
 
-## Categories
+## Categories (14 / 14 — 174 / 174 canonical charts)
 
-The gallery follows the 12-category organization of `observablehq.com/@d3/gallery`:
+See [doc/parity.md](doc/parity.md) for the complete item-by-item checklist:
 
-1. **Animation** — Bar chart race
-2. **Interaction** — Zoomable scatterplot
-3. **Analysis** — Volcano contours
-4. **Hierarchies** — Treemap
-5. **Networks** — Force-directed graph
-6. **Bars** — Bar chart
-7. **Lines** — Line chart
-8. **Areas** — Streamgraph
-9. **Radial** — Donut chart
-10. **Annotation** — Inline labels
-11. **Maps** — Orthographic globe
-12. **Just for fun** — Voronoi diagram
+1. **Animation** — 23 visualizations
+2. **Interaction** — 9 canonical + 1 bonus (`Zoomable scatterplot`)
+3. **Analysis** — 14 visualizations
+4. **Hierarchies** — 14 visualizations
+5. **Networks** — 11 visualizations
+6. **Bars** — 14 visualizations
+7. **Lines** — 15 visualizations
+8. **Areas** — 11 visualizations
+9. **Dots** — 11 visualizations
+10. **Radial** — 5 visualizations
+11. **Annotation** — 8 visualizations
+12. **Maps** — 22 visualizations
+13. **Essays** — 4 visualizations
+14. **Just for fun** — 13 canonical + 1 bonus (`Voronoi diagram`)
 
 ## Running
 
@@ -37,14 +42,12 @@ dart run melos run d3:gallery:build:web
 
 Deep-linking via query parameters is supported on the web:
 
-- `?category=<id>` — filter to a category (`bars`, `lines`, `areas`, `hierarchies`, etc.)
+- `?category=<id>` — filter to a category (`bars`, `lines`, `areas`, `hierarchies`, `maps`, etc.)
 - `?chart=<slug>` — open a specific visualization directly (`?chart=streamgraph`)
 
-## Adding a new visualization
+## Packing DartPad archives
 
-1. Create a self-contained chart file under `lib/src/charts/<slug>_chart.dart`
-   containing:
-   - A lightweight live thumbnail widget (rendered natively on `Canvas`), and
-   - The full interactive page wrapped in `GalleryChartScaffold`.
-2. Register a `GalleryChartEntry` in `lib/src/gallery_catalog.dart`.
-3. Add a widget test assertion in `test/d3_gallery_test.dart`.
+```bash
+cd apps/d3_gallery
+dart tool/dartpad_archives.dart build/dartpad
+```

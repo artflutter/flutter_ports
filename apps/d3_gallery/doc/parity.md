@@ -190,16 +190,16 @@ Canonical source: `https://observablehq.com/@d3/gallery@1120` (14 categories, 17
 - [x] Predator and prey — `@mbostock/predator-and-prey`
 
 ## Just for fun (13)
-- [ ] Collision detection — `@d3/collision-detection/2`
-- [ ] Polar clock — `@mbostock/polar-clock`
-- [ ] Stern–brocot tree — `@mbostock/stern-brocot-tree`
-- [ ] Voronoi stippling — `@mbostock/voronoi-stippling`
-- [ ] Watercolor — `@veltman/watercolor`
-- [ ] PSR B1919+21 — `@d3/psr-b1919-21`
-- [ ] Epicyclic gearing — `@d3/epicyclic-gearing`
-- [ ] Owls to the max — `@mbostock/owls-to-the-max`
-- [ ] Tadpoles — `@mbostock/tadpoles`
-- [ ] Word cloud — `@d3/word-cloud`
-- [ ] Spilhaus shoreline map — `@d3/spilhaus-shoreline-map`
-- [ ] Phases of the moon — `@mbostock/phases-of-the-moon`
-- [ ] Color schemes — `@d3/color-schemes`
+- [x] Collision detection — `@d3/collision-detection/2`
+- [x] Polar clock — `@mbostock/polar-clock`
+- [x] Stern–brocot tree — `@mbostock/stern-brocot-tree`
+- [x] Voronoi stippling — `@mbostock/voronoi-stippling`
+- [x] Watercolor — `@veltman/watercolor`
+- [x] PSR B1919+21 — `@d3/psr-b1919-21`
+- [x] Epicyclic gearing — `@d3/epicyclic-gearing`
+- [x] Owls to the max — `@mbostock/owls-to-the-max`
+- [x] Tadpoles — `@mbostock/tadpoles`
+- [x] Word cloud — `@d3/word-cloud`
+- [x] Spilhaus shoreline map — `@d3/spilhaus-shoreline-map`
+- [x] Phases of the moon — `@mbostock/phases-of-the-moon`
+- [x] Color schemes — `@d3/color-schemes`

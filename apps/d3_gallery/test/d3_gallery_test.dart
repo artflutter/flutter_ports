@@ -32,6 +32,7 @@ void main() {
         covered.add(entry.category);
       }
       expect(covered, equals(GalleryCategory.values.toSet()));
+      expect(galleryCatalog.length, equals(176));
       expect(galleryEntryBySlug('streamgraph')?.title, equals('Streamgraph'));
       expect(
         GalleryCategory.tryById('hierarchies'),
