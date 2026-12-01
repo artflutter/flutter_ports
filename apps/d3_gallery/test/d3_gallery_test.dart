@@ -1,0 +1,159 @@
+// Original code, not ported from D3: widget tests for the D3 Gallery app.
+
+import 'package:d3_gallery/main.dart';
+import 'package:d3_gallery/src/gallery_catalog.dart';
+import 'package:d3_gallery/src/gallery_model.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  test(
+    'catalog covers all 12 Observable D3 Gallery categories with unique slugs',
+    () {
+      final slugs = <String>{};
+      final covered = <GalleryCategory>{};
+      for (final entry in galleryCatalog) {
+        expect(
+          slugs.add(entry.slug),
+          isTrue,
+          reason: 'duplicate slug ${entry.slug}',
+        );
+        expect(entry.modules, isNotEmpty);
+        expect(
+          entry.observableUrl,
+          startsWith('https://observablehq.com/@d3/'),
+        );
+        covered.add(entry.category);
+      }
+      expect(covered, equals(GalleryCategory.values.toSet()));
+      expect(galleryEntryBySlug('streamgraph')?.title, equals('Streamgraph'));
+      expect(
+        GalleryCategory.tryById('hierarchies'),
+        equals(GalleryCategory.hierarchies),
+      );
+    },
+  );
+
+  testWidgets(
+    'renders home gallery, filters by category and search, and toggles theme',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1280, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(const D3GalleryApp());
+      expect(find.text('D3 Gallery'), findsOneWidget);
+      expect(
+        find.text('The D3 Gallery — in native Dart & Flutter'),
+        findsOneWidget,
+      );
+
+      // Filter by category via sidebar.
+      await tester.tap(find.text('Hierarchies').first);
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('gallery.card.treemap')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('gallery.card.bar-chart')),
+        findsNothing,
+      );
+
+      // Clear filters.
+      await tester.tap(find.text('Clear filters'));
+      await tester.pump();
+      expect(
+        find.text('The D3 Gallery — in native Dart & Flutter'),
+        findsOneWidget,
+      );
+
+      // Search by D3 module name.
+      await tester.enterText(
+        find.byKey(const ValueKey('gallery.searchField')),
+        'd3-geo',
+      );
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('gallery.card.world-map')),
+        findsOneWidget,
+      );
+
+      // Empty search result shows empty state.
+      await tester.enterText(
+        find.byKey(const ValueKey('gallery.searchField')),
+        'nonexistent-chart-xyz',
+      );
+      await tester.pump();
+      expect(find.text('No visualizations match your filter'), findsOneWidget);
+
+      await tester.tap(find.text('Reset filters'));
+      await tester.pump();
+
+      // Theme toggle switches light <-> dark.
+      await tester.tap(find.byTooltip('Switch to dark theme'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Switch to light theme'), findsOneWidget);
+    },
+  );
+
+  testWidgets('renders cleanly on a narrow mobile viewport', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(412, 860));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(const D3GalleryApp());
+    expect(find.text('D3 Gallery'), findsOneWidget);
+    expect(find.byKey(const ValueKey('gallery.searchField')), findsOneWidget);
+  });
+
+  testWidgets('every registered gallery chart opens and renders cleanly', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1100, 860));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    for (final entry in galleryCatalog) {
+      await tester.pumpWidget(
+        D3GalleryApp(key: ValueKey(entry.slug), initialEntry: entry),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(
+        find.byKey(ValueKey('gallery.detail.${entry.slug}')),
+        findsOneWidget,
+        reason: 'detail page for ${entry.slug} should render',
+      );
+      expect(
+        find.text('observablehq.com/${entry.observablePath}'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('interactive controls work on Bar chart and Donut chart', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1100, 860));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    // Open Bar chart directly and switch sort order.
+    await tester.pumpWidget(
+      D3GalleryApp(initialEntry: galleryEntryBySlug('bar-chart')),
+    );
+    await tester.pump();
+    await tester.tap(find.text('A–Z'));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+
+    // Navigate to next chart via AppBar chevron.
+    await tester.tap(find.byIcon(Icons.chevron_right));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('gallery.detail.line-chart')),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Step after'));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+}

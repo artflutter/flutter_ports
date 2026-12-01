@@ -53,6 +53,7 @@ rules:
       - flutter_d3_time_format_port
       - flutter_d3_zoom_port
       - d3_demo
+      - d3_gallery
       - ci
       - deps
       - docs

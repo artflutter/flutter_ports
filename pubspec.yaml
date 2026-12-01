@@ -44,6 +44,7 @@ workspace:
   - apps/chartjs_supabase_dashboard
   - apps/chartjs_ergonomics
   - apps/d3_demo
+  - apps/d3_gallery
 
 dev_dependencies:
   commitlint_cli: ^0.8.1
@@ -85,6 +86,17 @@ melos:
     d3:demo:build:web:
       run: cd apps/d3_demo && flutter build web --wasm --web-content-hash
       description: Build the combined D3 demo app for the web (WebAssembly with a JavaScript fallback, content-hashed file names).
+    d3:gallery:
+      run: cd apps/d3_gallery && flutter run -d chrome --web-browser-flag=--enable-blink-features=ExtendedTextMetrics
+      stdio: inherit
+      description: Run the D3 Gallery app (modeled after observablehq.com/@d3/gallery) in Chrome.
+    d3:gallery:macos:
+      run: cd apps/d3_gallery && flutter run -d macos
+      stdio: inherit
+      description: Run the D3 Gallery app as a macOS desktop app.
+    d3:gallery:build:web:
+      run: cd apps/d3_gallery && flutter build web --wasm --web-content-hash
+      description: Build the D3 Gallery app for the web (WebAssembly with a JavaScript fallback, content-hashed file names).
     format:
       run: dart format .
       description: Format all Dart code.

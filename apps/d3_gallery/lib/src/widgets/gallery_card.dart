@@ -1,0 +1,133 @@
+// Original code, not ported from D3: Observable-style thumbnail card widget.
+
+import 'package:d3_gallery/src/gallery_model.dart';
+import 'package:d3_gallery/src/widgets/gallery_chart_frame.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Visual gallery card showing a live miniature Canvas preview of [entry],
+/// its title, subtitle, and primary D3 modules.
+class const GalleryCard({
+  /// The gallery entry displayed by this card.
+  required final GalleryChartEntry entry,
+
+  /// Called when the user activates the card to open the detail page.
+  required final VoidCallback onTap,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a [GalleryCard].
+  this;
+
+  @override
+  State<GalleryCard> createState() => _GalleryCardState();
+}
+
+class _GalleryCardState() extends State<GalleryCard> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final entry = widget.entry;
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        curve: Curves.easeOut,
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: _hovered
+                ? scheme.primary.withValues(alpha: 0.65)
+                : scheme.outlineVariant,
+            width: _hovered ? 1.5 : 1,
+          ),
+          boxShadow: _hovered
+              ? [
+                  BoxShadow(
+                    color: scheme.shadow.withValues(alpha: 0.08),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ]
+              : const [],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(13),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: ValueKey('gallery.card.${entry.slug}'),
+            onTap: widget.onTap,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // 16:10 live miniature vector preview.
+                Expanded(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerLow.withValues(alpha: 0.5),
+                      border: Border(
+                        bottom: BorderSide(
+                          color: scheme.outlineVariant.withValues(alpha: 0.7),
+                        ),
+                      ),
+                    ),
+                    child: IgnorePointer(
+                      child: RepaintBoundary(
+                        child: Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: entry.thumbnailBuilder(context),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 11, 14, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        entry.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.1,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        entry.subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          height: 1.3,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 4,
+                        runSpacing: 4,
+                        children: [
+                          for (final module in entry.modules.take(3))
+                            GalleryModuleTag(module: module, compact: true),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
