@@ -32,3 +32,6 @@ The d3-ease native API and faster forms are recorded in
 
 The d3-force native API and its flat quadtree are recorded in
 [its differences](../../flutter_d3_force_port/doc/differences.md), D3 ADR 0034.
+
+The d3-polygon record API and packed hull adaptations are recorded in
+[its differences](../../flutter_d3_polygon_port/doc/differences.md) (D3 ADR 0033).

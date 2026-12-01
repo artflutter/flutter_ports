@@ -206,3 +206,7 @@ and a Flutter Ticker bridge (D3 ADR 0030).
 The bundle also exports [flutter_d3_ease_port](../../flutter_d3_ease_port): the 31 easings of d3-ease with typed `EaseFunction`, `EasePoly`, `EaseBack` and `EaseElastic`, and Flutter curves (D3 ADR 0031).
 
 The bundle also exports [flutter_d3_force_port](../../flutter_d3_force_port): the force simulation of d3-force with typed nodes, links and the seven forces, and a Flutter repaint notifier (D3 ADR 0034).
+
+The bundle exports `flutter_d3_polygon_port`: the five d3-polygon 3.0.1 geometry
+operations with `PolygonPoint` double records and zero runtime dependencies
+(D3 ADR 0033). The demo includes a Polygon tab with draggable vertices.

@@ -2105,3 +2105,16 @@ run and the typed API run on the VM, Chrome JS and Wasm. `tool/bench/run_bench.d
 (`cli`, `web`, `native`), and `tool/bench/report.dart` prints its tables. `apps/d3_demo?tab=force` is the
 physics playground: a `CustomPainter` with `repaint:`, one link `Path` and one `drawRawAtlas` for the
 nodes, a `FlutterTimerClock` while the tab is active, and no rebuild of the controls per tick.
+
+## d3-polygon
+
+`packages/flutter_d3_polygon_port` ports d3-polygon 3.0.1 (D3 ADR 0033), with
+zero runtime dependencies. Both public libraries are pure Dart. `PolygonPoint`
+is `(double x, double y)`; all five geometry functions are fully statically typed.
+Seven sources and all 23 upstream cases are ported. Node references and baseline
+twins cover ordering, winding, duplicates and degenerate cases. The hull uses
+Float64List coordinates and Int32List sort/chain buffers. `LICENSE` and REUSE
+retain only the upstream Mike Bostock notice. `apps/d3_demo?tab=polygon` caches
+geometry on vertex edits and computes only containment on hover; its canvas is
+repaint-only and its readout uses a narrow listener. `tool/check_polygon_pin.py`
+runs beside the existing shell checker in Melos and CI; no shell file is changed.

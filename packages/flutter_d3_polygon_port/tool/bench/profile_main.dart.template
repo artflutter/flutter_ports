@@ -1,0 +1,63 @@
+// Original code, not ported from d3-polygon: demo frame timing workload.
+// Copy into the prepared native harness with polygon_page.dart from d3_demo.
+// ignore_for_file: avoid_print
+
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' show FramePhase;
+import 'package:flutter/scheduler.dart';
+import 'package:material_ui/material_ui.dart';
+import 'polygon_page.dart';
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final timings = <FrameTiming>[];
+  var frames = 0;
+  int? captureStart;
+  int? captureEnd;
+  final model = PolygonDemoController()..selectPreset('Cloud');
+  runApp(MaterialApp(home: Scaffold(body: PolygonDemoPage(controller: model))));
+  SchedulerBinding.instance.addTimingsCallback((batch) {
+    timings.addAll(batch);
+  });
+  void next(Duration stamp) {
+    if (frames == 60) captureStart = SchedulerBinding.instance.currentSystemFrameTimeStamp.inMicroseconds;
+    frames++;
+    final point = (40 + (frames * 7 % 520).toDouble(), 40 + (frames * 11 % 320).toDouble());
+    if (frames < 180) {
+      model.drag(0, point);
+    } else {
+      model.hover(point);
+    }
+    if (frames < 300) {
+      SchedulerBinding.instance.addPostFrameCallback(next);
+      SchedulerBinding.instance.scheduleFrame();
+    } else {
+      captureEnd = SchedulerBinding.instance.currentSystemFrameTimeStamp.inMicroseconds;
+      Future<void>.delayed(const Duration(seconds: 2), () async {
+        final allTimings = List<FrameTiming>.of(timings);
+        timings.removeWhere((t) {
+          final stamp = t.timestampInMicroseconds(FramePhase.vsyncStart);
+          return stamp < captureStart! || stamp > captureEnd!;
+        });
+        List<int> sorted(int Function(FrameTiming) read) => timings.map(read).toList()..sort();
+        final build = sorted((t) => t.buildDuration.inMicroseconds);
+        final raster = sorted((t) => t.rasterDuration.inMicroseconds);
+        final total = sorted((t) => t.totalSpan.inMicroseconds);
+        final data = {'label': Platform.operatingSystem, 'mode': 'frames', 'frames': timings.length,
+          'geometryComputations': model.geometryComputations, 'vertices': model.vertices.length, 'warmupFrames': 60, 'allFrames': allTimings.length, 'allFramesOver8ms': allTimings.where((t) => t.buildDuration.inMicroseconds > 8000 || t.rasterDuration.inMicroseconds > 8000).length,
+          'buildP95Us': build[(build.length*.95).floor()], 'buildMaxUs': build.last,
+          'rasterP95Us': raster[(raster.length*.95).floor()], 'rasterMaxUs': raster.last,
+          'totalP95Us': total[(total.length*.95).floor()], 'totalMaxUs': total.last,
+          'samples': [for (final t in timings) {'vsyncUs': t.timestampInMicroseconds(FramePhase.vsyncStart), 'buildUs': t.buildDuration.inMicroseconds, 'rasterUs': t.rasterDuration.inMicroseconds, 'totalUs': t.totalSpan.inMicroseconds}],
+          'over8ms': timings.where((t) => t.buildDuration.inMicroseconds > 8000 || t.rasterDuration.inMicroseconds > 8000).length};
+        final text = jsonEncode(data); print(text);
+        final client = HttpClient(); final req = await client.postUrl(Uri.parse('http://127.0.0.1:8784/results'));
+        req.write(text); await (await req.close()).drain<void>(); client.close();
+        print('POLYGON_PROFILE_DONE');
+      });
+    }
+  }
+  await Future<void>.delayed(const Duration(seconds: 2));
+  SchedulerBinding.instance.addPostFrameCallback(next);
+  SchedulerBinding.instance.scheduleFrame();
+}

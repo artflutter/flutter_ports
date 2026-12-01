@@ -1,0 +1,77 @@
+{
+  "label": "safari",
+  "mode": "wasm-base",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Safari/605.1.15",
+  "lines": [
+    {
+      "case": "area",
+      "ns": 1100,
+      "samples": [
+        1000,
+        1000,
+        1100,
+        1100,
+        1100,
+        1100,
+        1100
+      ],
+      "checksum": -195753840000
+    },
+    {
+      "case": "centroid",
+      "ns": 1100,
+      "samples": [
+        1000,
+        1000,
+        1100,
+        1100,
+        1100,
+        1100,
+        1100
+      ],
+      "checksum": 35104135.673028566
+    },
+    {
+      "case": "contains",
+      "ns": 1700,
+      "samples": [
+        1700,
+        1700,
+        1700,
+        1700,
+        1700,
+        1800,
+        1800
+      ],
+      "checksum": 41000
+    },
+    {
+      "case": "length",
+      "ns": 900,
+      "samples": [
+        800,
+        800,
+        900,
+        900,
+        900,
+        900,
+        900
+      ],
+      "checksum": 47408468743.685844
+    },
+    {
+      "case": "hull",
+      "ns": 195000,
+      "samples": [
+        193000,
+        194000,
+        195000,
+        195000,
+        195000,
+        197000,
+        201000
+      ],
+      "checksum": 104000
+    }
+  ]
+}

@@ -501,3 +501,10 @@ path = "packages/flutter_d3_force_port/**"
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2010-2021 Mike Bostock"
 SPDX-License-Identifier = "ISC"
+
+# The d3-polygon 3.0.1 port (ISC), upstream notice only.
+[[annotations]]
+path = "packages/flutter_d3_polygon_port/**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2010-2021 Mike Bostock"
+SPDX-License-Identifier = "ISC"

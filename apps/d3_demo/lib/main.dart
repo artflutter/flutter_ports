@@ -16,6 +16,7 @@ import 'package:d3_demo/pages/geo_page.dart';
 import 'package:d3_demo/pages/hierarchy_page.dart';
 import 'package:d3_demo/pages/interpolate_page.dart';
 import 'package:d3_demo/pages/path_page.dart';
+import 'package:d3_demo/pages/polygon_page.dart';
 import 'package:d3_demo/pages/quadtree_page.dart';
 import 'package:d3_demo/pages/random_page.dart';
 import 'package:d3_demo/pages/scale_page.dart';
@@ -48,6 +49,7 @@ void main() {
     'timer' => 19,
     'ease' => 20,
     'force' => 21,
+    'polygon' => 22,
     _ => 0,
   };
   runApp(D3DemoApp(initialTab: tab));
@@ -60,11 +62,11 @@ class const D3DemoApp({
   /// `7` = Contour, `8` = Quadtree, `9` = Hierarchy, `10` = Chord,
   /// `11` = Delaunay, `12` = Time, `13` = Time Format, `14` = Random,
   /// `15` = Geo, `16` = DSV, `17` = Scale, `18` = Dispatch, `19` = Timer,
-  /// `20` = Ease, `21` = Force).
+  /// `20` = Ease, `21` = Force, `22` = Polygon).
   final int initialTab = 0,
   super.key,
 }) extends StatefulWidget {
-  /// Creates the demo app starting on [initialTab] (`0..21`).
+  /// Creates the demo app starting on [initialTab] (`0..22`).
   this;
 
   @override
@@ -73,7 +75,7 @@ class const D3DemoApp({
 
 class _D3DemoAppState() extends State<D3DemoApp> {
   final GlobalKey _bodyKey = GlobalKey();
-  late int _index = widget.initialTab.clamp(0, 21);
+  late int _index = widget.initialTab.clamp(0, 22);
 
   // The pages that were shown once. The stack builds a page at its first
   // visit and keeps it after that.
@@ -118,6 +120,7 @@ class _D3DemoAppState() extends State<D3DemoApp> {
     ('Timer', 'd3-timer', Icons.timer_outlined, Icons.timer),
     ('Ease', 'd3-ease', Icons.show_chart_outlined, Icons.show_chart),
     ('Force', 'd3-force', Icons.scatter_plot_outlined, Icons.scatter_plot),
+    ('Polygon', 'd3-polygon', Icons.polyline_outlined, Icons.polyline),
   ];
 
   static const _pages = <Widget>[
@@ -143,6 +146,7 @@ class _D3DemoAppState() extends State<D3DemoApp> {
     TimerDemoPage(),
     EaseDemoPage(),
     ForceDemoPage(),
+    PolygonDemoPage(),
   ];
 
   @override

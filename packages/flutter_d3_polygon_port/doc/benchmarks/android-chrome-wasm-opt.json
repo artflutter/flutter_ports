@@ -1,0 +1,77 @@
+{
+  "label": "android-chrome",
+  "mode": "wasm-opt",
+  "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+  "lines": [
+    {
+      "case": "area",
+      "ns": 1330,
+      "samples": [
+        1300,
+        1330,
+        1330,
+        1330,
+        1390,
+        1450,
+        2980
+      ],
+      "checksum": -195753840000
+    },
+    {
+      "case": "centroid",
+      "ns": 3210,
+      "samples": [
+        1740,
+        2980,
+        3150,
+        3210,
+        3240,
+        3250,
+        3310
+      ],
+      "checksum": 35104135.673028566
+    },
+    {
+      "case": "contains",
+      "ns": 3220,
+      "samples": [
+        3180,
+        3190,
+        3200,
+        3220,
+        3220,
+        3240,
+        3250
+      ],
+      "checksum": 41000
+    },
+    {
+      "case": "length",
+      "ns": 2330,
+      "samples": [
+        2260,
+        2290,
+        2300,
+        2330,
+        2340,
+        4020,
+        4080
+      ],
+      "checksum": 47408468743.685844
+    },
+    {
+      "case": "hull",
+      "ns": 57600,
+      "samples": [
+        55200,
+        57200,
+        57600,
+        57600,
+        57900,
+        58200,
+        58600
+      ],
+      "checksum": 104000
+    }
+  ]
+}

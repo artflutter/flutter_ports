@@ -21,6 +21,7 @@ export 'package:flutter_d3_geo_port/d3_geo.dart';
 export 'package:flutter_d3_hierarchy_port/d3_hierarchy.dart';
 export 'package:flutter_d3_interpolate_port/d3_interpolate.dart';
 export 'package:flutter_d3_path_port/d3_path.dart';
+export 'package:flutter_d3_polygon_port/d3_polygon.dart';
 export 'package:flutter_d3_quadtree_port/d3_quadtree.dart';
 export 'package:flutter_d3_random_port/d3_random.dart';
 export 'package:flutter_d3_scale_chromatic_port/d3_scale_chromatic.dart';

@@ -1,0 +1,18 @@
+name: flutter_d3_polygon_port
+description: >-
+  Fully statically typed native Dart port of d3-polygon 3.0.1: signed area,
+  centroid, convex hull, point containment and perimeter with record points.
+version: 0.1.0
+repository: https://github.com/artflutter/flutter_ports/tree/main/packages/flutter_d3_polygon_port
+issue_tracker: https://github.com/artflutter/flutter_ports/issues
+topics:
+  - d3
+  - polygon
+  - geometry
+  - visualization
+environment:
+  sdk: ^3.13.0
+resolution: workspace
+dev_dependencies:
+  test: ^1.32.0
+  very_good_analysis: ^11.0.0

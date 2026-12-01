@@ -1,0 +1,77 @@
+{
+  "label": "safari",
+  "mode": "js-opt",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Safari/605.1.15",
+  "lines": [
+    {
+      "case": "area",
+      "ns": 1800,
+      "samples": [
+        1700,
+        1800,
+        1800,
+        1800,
+        1800,
+        1900,
+        1900
+      ],
+      "checksum": -195753840000
+    },
+    {
+      "case": "centroid",
+      "ns": 3000,
+      "samples": [
+        2900,
+        2900,
+        3000,
+        3000,
+        3000,
+        3000,
+        3000
+      ],
+      "checksum": 35104135.673028566
+    },
+    {
+      "case": "contains",
+      "ns": 1900,
+      "samples": [
+        1800,
+        1900,
+        1900,
+        1900,
+        1900,
+        1900,
+        1900
+      ],
+      "checksum": 41000
+    },
+    {
+      "case": "length",
+      "ns": 1800,
+      "samples": [
+        1700,
+        1700,
+        1700,
+        1800,
+        1800,
+        1800,
+        1800
+      ],
+      "checksum": 47408468743.685844
+    },
+    {
+      "case": "hull",
+      "ns": 34000,
+      "samples": [
+        34000,
+        34000,
+        34000,
+        34000,
+        34000,
+        34000,
+        34000
+      ],
+      "checksum": 104000
+    }
+  ]
+}

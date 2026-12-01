@@ -3,6 +3,16 @@ import 'package:flutter_d3_port/d3.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('the bundle exports the typed d3-polygon API', () {
+    const points = <PolygonPoint>[(0, 0), (0, 1), (1, 1), (1, 0)];
+    expect(d3PolygonVersion, '3.0.1');
+    expect(polygonArea(points), 1);
+    expect(polygonCentroid(points), (0.5, 0.5));
+    expect(polygonHull(points), hasLength(4));
+    expect(polygonContains(points, (0.5, 0.5)), isTrue);
+    expect(polygonLength(points), 4);
+  });
+
   test('d3-dsv is re-exported', () {
     expect(csvParse('name,value\nAda,42').first, {
       'name': 'Ada',

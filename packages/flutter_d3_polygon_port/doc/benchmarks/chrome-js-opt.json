@@ -1,0 +1,77 @@
+{
+  "label": "chrome",
+  "mode": "js-opt",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "lines": [
+    {
+      "case": "area",
+      "ns": 800,
+      "samples": [
+        790.1,
+        800,
+        800,
+        800,
+        809.9,
+        810,
+        810
+      ],
+      "checksum": -195753840000
+    },
+    {
+      "case": "centroid",
+      "ns": 900,
+      "samples": [
+        889.9,
+        889.9,
+        889.9,
+        900,
+        900,
+        900,
+        910.1
+      ],
+      "checksum": 35104135.673028566
+    },
+    {
+      "case": "contains",
+      "ns": 2540,
+      "samples": [
+        2539.9,
+        2540,
+        2540,
+        2540,
+        2540.1,
+        2550,
+        2569.9
+      ],
+      "checksum": 41000
+    },
+    {
+      "case": "length",
+      "ns": 980,
+      "samples": [
+        969.9,
+        979.9,
+        980,
+        980,
+        980.1,
+        980.1,
+        980.1
+      ],
+      "checksum": 47408468743.685844
+    },
+    {
+      "case": "hull",
+      "ns": 47500,
+      "samples": [
+        46099,
+        46699,
+        47000,
+        47500,
+        52301,
+        54200,
+        71201
+      ],
+      "checksum": 104000
+    }
+  ]
+}
