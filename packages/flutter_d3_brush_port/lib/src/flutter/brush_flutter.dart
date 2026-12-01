@@ -201,9 +201,18 @@ class _D3BrushViewState() extends State<D3BrushView> {
         LogicalKeyboardKey.space,
       ),
     );
+    final key = event.logicalKey;
+    if (b.isActive &&
+        b.keyModifiers &&
+        (key == LogicalKeyboardKey.space ||
+            key == LogicalKeyboardKey.shiftLeft ||
+            key == LogicalKeyboardKey.shiftRight ||
+            key == LogicalKeyboardKey.altLeft ||
+            key == LogicalKeyboardKey.altRight)) {
+      return KeyEventResult.handled;
+    }
     if (event is KeyUpEvent) return KeyEventResult.ignored;
     final step = HardwareKeyboard.instance.isShiftPressed ? 10.0 : 1.0;
-    final key = event.logicalKey;
     if (key == LogicalKeyboardKey.arrowLeft) {
       b.nudge(-step, 0);
     } else if (key == LogicalKeyboardKey.arrowRight) {

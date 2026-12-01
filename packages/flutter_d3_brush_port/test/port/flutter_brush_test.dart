@@ -12,6 +12,48 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/fake_clock.dart';
 
 void main() {
+  testWidgets('active brush modifiers do not reach parent shortcuts', (
+    tester,
+  ) async {
+    final controller = D3BrushController(
+      behavior: brush()..extent = const BrushExtent(0, 0, 100, 100),
+    );
+    var parentKeys = 0;
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Focus(
+          onKeyEvent: (_, _) {
+            parentKeys++;
+            return KeyEventResult.ignored;
+          },
+          child: Center(
+            child: SizedBox(
+              width: 100,
+              height: 100,
+              child: D3BrushView(
+                controller: controller,
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(D3BrushView)),
+    );
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.altLeft);
+    expect(parentKeys, 0);
+    await gesture.up();
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    expect(parentKeys, 2);
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
+  });
   for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
     testWidgets('$kind creates, moves, resizes and cancels', (tester) async {
       final controller = D3BrushController(
