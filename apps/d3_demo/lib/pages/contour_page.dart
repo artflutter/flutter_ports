@@ -559,8 +559,9 @@ class _ContourCanvasPainter({
       fillPaint.color = palette.sample(t);
       canvas.drawPath(path, fillPaint);
     }
-    final strokes = paths.strokes;
-    if (strokes != null) canvas.drawPath(strokes, _strokePaint);
+    for (final strokes in paths.strokes) {
+      canvas.drawPath(strokes, _strokePaint);
+    }
     for (final (halos, cores) in paths.dots) {
       canvas
         ..drawPath(halos, _dotBg)
@@ -604,8 +605,18 @@ class _ContourPaths() {
   /// The fill path of each level with polygons, with its level index.
   final List<(int, Path)> fills = <(int, Path)>[];
 
-  /// The isolines of all levels as one fill path of thin quads.
-  Path? strokes;
+  /// The isolines of all levels as fill paths of thin quads, each path with
+  /// at most [_strokePointsPerPath] points.
+  final List<Path> strokes = <Path>[];
+
+  /// The point limit of one isoline path. Impeller on the web (`wimp`) draws
+  /// a path of more than 65535 vertices with lines between far points, as
+  /// its vertex indices wrap at 16 bits: a dense density chart has about
+  /// 140000 isoline points.
+  static const int _strokePointsPerPath = 16384;
+
+  /// The point count of the last path of [strokes].
+  int _strokePoints = 0;
 
   /// The halo path and the core path of each batch of dots.
   final List<(Path, Path)> dots = <(Path, Path)>[];
@@ -644,13 +655,15 @@ class _ContourPaths() {
     final sx = _sx;
     final sy = _sy;
     fills.clear();
-    // One path for the isolines of all levels, drawn after the fills. The
-    // isolines of two levels do not cross, so a later fill covered no earlier
-    // isoline inside the domain. On the domain border, a later fill covered
-    // the inner half of the earlier strokes, so only the first level strokes
-    // the border: the later levels add their rings without the border
-    // segments.
-    final strokes = _showIsolines ? Path() : null;
+    // The isolines of all levels go into a few paths, drawn after the fills.
+    // The isolines of two levels do not cross, so a later fill covered no
+    // earlier isoline inside the domain. On the domain border, a later fill
+    // covered the inner half of the earlier strokes, so only the first level
+    // strokes the border: the later levels add their rings without the
+    // border segments.
+    strokes.clear();
+    _strokePoints = 0;
+    final showIsolines = _showIsolines;
     var firstLevel = true;
     for (var idx = 0; idx < contours.length; ++idx) {
       final mp = contours[idx];
@@ -664,13 +677,13 @@ class _ContourPaths() {
             path.lineTo(ring[i].$1 * sx, ring[i].$2 * sy);
           }
           path.close();
-          if (strokes != null) {
+          if (showIsolines) {
             if (firstLevel) {
-              _addStroke(strokes, [
+              _addStroke([
                 for (final p in ring) Offset(p.$1 * sx, p.$2 * sy),
               ], closed: true);
             } else {
-              _addInnerSegments(strokes, ring);
+              _addInnerSegments(ring);
             }
           }
         }
@@ -678,7 +691,17 @@ class _ContourPaths() {
       fills.add((idx, path));
       firstLevel = false;
     }
-    this.strokes = strokes;
+  }
+
+  /// The isoline path for a shape of [points] more points: the last path of
+  /// [strokes], or a new path when the last one has no room.
+  Path _strokePath(int points) {
+    if (strokes.isEmpty || _strokePoints + points > _strokePointsPerPath) {
+      strokes.add(Path());
+      _strokePoints = 0;
+    }
+    _strokePoints += points;
+    return strokes.last;
   }
 
   void _buildDots() {
@@ -724,10 +747,10 @@ class _ContourPaths() {
       (a.$2 == 0 && b.$2 == 0) ||
       (a.$2 == _domainH && b.$2 == _domainH);
 
-  /// Adds the stroke of [ring] to [out] without its segments on the domain
-  /// border: a closed ring when it has none, else one open run for each
-  /// stretch between them.
-  void _addInnerSegments(Path out, List<(double, double)> ring) {
+  /// Adds the stroke of [ring] to [strokes] without its segments on the
+  /// domain border: a closed ring when it has none, else one open run for
+  /// each stretch between them.
+  void _addInnerSegments(List<(double, double)> ring) {
     final n = ring.length;
     if (n == 0) return;
     Offset at((double, double) p) => Offset(p.$1 * _sx, p.$2 * _sy);
@@ -740,7 +763,7 @@ class _ContourPaths() {
       }
     }
     if (firstBorder < 0) {
-      _addStroke(out, [for (final p in ring) at(p)], closed: true);
+      _addStroke([for (final p in ring) at(p)], closed: true);
       return;
     }
     var run = <Offset>[];
@@ -749,7 +772,7 @@ class _ContourPaths() {
       final a = ring[i];
       final b = ring[(i + 1) % n];
       if (_onBorder(a, b)) {
-        _addStroke(out, run, closed: false);
+        _addStroke(run, closed: false);
         run = <Offset>[];
         continue;
       }
@@ -757,14 +780,15 @@ class _ContourPaths() {
       if (run.isEmpty) run.add(at(a));
       run.add(at(b));
     }
-    _addStroke(out, run, closed: false);
+    _addStroke(run, closed: false);
   }
 
-  /// Adds the stroke of the polyline [input] to [out] as filled shapes: a
-  /// quad for each segment and a miter (or a bevel past the miter limit) at
-  /// each join, all with the same winding, so the nonzero fill gives their
-  /// union, as the stroke of one path does. An open polyline has butt ends.
-  static void _addStroke(Path out, List<Offset> input, {required bool closed}) {
+  /// Adds the stroke of the polyline [input] to [strokes] as filled shapes:
+  /// a quad for each segment and a miter (or a bevel past the miter limit)
+  /// at each join, all with the same winding, so the nonzero fill gives
+  /// their union, as the stroke of one path does. An open polyline has butt
+  /// ends. One polyline goes into one path: its quads and joins overlap.
+  void _addStroke(List<Offset> input, {required bool closed}) {
     final pts = <Offset>[];
     for (final p in input) {
       if (pts.isEmpty || pts.last != p) pts.add(p);
@@ -774,6 +798,8 @@ class _ContourPaths() {
     if (m < 2) return;
     const h = _strokeWidth / 2;
     final segs = closed ? m : m - 1;
+    // At most 4 points for each quad and each join.
+    final out = _strokePath(8 * m);
     // The unit normal of each segment, times h.
     final nx = Float64List(segs);
     final ny = Float64List(segs);
