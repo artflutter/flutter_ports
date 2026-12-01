@@ -143,11 +143,14 @@ void main() {
     });
   }
 
-  test('the 31 exports give the exact upstream values at 0, 0.5 and 1', () {
+  // Upstream compares strictly only at 0 and 1. In between, the last bit
+  // of sin, cos, pow and sqrt depends on the platform: Windows gives
+  // easeSinOut(0.5) = 0.7071067811865476, V8 0.7071067811865475.
+  test('the 31 exports give the exact upstream values at 0 and 1', () {
     for (final name in d3EaseReference.keys.where((n) => !n.contains('.'))) {
       final ease = easeCases[name]!;
       final expected = d3EaseReference[name]!;
-      for (final t in const [0.0, 0.5, 1.0]) {
+      for (final t in const [0.0, 1.0]) {
         final i = referenceTs.indexOf(t);
         expect(ease(t), expected[i], reason: '$name($t)');
       }
