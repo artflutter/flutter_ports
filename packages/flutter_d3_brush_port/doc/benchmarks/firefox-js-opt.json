@@ -1,0 +1,28 @@
+{
+  "label": "firefox",
+  "mode": "js-opt",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:161.0) Gecko/20100101 Firefox/161.0",
+  "lines": [
+    {
+      "case": "resize.pointer",
+      "ns": 43.86450945626478,
+      "min": 32.32121749408984,
+      "max": 152.3714539007092,
+      "sink": 1
+    },
+    {
+      "case": "hitTest",
+      "ns": 27.669270833333332,
+      "min": 24.4140625,
+      "max": 681.9661458333334,
+      "sink": 1
+    },
+    {
+      "case": "filter.2400",
+      "ns": 7.716049382716049,
+      "min": 0,
+      "max": 15.432098765432098,
+      "sink": 1
+    }
+  ]
+}

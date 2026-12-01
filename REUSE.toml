@@ -533,3 +533,10 @@ path = "packages/flutter_d3_fetch_port/**"
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2016-2021 Mike Bostock"
 SPDX-License-Identifier = "ISC"
+
+# d3-brush: upstream notice only.
+[[annotations]]
+path = "packages/flutter_d3_brush_port/**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2010-2021 Mike Bostock"
+SPDX-License-Identifier = "ISC"

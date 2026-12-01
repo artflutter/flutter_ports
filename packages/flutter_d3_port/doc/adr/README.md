@@ -39,4 +39,5 @@ The list below comes from the header of each ADR (`dart run tool/adr_index.dart`
 - [0034](0034-force-native-forms.md) Native forms of d3-force: accepted.
 - [0035](0035-zoom-native-forms.md) Native forms of d3-zoom: accepted.
 - [0036](0036-fetch-native-forms.md) Native forms of d3-fetch: accepted.
+- [0037](0037-brush-native-forms.md) Native forms of d3-brush: accepted.
 <!-- adr-index:end -->

@@ -1,0 +1,28 @@
+{
+  "label": "android-firefox",
+  "mode": "js-opt",
+  "userAgent": "Mozilla/5.0 (Android 17; Mobile; rv:160.0) Gecko/160.0 Firefox/160.0",
+  "lines": [
+    {
+      "case": "resize.pointer",
+      "ns": 19.875763229308006,
+      "min": 18.55071234735414,
+      "max": 19.875763229308006,
+      "sink": 1
+    },
+    {
+      "case": "hitTest",
+      "ns": 15.956903594771243,
+      "min": 14.893110021786493,
+      "max": 17.02069716775599,
+      "sink": 1
+    },
+    {
+      "case": "filter.2400",
+      "ns": 3.023705853894533,
+      "min": 2.822125463634898,
+      "max": 3.2252862441541685,
+      "sink": 1
+    }
+  ]
+}

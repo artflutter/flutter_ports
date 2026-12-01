@@ -1,0 +1,111 @@
+// Original code, not ported from d3-brush: native Flutter input and lifecycle.
+// Keep input steps separate so assertions and traces remain easy to compare.
+// ignore_for_file: cascade_invocations
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_d3_brush_port/flutter_d3_brush_port.dart';
+import 'package:flutter_d3_timer_port/d3_timer.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/fake_clock.dart';
+
+void main() {
+  for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
+    testWidgets('$kind creates, moves, resizes and cancels', (tester) async {
+      final controller = D3BrushController(
+        behavior: brush()..extent = const BrushExtent(0, 0, 100, 100),
+      );
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Center(
+            child: SizedBox(
+              width: 100,
+              height: 100,
+              child: D3BrushView(
+                controller: controller,
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+        ),
+      );
+      final origin = tester.getTopLeft(find.byType(D3BrushView));
+      final gesture = await tester.startGesture(
+        origin + const Offset(20, 20),
+        kind: kind,
+      );
+      await gesture.moveTo(origin + const Offset(80, 80));
+      await gesture.up();
+      await tester.pump();
+      expect((controller.value! as BrushSelection2D).x1, 80);
+      final drag = await tester.startGesture(
+        origin + const Offset(50, 50),
+        kind: kind,
+      );
+      await drag.moveTo(origin + const Offset(60, 60));
+      await drag.up();
+      expect(controller.behavior.x0, 30);
+      final resize = await tester.startGesture(
+        origin + const Offset(90, 90),
+        kind: kind,
+      );
+      await resize.moveTo(origin + const Offset(95, 95));
+      await resize.cancel();
+      await tester.pump();
+      expect(controller.behavior.x1, 95);
+      expect(controller.behavior.isActive, isFalse);
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+    });
+  }
+
+  testWidgets('keyboard nudge and escape clear', (tester) async {
+    final controller = D3BrushController(
+      behavior: brushX()..extent = const BrushExtent(0, 0, 100, 100),
+    );
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: SizedBox(
+            width: 100,
+            height: 100,
+            child: D3BrushView(
+              controller: controller,
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(D3BrushView));
+    await tester.pump();
+    controller.move(const BrushSelection1D(20, 80));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    expect((controller.value! as BrushSelection1D).v0, 21);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    expect(controller.value, isNull);
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
+  });
+
+  testWidgets('animated move and interruption settle', (tester) async {
+    final clock = FakeClock();
+    final previous = setTimerClock(clock);
+    addTearDown(() => setTimerClock(previous));
+    final controller = D3BrushController(
+      behavior: brush()..extent = const BrushExtent(0, 0, 100, 100),
+    );
+    controller.move(const BrushSelection2D(10, 10, 30, 30));
+    controller.move(const BrushSelection2D(30, 30, 80, 80), duration: 100);
+    clock.advance(51);
+    expect(controller.behavior.x0, closeTo(20.2, 0.001));
+    controller.behavior.interrupt();
+    controller.clear();
+    expect(controller.value, isNull);
+    controller.dispose();
+  });
+}

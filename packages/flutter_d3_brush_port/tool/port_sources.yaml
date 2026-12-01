@@ -1,0 +1,20 @@
+marker: d3-brush
+
+sources:
+  - header: d3-brush
+    version: "v3.0.0"
+    version_source: d3BrushVersion in packages/flutter_d3_brush_port/lib/src/upstream.dart
+    url: https://github.com/d3/d3-brush
+    language: js
+    spdx: ISC
+    holder: Mike Bostock
+    pin:
+      kind: submodule
+      path: third_party/d3-brush
+      ref: "v3.0.0"
+      commit: ec2bce6f15074a9ead7f9a84c61335be51c123a3
+    targets:
+      - source: src/
+        dart: packages/flutter_d3_brush_port/lib/src/
+      - source: test/
+        dart: packages/flutter_d3_brush_port/test/

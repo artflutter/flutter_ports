@@ -3,6 +3,17 @@ import 'package:flutter_d3_port/d3.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('the bundle exports the typed d3-brush API', () {
+    expect(d3BrushVersion, '3.0.0');
+    final controller = brushX()
+      ..extent = const BrushExtent(0, 0, 100, 100)
+      ..move(const BrushSelection1D(20, 80));
+    final selection = brushSelection(controller)! as BrushSelection1D;
+    expect([selection.v0, selection.v1], [20, 80]);
+    expect(controller.hitTest(20, 50), BrushHandle.w);
+    controller.clear();
+    expect(brushSelection(controller), isNull);
+  });
   test('the bundle exports the typed d3-polygon API', () {
     const points = <PolygonPoint>[(0, 0), (0, 1), (1, 1), (1, 0)];
     expect(d3PolygonVersion, '3.0.1');

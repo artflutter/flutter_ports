@@ -2122,3 +2122,12 @@ retain only the upstream Mike Bostock notice. `apps/d3_demo?tab=polygon` caches
 geometry on vertex edits and computes only containment on hover; its canvas is
 repaint-only and its readout uses a narrow listener. `tool/check_polygon_pin.py`
 runs beside the existing shell checker in Melos and CI; no shell file is changed.
+
+## d3-brush
+
+`packages/flutter_d3_brush_port` ports d3-brush 3.0.0 (D3 ADR 0037).
+`d3_brush.dart` is pure Dart; the Flutter entry adds a notifier, view and painter.
+The typed selection state machine supports xy/x/y, eight handles, crossing,
+clamping, keyboard modifiers, programmatic moves and dispatch. The demo uses
+repaint listeners and unboxed point buffers. The Python pin check runs beside
+the existing shell checker; this port changes no shell files.

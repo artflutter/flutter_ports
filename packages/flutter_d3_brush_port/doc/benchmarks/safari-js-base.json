@@ -1,0 +1,28 @@
+{
+  "label": "safari",
+  "mode": "js-base",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Safari/605.1.15",
+  "lines": [
+    {
+      "case": "resize.pointer",
+      "ns": 15.650040064102564,
+      "min": 11.476696047008547,
+      "max": 46.95012019230769,
+      "sink": 1
+    },
+    {
+      "case": "hitTest",
+      "ns": 8.156145601336302,
+      "min": 7.068659521158129,
+      "max": 9.243631681514477,
+      "sink": 1
+    },
+    {
+      "case": "filter.2400",
+      "ns": 1.3932011782501392,
+      "min": 1.3932011782501392,
+      "max": 1.5922299180001591,
+      "sink": 1
+    }
+  ]
+}
