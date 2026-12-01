@@ -141,6 +141,19 @@ class _ChromaticDemoPageState()
   bool _animating = false;
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (!visible) {
+      if (_waveAnim.isAnimating) {
+        _waveAnim.stop(canceled: false);
+      }
+    } else if (_animating && !_waveAnim.isAnimating) {
+      _waveAnim.repeat();
+    }
+  }
+
+  @override
   void dispose() {
     _waveAnim.dispose();
     _hotspot.dispose();

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' show PointMode;
 
+import 'package:d3_demo/demo_timer_clock.dart';
 import 'package:flutter_d3_scale_port/d3_scale.dart';
 import 'package:flutter_d3_timer_port/flutter_d3_timer_port.dart' as d3timer;
 import 'package:flutter_d3_zoom_port/flutter_d3_zoom_port.dart';
@@ -86,7 +87,6 @@ class _ZoomDemoPageState()
     dataset: _sharedDataset,
   );
 
-  d3timer.TimerClock? _previousClock;
   bool _tickerActive = false;
   bool _lockScaleExtent = true;
   bool _lockTranslateExtent = false;
@@ -98,23 +98,21 @@ class _ZoomDemoPageState()
     if (active == _tickerActive) return;
     _tickerActive = active;
     if (active) {
-      _previousClock = d3timer.setTimerClock(_clock);
+      DemoTimerClockCoordinator.activate(_clock);
     } else {
       _controller.interrupt();
-      if (_previousClock case final prev?) {
-        d3timer.setTimerClock(prev);
-        _previousClock = null;
-      }
+      DemoTimerClockCoordinator.deactivate(_clock);
     }
   }
 
   @override
   void dispose() {
     _controller.dispose();
-    if (_previousClock case final prev?) {
-      d3timer.setTimerClock(prev);
-      _previousClock = null;
+    if (_tickerActive) {
+      _tickerActive = false;
+      DemoTimerClockCoordinator.deactivate(_clock);
     }
+    _painter.dispose();
     _clock.dispose();
     super.dispose();
   }
@@ -357,6 +355,15 @@ final class _ZoomScatterPainter({
   Color _labelColor = const Color(0xFF475569);
   final Map<String, TextPainter> _labelCache = <String, TextPainter>{};
 
+  void _clearLabels() {
+    for (final tp in _labelCache.values) {
+      tp.dispose();
+    }
+    _labelCache.clear();
+  }
+
+  void dispose() => _clearLabels();
+
   void updateTheme(ColorScheme scheme) {
     _gridPaint.color = scheme.outlineVariant.withValues(alpha: 0.45);
     _axisPaint.color = scheme.outline.withValues(alpha: 0.7);
@@ -365,7 +372,7 @@ final class _ZoomScatterPainter({
     final nextLabel = scheme.onSurfaceVariant;
     if (nextLabel != _labelColor) {
       _labelColor = nextLabel;
-      _labelCache.clear();
+      _clearLabels();
     }
   }
 
@@ -403,7 +410,7 @@ final class _ZoomScatterPainter({
     final existing = _labelCache[text];
     if (existing != null) return existing;
     if (_labelCache.length > 160) {
-      _labelCache.clear();
+      _clearLabels();
     }
     final tp = TextPainter(
       text: TextSpan(

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' show PointMode;
 
+import 'package:d3_demo/demo_timer_clock.dart';
 import 'package:flutter_d3_timer_port/flutter_d3_timer_port.dart' as d3;
 import 'package:material_ui/material_ui.dart';
 
@@ -117,7 +118,6 @@ class _TimerDemoPageState()
   final _model = TimerDemoController();
   late final _clock = d3.FlutterTimerClock(this);
   late final _painter = _TimerPainter(_model);
-  d3.TimerClock? _previous;
   bool _active = false;
 
   @override
@@ -127,19 +127,21 @@ class _TimerDemoPageState()
     if (active == _active) return;
     _active = active;
     if (active) {
-      _previous = d3.setTimerClock(_clock);
+      DemoTimerClockCoordinator.activate(_clock);
       _model.restart();
     } else {
       _model.stop();
-      d3.setTimerClock(_previous!);
-      _previous = null;
+      DemoTimerClockCoordinator.deactivate(_clock);
     }
   }
 
   @override
   void dispose() {
     _model.dispose();
-    if (_previous case final previous?) d3.setTimerClock(previous);
+    if (_active) {
+      _active = false;
+      DemoTimerClockCoordinator.deactivate(_clock);
+    }
     _clock.dispose();
     super.dispose();
   }

@@ -212,6 +212,14 @@ class _PolygonDemoPageState()
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!TickerMode.valuesOf(context).enabled && _highlight.isAnimating) {
+      _highlight.stop(canceled: false);
+    }
+  }
+
+  @override
   void dispose() {
     _model.readout.removeListener(_target);
     _highlight.dispose();

@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  testWidgets('renders all twenty-one D3 demo tabs and interacts cleanly', (
+  testWidgets('renders all thirty D3 demo tabs and interacts cleanly', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(1200, 900));
@@ -376,6 +376,13 @@ void main() {
     await tester.pump();
     expect(find.text('Tokyo → London'), findsOneWidget);
 
+    // Tab 16: DSV demo.
+    await tester.ensureVisible(find.text('DSV'));
+    await tester.pump();
+    await tester.tap(find.text('DSV'));
+    await tester.pump();
+    expect(find.text('DSV'), findsWidgets);
+
     // Tab 17: Scale demo.
     await tester.ensureVisible(find.text('Scale'));
     await tester.pump();
@@ -416,6 +423,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 900));
     expect(find.textContaining('2000 deliveries'), findsOneWidget);
 
+    // Tab 19: Timer demo.
+    await tester.ensureVisible(find.text('Timer'));
+    await tester.pump();
+    await tester.tap(find.text('Timer'));
+    await tester.pump(const Duration(milliseconds: 17));
+    expect(find.text('Time, together'), findsOneWidget);
+
     // Tab 20: Ease demo.
     await tester.ensureVisible(find.text('Ease'));
     await tester.pump();
@@ -425,6 +439,20 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('ease.family.bounce')));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('easeBounceInOut'), findsOneWidget);
+
+    // Tab 21: Force demo.
+    await tester.ensureVisible(find.text('Force'));
+    await tester.pump();
+    await tester.tap(find.text('Force'));
+    await tester.pump(const Duration(milliseconds: 17));
+    expect(find.text('d3-force'), findsOneWidget);
+
+    // Tab 22: Polygon demo.
+    await tester.ensureVisible(find.text('Polygon'));
+    await tester.pump();
+    await tester.tap(find.text('Polygon'));
+    await tester.pump();
+    expect(find.text('Polygon playground'), findsOneWidget);
 
     // Tab 23: Axis demo.
     await tester.ensureVisible(find.text('Axis'));
@@ -446,14 +474,21 @@ void main() {
     expect(find.text('Pan, Zoom & Smooth Flights'), findsOneWidget);
     expect(find.textContaining('k = 1.00×'), findsOneWidget);
 
-    // Transition demo tab.
-    await tester.ensureVisible(find.text('Transition'));
+    // Tab 25: Brush demo.
+    await tester.ensureVisible(find.text('Brush'));
     await tester.pump();
-    await tester.tap(find.text('Transition'));
+    await tester.tap(find.text('Brush'));
     await tester.pump();
-    expect(find.text('Transition · a choreography studio'), findsOneWidget);
+    expect(find.text('Brush & Explore'), findsOneWidget);
 
-    // Fetch demo tab.
+    // Tab 26: Drag demo.
+    await tester.ensureVisible(find.text('Drag'));
+    await tester.pump();
+    await tester.tap(find.text('Drag'));
+    await tester.pump();
+    expect(find.text('Drag & Shape'), findsOneWidget);
+
+    // Tab 27: Fetch demo.
     await tester.ensureVisible(find.text('Fetch'));
     await tester.pump();
     await tester.tap(find.text('Fetch'));
@@ -463,7 +498,14 @@ void main() {
       findsOneWidget,
     );
 
-    // Selection demo tab.
+    // Tab 28: Transition demo.
+    await tester.ensureVisible(find.text('Transition'));
+    await tester.pump();
+    await tester.tap(find.text('Transition'));
+    await tester.pump();
+    expect(find.text('Transition · a choreography studio'), findsOneWidget);
+
+    // Tab 29: Selection demo.
     await tester.ensureVisible(find.text('Selection'));
     await tester.pump();
     await tester.tap(find.text('Selection'));
@@ -472,7 +514,73 @@ void main() {
       find.text('General Update Pattern (D3Node + D3ScenePainter)'),
       findsOneWidget,
     );
+
+    // Return to static tab and verify zero background tickers remain active.
+    await tester.ensureVisible(find.text('Color'));
+    await tester.pump();
+    await tester.tap(find.text('Color'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    expect(tester.binding.transientCallbackCount, 0);
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'switching between animated/clock tabs pauses inactive tabs with zero '
+    'background tickers and no clock clobbering',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1200, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(const D3DemoApp(initialTab: 28));
+      await tester.pump();
+      expect(find.text('Transition · a choreography studio'), findsOneWidget);
+
+      // Start a transition, then switch down to Zoom (#24).
+      await tester.tap(find.byKey(const ValueKey('transition.morph')));
+      await tester.pump(const Duration(milliseconds: 32));
+
+      await tester.ensureVisible(find.text('Zoom'));
+      await tester.pump();
+      await tester.tap(find.text('Zoom'));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('zoom.fly.alpha')));
+      await tester.pump(const Duration(milliseconds: 32));
+
+      // Switch down from Zoom (#24) to Timer (#19): reverse index order must
+      // not let Zoom clobber Timer's freshly installed FlutterTimerClock.
+      await tester.ensureVisible(find.text('Timer'));
+      await tester.pump();
+      await tester.tap(find.text('Timer'));
+      await tester.pump(const Duration(milliseconds: 17));
+      expect(tester.binding.transientCallbackCount, greaterThan(0));
+
+      // Switch to Force (#21), then Ease (#20), then back to static Color (#0).
+      await tester.ensureVisible(find.text('Force'));
+      await tester.pump();
+      await tester.tap(find.text('Force'));
+      await tester.pump(const Duration(milliseconds: 17));
+      expect(tester.binding.transientCallbackCount, greaterThan(0));
+
+      await tester.ensureVisible(find.text('Ease'));
+      await tester.pump();
+      await tester.tap(find.text('Ease'));
+      await tester.pump(const Duration(milliseconds: 17));
+      expect(tester.binding.transientCallbackCount, greaterThan(0));
+
+      await tester.ensureVisible(find.text('Color'));
+      await tester.pump();
+      await tester.tap(find.text('Color'));
+      await tester.pumpAndSettle();
+      expect(tester.binding.transientCallbackCount, 0);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.binding.transientCallbackCount, 0);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('preserves active page button state across width breakpoint', (
     tester,

@@ -215,6 +215,14 @@ class _DispatchDemoPageState()
   ].join('  ·  ');
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!TickerMode.valuesOf(context).enabled && _ticker.isActive) {
+      _ticker.stop();
+    }
+  }
+
+  @override
   void dispose() {
     _ticker.dispose();
     _painter.dispose();

@@ -43,4 +43,5 @@ The list below comes from the header of each ADR (`dart run tool/adr_index.dart`
 - [0038](0038-drag-native-forms.md) Native forms of d3-drag: accepted.
 - [0039](0039-transition-native-forms.md) Native forms of d3-transition: accepted.
 - [0040](0040-selection-native-forms.md) Native forms of d3-selection: accepted.
+- [0041](0041-d3-bundle-release.md) D3 v7.9.0 umbrella bundle and 0.1.0 release: accepted.
 <!-- adr-index:end -->

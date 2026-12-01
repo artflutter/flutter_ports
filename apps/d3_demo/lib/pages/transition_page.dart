@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:d3_demo/demo_timer_clock.dart';
 import 'package:flutter_d3_color_port/flutter_d3_color_port.dart' as d3color;
 import 'package:flutter_d3_ease_port/d3_ease.dart' as ease;
 import 'package:flutter_d3_interpolate_port/d3_interpolate.dart' as interp;
@@ -530,17 +531,27 @@ class _TransitionDemoPageState()
     if (active == _active) return;
     _active = active;
     if (active) {
-      _vsync.activate();
+      DemoTimerClockCoordinator.activateCustom(_vsync.clock, _vsync.activate);
     } else {
       // The clock change cancels each timer: stop the transitions first.
       _model.interruptAll();
-      _vsync.deactivate();
+      DemoTimerClockCoordinator.deactivate(
+        _vsync.clock,
+        onDeactivate: _vsync.deactivate,
+      );
     }
   }
 
   @override
   void dispose() {
     _model.interruptAll();
+    if (_active) {
+      _active = false;
+      DemoTimerClockCoordinator.deactivate(
+        _vsync.clock,
+        onDeactivate: _vsync.deactivate,
+      );
+    }
     _vsync.dispose();
     if (widget.controller == null) _model.dispose();
     _sprites.dispose();

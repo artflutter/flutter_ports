@@ -80,6 +80,7 @@ class _InterpolateDemoPageState()
   )..addListener(() => _transformT.value = _transformAnim.value);
 
   final ValueNotifier<double> _transformT = ValueNotifier(0.5);
+  bool _transformPlaying = false;
   double _endRotate = 10;
   double _endSkewX = 24;
   double _endScale = 1.25;
@@ -130,6 +131,18 @@ class _InterpolateDemoPageState()
   void initState() {
     super.initState();
     PaintingBinding.instance.systemFonts.addListener(_onSystemFontsChange);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (!visible) {
+      if (_zoomAnim.isAnimating) _zoomAnim.stop(canceled: false);
+      if (_transformAnim.isAnimating) _transformAnim.stop(canceled: false);
+    } else if (_transformPlaying && !_transformAnim.isAnimating) {
+      _transformAnim.repeat(reverse: true);
+    }
   }
 
   @override
@@ -521,13 +534,15 @@ class _InterpolateDemoPageState()
                 ),
                 FilledButton.tonalIcon(
                   icon: Icon(
-                    _transformAnim.isAnimating ? Icons.pause : Icons.play_arrow,
+                    _transformPlaying ? Icons.pause : Icons.play_arrow,
                   ),
-                  label: Text(_transformAnim.isAnimating ? 'Pause' : 'Play'),
+                  label: Text(_transformPlaying ? 'Pause' : 'Play'),
                   onPressed: () {
-                    if (_transformAnim.isAnimating) {
+                    if (_transformPlaying) {
+                      _transformPlaying = false;
                       _transformAnim.stop();
                     } else {
+                      _transformPlaying = true;
                       _transformAnim.repeat(reverse: true);
                     }
                     setState(() {});

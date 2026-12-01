@@ -8,13 +8,14 @@
 /// The `doc/` folder of this package has the roadmap and the parity tracker.
 library;
 
+export 'package:flutter_d3_array_port/flutter_d3_array_port.dart';
 export 'package:flutter_d3_axis_port/flutter_d3_axis_port.dart';
 export 'package:flutter_d3_brush_port/flutter_d3_brush_port.dart';
 export 'package:flutter_d3_chord_port/flutter_d3_chord_port.dart';
 export 'package:flutter_d3_color_port/flutter_d3_color_port.dart';
 export 'package:flutter_d3_contour_port/flutter_d3_contour_port.dart';
 export 'package:flutter_d3_delaunay_port/flutter_d3_delaunay_port.dart';
-export 'package:flutter_d3_dispatch_port/d3_dispatch.dart';
+export 'package:flutter_d3_dispatch_port/flutter_d3_dispatch_port.dart';
 export 'package:flutter_d3_drag_port/flutter_d3_drag_port.dart';
 export 'package:flutter_d3_dsv_port/flutter_d3_dsv_port.dart';
 export 'package:flutter_d3_ease_port/flutter_d3_ease_port.dart';
@@ -25,6 +26,7 @@ export 'package:flutter_d3_geo_port/flutter_d3_geo_port.dart';
 export 'package:flutter_d3_hierarchy_port/flutter_d3_hierarchy_port.dart';
 export 'package:flutter_d3_interpolate_port/flutter_d3_interpolate_port.dart';
 export 'package:flutter_d3_path_port/flutter_d3_path_port.dart';
+export 'package:flutter_d3_polygon_port/flutter_d3_polygon_port.dart';
 export 'package:flutter_d3_port/d3.dart';
 export 'package:flutter_d3_quadtree_port/flutter_d3_quadtree_port.dart';
 export 'package:flutter_d3_random_port/flutter_d3_random_port.dart';

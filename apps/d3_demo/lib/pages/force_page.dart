@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:d3_demo/demo_timer_clock.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_d3_force_port/flutter_d3_force_port.dart' as d3;
 import 'package:flutter_d3_scale_chromatic_port/flutter_d3_scale_chromatic_port.dart'
@@ -401,7 +402,6 @@ class _ForceDemoPageState()
           (recognizer) => recognizer.onStart = _startDrag,
         ),
   };
-  timer.TimerClock? _previous;
   bool _active = false;
   Size _canvasSize = Size.zero;
   ForceDemoNode? _candidate;
@@ -418,29 +418,21 @@ class _ForceDemoPageState()
     if (active == _active) return;
     _active = active;
     if (active) {
-      // The timer page can restore this clock: keep the clock under it.
-      final previous = timer.setTimerClock(_clock);
-      if (!identical(previous, _clock)) _previous = previous;
+      DemoTimerClockCoordinator.activate(_clock);
       _model.start();
     } else {
       _model.stop();
-      _restore();
-    }
-  }
-
-  // The tabs update in order: a tab before this one (the Timer tab) can
-  // install its clock in the same frame, before this tab goes inactive. The
-  // page restores its previous clock only while its own clock is installed.
-  void _restore() {
-    if (timer.now() >= _EpochClock.epoch) {
-      timer.setTimerClock(_previous ?? timer.AsyncTimerClock());
+      DemoTimerClockCoordinator.deactivate(_clock);
     }
   }
 
   @override
   void dispose() {
     _model.stop();
-    if (_active) _restore();
+    if (_active) {
+      _active = false;
+      DemoTimerClockCoordinator.deactivate(_clock);
+    }
     if (widget.controller == null) _model.dispose();
     _clock.dispose();
     _sprite.dispose();

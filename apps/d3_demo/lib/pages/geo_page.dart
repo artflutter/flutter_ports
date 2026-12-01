@@ -410,6 +410,19 @@ class _GeoDemoPageState()
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (!visible) {
+      if (_spinController.isAnimating) {
+        _spinController.stop(canceled: false);
+      }
+    } else if (_autoSpin && !_spinController.isAnimating) {
+      _spinController.repeat();
+    }
+  }
+
+  @override
   void dispose() {
     PaintingBinding.instance.systemFonts.removeListener(_onSystemFontsChange);
     _spinController.dispose();

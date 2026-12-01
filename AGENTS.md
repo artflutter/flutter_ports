@@ -3,7 +3,8 @@
 Dart pub workspace + Melos 8 monorepo of native Dart/Flutter ports of JavaScript chart
 libraries. First port: Chart.js v4.6.1 →
 `packages/flutter_chartjs_port`. Second port: D3 v7.9.0 →
-`packages/flutter_d3_port`, in phase 0 (scaffold and design). Each ported D3 module is a package
+`packages/flutter_d3_port` (version 0.1.0, on pub.dev; all 34 / 34 D3 repositories complete, D3
+ADR 0041). Each ported D3 module is a package
 of its own, as on npm (D3 ADR 0008): d3-color 3.1.0 → `packages/flutter_d3_color_port` (version
 0.3.1, on pub.dev), ported in native Dart forms (D3 ADRs 0007, 0009, 0010 and 0013),
 d3-interpolate 3.0.1 → `packages/flutter_d3_interpolate_port` (D3 ADRs 0011 and 0013, version
@@ -753,17 +754,18 @@ Before a push, run `format:check`, `analyze`, `test --no-select`, `test:web`, `t
   axis a fixed width (`test/live_chart_test.dart`). A `FrameTiming` readout in the status bar shows
   the frame rate. The tests use `test/support/memory_metric_source.dart`, with no
   network.
-- `packages/flutter_d3_port`: the D3 port (library, `publish_to: none` until 0.1.0, ISC), the
-  bundle of the D3 modules, as the npm package `d3`. Phase 0 is in progress. Each ported module is
-  a package of its own (D3 ADR 0008): the bundle depends on it, and `lib/src/d3/index.dart` (the
-  port of `d3/src/index.js`) exports its pure library. `doc/README.md` has the plan and the
-  roadmap.
-  - `lib/d3.dart` (port-only): the pure library, with no Flutter import. It exports
-    `lib/src/d3/index.dart` and `lib/src/upstream.dart` (`d3Version`, `7.9.0`). The index exports
-    the pure library of each module package with all of its names (ADR 0011).
-    `lib/flutter_d3_port.dart` (port-only) exports it and the main library of each module
-    package. `test/port/d3/index_test.dart` reads the names of d3-color and d3-interpolate through
-    the bundle.
+- `packages/flutter_d3_port`: the D3 v7.9.0 umbrella port (library, version `0.1.0`, on pub.dev,
+  ISC; all 34 / 34 D3 repositories complete, D3 ADR 0041), bundling all 30 standalone
+  `flutter_d3_*_port` packages (D3 ADR 0008). `lib/src/d3/index.dart` (the port of `d3/src/index.js`)
+  re-exports all 30 pure libraries with zero ambiguous exports. `doc/README.md` has the overview
+  and `doc/parity.md` tracks all 34 repositories (`34 / 34` complete).
+  - `lib/d3.dart` (port-only): the 100% pure Dart library, with zero Flutter imports. It exports
+    `lib/src/d3/index.dart` and `lib/src/upstream.dart` (`d3Version`, `7.9.0`).
+    `lib/flutter_d3_port.dart` (port-only) exports `d3.dart` and all 30
+    `flutter_d3_*_port/flutter_d3_*_port.dart` Flutter libraries with zero ambiguous exports.
+    `test/specs/d3/d3_test.dart` (port of `d3/test/d3-test.js`) and `test/port/d3/index_test.dart`
+    verify every one of the 30 modules through both barrels on VM, Chrome JS, and Chrome Wasm.
+    `test/docs-test.js` is `n/a: upstream docs site link check`.
   - `test/upstream_test.dart` (`@TestOn('vm')`) compares `d3Version` with
     `third_party/d3/package.json`. It also compares each D3 gitlink with its `commit`. It fails
     on a submodule of `.gitmodules` that no entry of a `packages/*/tool/port_sources.yaml` file

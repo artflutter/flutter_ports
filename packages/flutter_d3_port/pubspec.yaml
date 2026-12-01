@@ -1,10 +1,9 @@
 name: flutter_d3_port
 description: >-
-  A native Dart port of D3 for Flutter. The D3 modules run as Dart code, with
-  no WebView and no JavaScript. Work in progress.
-version: 0.0.2
-# Remove at the first release.
-publish_to: none
+  A native Dart port of D3 v7.9.0 for Flutter covering all 30 D3 modules. Pure
+  Dart algorithms and Flutter Canvas helpers with zero WebView and zero
+  JavaScript.
+version: 0.1.0
 repository: https://github.com/artflutter/flutter_ports/tree/main/packages/flutter_d3_port
 issue_tracker: https://github.com/artflutter/flutter_ports/issues
 topics:
@@ -23,13 +22,14 @@ resolution: workspace
 dependencies:
   flutter:
     sdk: flutter
-  # The D3 modules, one package each, as on npm (D3 ADR 0008). The bundle
-  # index re-exports each of them.
-  flutter_d3_array_port: ^0.1.0
+  # All 30 D3 modules, one standalone package each, as on npm (D3 ADR 0008).
+  # Both d3.dart (pure Dart) and flutter_d3_port.dart (pure + Flutter)
+  # re-export every module with zero ambiguous symbol collisions (D3 ADR 0041).
+  flutter_d3_array_port: ^0.1.2
   flutter_d3_axis_port: ^0.1.0
   flutter_d3_brush_port: ^0.1.0
   flutter_d3_chord_port: ^0.1.0
-  flutter_d3_color_port: ^0.3.0
+  flutter_d3_color_port: ^0.3.1
   flutter_d3_contour_port: ^0.1.0
   flutter_d3_delaunay_port: ^0.1.0
   flutter_d3_dispatch_port: ^0.1.0
@@ -38,18 +38,18 @@ dependencies:
   flutter_d3_ease_port: ^0.1.0
   flutter_d3_fetch_port: ^0.1.0
   flutter_d3_force_port: ^0.1.0
-  flutter_d3_format_port: ^0.1.0
+  flutter_d3_format_port: ^0.1.1
   flutter_d3_geo_port: ^0.1.0
   flutter_d3_hierarchy_port: ^0.1.0
-  flutter_d3_interpolate_port: ^0.3.0
-  flutter_d3_path_port: ^0.1.0
+  flutter_d3_interpolate_port: ^0.3.1
+  flutter_d3_path_port: ^0.1.2
   flutter_d3_polygon_port: ^0.1.0
   flutter_d3_quadtree_port: ^0.1.0
   flutter_d3_random_port: ^0.1.0
-  flutter_d3_scale_chromatic_port: ^0.3.0
+  flutter_d3_scale_chromatic_port: ^0.3.1
   flutter_d3_scale_port: ^0.1.0
   flutter_d3_selection_port: ^0.1.0
-  flutter_d3_shape_port: ^0.1.0
+  flutter_d3_shape_port: ^0.1.1
   flutter_d3_time_format_port: ^0.1.0
   flutter_d3_time_port: ^0.1.0
   flutter_d3_timer_port: ^0.1.0
@@ -58,6 +58,5 @@ dependencies:
 
 dev_dependencies:
   # The tests use package:test. The constraint is the test constraint of
-  # flutter_chartjs_port. 1.31.1 matches the test_api pin of flutter_test in
-  # Flutter 3.47.7 (0.7.12).
+  # flutter_chartjs_port.
   test: ^1.32.0

@@ -19,52 +19,21 @@ and in [ADR 0001](../../../docs/adr/0001-native-ports-not-wrappers.md).
     compares the gitlinks with the pins.
   - Backports and commit pins follow
     [ADR 0006](../../../docs/adr/0006-follow-upstream-between-releases.md).
-- **Progress:** [parity.md](parity.md), with one row for each repository in phase 0.
+- **Progress:** [parity.md](parity.md) — **34 / 34** pinned repositories ported.
 - **Differences:** [differences.md](differences.md), one row for each `DIVERGES` difference.
-- **Modules:** each ported module is a package of its own, as on npm
-  ([D3 ADR 0008](adr/0008-module-packages.md)): d3-color is
-  [`flutter_d3_color_port`](../../flutter_d3_color_port/README.md), with its differences and its
-  speed figures in its `doc/` folder, d3-interpolate is
-  [`flutter_d3_interpolate_port`](../../flutter_d3_interpolate_port/README.md), with its
-  differences and its speed figures in its `doc/` folder, d3-scale-chromatic is
-  [`flutter_d3_scale_chromatic_port`](../../flutter_d3_scale_chromatic_port/README.md), with its
-  differences and its speed figures in its `doc/` folder, d3-path is
-  [`flutter_d3_path_port`](../../flutter_d3_path_port/README.md), with its differences and its
-  speed figures in its `doc/` folder, d3-shape is
-  [`flutter_d3_shape_port`](../../flutter_d3_shape_port/README.md), with its differences and its
-  speed figures in its `doc/` folder, d3-format is
-  [`flutter_d3_format_port`](../../flutter_d3_format_port/README.md), with its differences and its
-  speed figures in its `doc/` folder, d3-array is
-  [`flutter_d3_array_port`](../../flutter_d3_array_port/README.md), with its differences and its
-  speed figures in its `doc/` folder, d3-contour is
-  [`flutter_d3_contour_port`](../../flutter_d3_contour_port/README.md), with its differences and its
-  speed figures in its `doc/` folder, d3-hierarchy is
-  [`flutter_d3_hierarchy_port`](../../flutter_d3_hierarchy_port/README.md), with its differences and
-  its speed figures in its `doc/` folder, d3-quadtree is
-  [`flutter_d3_quadtree_port`](../../flutter_d3_quadtree_port/README.md), with its differences and
-  its speed figures in its `doc/` folder, d3-chord is
-  [`flutter_d3_chord_port`](../../flutter_d3_chord_port/README.md), with its differences and
-  its speed figures in its `doc/` folder, and d3-delaunay (bundling delaunator and
-  robust-predicates `orient2d`) is
-  [`flutter_d3_delaunay_port`](../../flutter_d3_delaunay_port/README.md), with its differences and
-  its speed figures in its `doc/` folder, d3-time is
-  [`flutter_d3_time_port`](../../flutter_d3_time_port/README.md), with its differences and its
-  speed figures in its `doc/` folder, d3-time-format is
-  [`flutter_d3_time_format_port`](../../flutter_d3_time_format_port/README.md), with its
-  differences and its speed figures in its `doc/` folder, d3-random is
-  [`flutter_d3_random_port`](../../flutter_d3_random_port/README.md), with its differences and its
-  speed figures in its `doc/` folder, d3-geo is
-  [`flutter_d3_geo_port`](../../flutter_d3_geo_port/README.md), with its differences and its speed
-  figures in its `doc/` folder, and d3-scale is
-  [`flutter_d3_scale_port`](../../flutter_d3_scale_port/README.md), with its differences and its
-  speed figures in its `doc/` folder.
+- **Modules:** all **30** D3 modules (covering all **34 / 34** pinned repositories, with
+  `internmap` bundled in `flutter_d3_array_port` and `delaunator` + `robust-predicates` `orient2d`
+  bundled in `flutter_d3_delaunay_port`) are ported as standalone packages under `packages/`
+  ([D3 ADR 0008](adr/0008-module-packages.md)) and re-exported by `flutter_d3_port` **0.1.0**
+  ([D3 ADR 0041](adr/0041-d3-bundle-release.md)). See [../README.md](../README.md) for the full
+  30-package table and [parity.md](parity.md) for per-repository status.
 - **Upstream after the pins:** [upstream-ledger.md](upstream-ledger.md) lists the upstream commits
   after each pinned tag, with one section for each repository.
 - **Porting flow:** [porting-flow.md](porting-flow.md) (proposed) gives the life cycle of one
   module, the decisions, the test harness, the tools and the phases.
 - **Prior art:** [prior-art/](prior-art/README.md), the D3 packages for Dart and Flutter. They are
   prior art only, not sources (AGENTS.md rule 1).
-- **Gallery:** `apps/d3_gallery`, from phase 4.
+- **Showcase & Gallery:** `apps/d3_demo` (all 30 modules) and `apps/d3_gallery`.
 - **License:** the code of the port is ISC, as upstream ([LICENSE](../LICENSE)). D3 ADR 0001 lists
   the other license components. Each component comes with the change that ports its code.
 
@@ -108,15 +77,13 @@ cases are static counts of the `it(` and `test(` calls. Loops make more cases at
 
 ## Roadmap
 
-**Status (2026-11-16).** Phase 0 is in progress. d3-color is ported ahead of phase 2, in the
-native Dart forms of [D3 ADR 0007](adr/0007-native-dart-forms.md) and
-[D3 ADR 0010](adr/0010-native-values-and-factories.md): no JS runtime, typed `double` channels and
-Dart constructors. It is the package `flutter_d3_color_port`, as `d3-color` is a
-package of its own on npm ([D3 ADR 0008](adr/0008-module-packages.md)). d3-interpolate is ported
-ahead of phases 2, 6 and 7, also `zoom.js` and `transform/`, in the native forms of
-[D3 ADR 0011](adr/0011-interpolate-native-forms.md): typed values, color objects as results, and
-the parts of a `Matrix4` in place of the transform texts. It is the package
-`flutter_d3_interpolate_port`. This package re-exports both.
+**Status (2026-12-01).** Complete (`34 / 34` pinned upstream repositories). All 30 D3 v7.9.0
+modules are ported in the native, statically typed Dart forms of
+[D3 ADR 0007](adr/0007-native-dart-forms.md) and [D3 ADR 0008](adr/0008-module-packages.md)
+(zero JS runtime, zero `dynamic`) as standalone pub packages, and re-exported by the
+`flutter_d3_port` **0.1.0** umbrella package ([D3 ADR 0041](adr/0041-d3-bundle-release.md)).
+The live 30-module showcase is in `apps/d3_demo` and the Observable-style gallery is in
+`apps/d3_gallery`.
 
 | Phase | Scope | Exit criteria |
 |---|---|---|
@@ -211,11 +178,11 @@ The bundle exports `flutter_d3_polygon_port`: the five d3-polygon 3.0.1 geometry
 operations with `PolygonPoint` double records and zero runtime dependencies
 (D3 ADR 0033). The demo includes a Polygon tab with draggable vertices.
 
-The bundle also exports [flutter_d3_fetch_port](../../flutter_d3_fetch_port): pure-Dart
-typed HTTP data loaders (`text`, `buffer`/`bytes`, `blob`/`D3Blob`, `json`/`jsonAs`,
-`dsv`/`csv`/`tsv` + `*As`, `xml`/`html`/`svg`, `FetchRequestInit`, `FetchStatusException`)
-with injectable `http.Client`, plus Flutter `ui.Image` decoding and `AssetBundle`
-helpers (D3 ADR 0036).
+The bundle exports `flutter_d3_drag_port` (D3 ADR 0038): typed `DragBehavior<T>`,
+immutable `DragEvent<T>`, subject offsets, concurrent pointers and gesture-local
+dispatch. The standalone Flutter library adds `D3DragController<T>` and
+`D3DragGestureDetector<T>`. All six source modules and the upstream export test
+are ported; native tests and Node reference traces cover the DOM-free adaptation.
 
 The standalone `flutter_d3_brush_port` implements d3-brush 3.0.0 with a pure Dart
 selection state machine and native Flutter Canvas integration (D3 ADR 0037).
@@ -223,8 +190,8 @@ It supports xy/x/y selections, eight resize handles, typed events, timed moves
 and allocation-free batch point filtering. `apps/d3_demo?tab=brush` demonstrates
 2,400-point scatter brushing and a shared time-series overview.
 
-The bundle exports `flutter_d3_drag_port` (D3 ADR 0038): typed `DragBehavior<T>`,
-immutable `DragEvent<T>`, subject offsets, concurrent pointers and gesture-local
-dispatch. The standalone Flutter library adds `D3DragController<T>` and
-`D3DragGestureDetector<T>`. All six source modules and the upstream export test
-are ported; native tests and Node reference traces cover the DOM-free adaptation.
+The bundle also exports [flutter_d3_fetch_port](../../flutter_d3_fetch_port): pure-Dart
+typed HTTP data loaders (`text`, `buffer`/`bytes`, `blob`/`D3Blob`, `json`/`jsonAs`,
+`dsv`/`csv`/`tsv` + `*As`, `xml`/`html`/`svg`, `FetchRequestInit`, `FetchStatusException`)
+with injectable `http.Client`, plus Flutter `ui.Image` decoding and `AssetBundle`
+helpers (D3 ADR 0036).

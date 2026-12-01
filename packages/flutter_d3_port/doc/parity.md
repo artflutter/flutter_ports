@@ -4,44 +4,13 @@ This file tracks the port of the 34 pinned D3 repositories. Each repository is a
 submodule `third_party/<repo>` at the tag of [`tool/port_sources.yaml`](../tool/port_sources.yaml)
 ([D3 ADR 0001](adr/0001-upstream-sources.md)). Run `dart run melos run upstream` to clone them.
 
-d3-color is the first ported repository (2026-11-15), in the native Dart forms of
-[D3 ADR 0007](adr/0007-native-dart-forms.md), as the package `flutter_d3_color_port`
-([D3 ADR 0008](adr/0008-module-packages.md)). d3-interpolate is the second (2026-11-16), as the
-package `flutter_d3_interpolate_port`, in the native forms of
-[D3 ADR 0011](adr/0011-interpolate-native-forms.md). d3-scale-chromatic is the third (2026-11-26),
-as the package `flutter_d3_scale_chromatic_port`, in the native forms of
-[D3 ADR 0012](adr/0012-scale-chromatic-native-forms.md). d3-path is the fourth (2026-11-26), as the
-package `flutter_d3_path_port`, in the native forms of
-[D3 ADR 0014](adr/0014-path-native-forms.md). d3-shape is the fifth (2026-11-26), as the
-package `flutter_d3_shape_port`, in the native forms of
-[D3 ADR 0015](adr/0015-shape-native-forms.md). d3-format is the sixth (2026-11-26), as the
-package `flutter_d3_format_port`, in the native forms of
-[D3 ADR 0016](adr/0016-format-native-forms.md). d3-array (bundling internmap) is the seventh (2026-11-27), as the
-package `flutter_d3_array_port`, in the native forms of
-[D3 ADR 0017](adr/0017-array-native-forms.md). d3-contour is ported as the
-package `flutter_d3_contour_port`, in the native forms of
-[D3 ADR 0020](adr/0020-contour-native-forms.md). d3-hierarchy is ported as the
-package `flutter_d3_hierarchy_port`, in the native forms of
-[D3 ADR 0018](adr/0018-hierarchy-native-forms.md). d3-quadtree is ported as the
-package `flutter_d3_quadtree_port`, in the native forms of
-[D3 ADR 0019](adr/0019-quadtree-native-forms.md). d3-chord is ported as the
-package `flutter_d3_chord_port`, in the native forms of
-[D3 ADR 0023](adr/0023-chord-native-forms.md). d3-delaunay (bundling delaunator
-and robust-predicates `orient2d`) is ported as the package
-`flutter_d3_delaunay_port`, in the native forms of
-[D3 ADR 0022](adr/0022-delaunay-native-forms.md). d3-time is ported as the package
-`flutter_d3_time_port`, in the native forms of
-[D3 ADR 0021](adr/0021-time-native-forms.md). d3-time-format is ported as the package
-`flutter_d3_time_format_port`, in the native forms of
-[D3 ADR 0025](adr/0025-time-format-native-forms.md). d3-random is ported as the package
-`flutter_d3_random_port`, in the native forms of
-[D3 ADR 0026](adr/0026-random-native-forms.md). d3-geo is ported as the package
-`flutter_d3_geo_port`, in the native forms of
-[D3 ADR 0024](adr/0024-geo-native-forms.md). d3-scale is ported as the package
-`flutter_d3_scale_port`, in the native forms of
-[D3 ADR 0027](adr/0027-scale-native-forms.md). The other rows have the status `not started`. Until
-phase 2, this file has one row for each repository. A person writes it by hand. The status unit is one upstream source file
-(D3 ADR 0001). Thus the status of a repository row applies to each of its source files.
+All **34 / 34** pinned D3 repositories are ported: all 30 standalone `flutter_d3_*_port`
+module packages (bundling `internmap` inside `flutter_d3_array_port` and `delaunator` +
+`robust-predicates` `orient2d` inside `flutter_d3_delaunay_port`), plus the `d3` v7.9.0 umbrella
+bundle `packages/flutter_d3_port` (`0.1.0`, [D3 ADR 0041](adr/0041-d3-bundle-release.md)). Every
+module is implemented in the native, statically typed Dart forms of
+[D3 ADR 0007](adr/0007-native-dart-forms.md) and [D3 ADR 0008](adr/0008-module-packages.md) with
+zero JS runtime. The status unit is one upstream source file (D3 ADR 0001).
 
 From phase 2, tool 6 ([porting-flow.md](porting-flow.md) §4) writes this file from
 `doc/status.yaml`, with one row for each upstream source file. Until then, each port change edits
@@ -80,7 +49,7 @@ The columns:
 
 | Repository | Tag | Source files | Lines | Test files | Cases | Phase | Status |
 |---|---|---:|---:|---:|---:|---|---|
-| [d3](https://github.com/d3/d3/tree/v7.9.0) | v7.9.0 | 1 | 30 | 2 | 2 | 1, then each phase: the bundle index grows with each ported module | not started |
+| [d3](https://github.com/d3/d3/tree/v7.9.0) | v7.9.0 | 1 | 30 | 2 | 2 | 1-8: complete umbrella bundle (`34 / 34` repositories) | ported in `flutter_d3_port` 0.1.0 ([D3 ADR 0041](adr/0041-d3-bundle-release.md)): `src/index.js` re-exports all 30 pure libraries in `d3.dart` and all 30 Flutter libraries in `flutter_d3_port.dart` with zero ambiguous exports; `test/d3-test.js` (all 30 module cases) passes on VM (`--experimental-faster-testing`), Chrome JS, and Chrome Wasm; `test/docs-test.js`: `n/a: upstream docs site link check`. |
 | [d3-array](https://github.com/d3/d3-array/tree/v3.2.4) | v3.2.4 | 61 | 1384 | 65 | 530 | 1: `ticks.js`, `nice.js` and `range.js` (3 files, 86 lines, 42 cases). 2: the other files | ported in the package `flutter_d3_array_port` ([D3 ADR 0017](adr/0017-array-native-forms.md)): 450 upstream cases pass and 81 skip (80 as `diverges: adapt-array-typed-api`, 1 upstream `it.skip`), on the VM, DDC and dart2wasm. |
 | [d3-axis](https://github.com/d3/d3-axis/tree/v3.0.0) | v3.0.0 | 3 | 183 | 2 | 10 | 7 | ported in the package `flutter_d3_axis_port` ([D3 ADR 0032](adr/0032-axis-native-forms.md)): all 3 source files and both upstream test files (10 cases, verified natively without jsdom), plus 28 Node.js reference parity cases, faster-form twins, and Flutter `Canvas` rendering tests, on the VM, Chrome JS and Wasm. |
 | [d3-brush](https://github.com/d3/d3-brush/tree/v3.0.0) | v3.0.0 | 5 | 652 | 1 | 1 | 7 | ported in `flutter_d3_brush_port` (D3 ADR 0037): five sources, upstream export test, Node traces and native interaction tests on VM, Chrome JS and Wasm |
@@ -114,7 +83,7 @@ The columns:
 | [delaunator](https://github.com/mapbox/delaunator/tree/v5.1.0) | v5.1.0 | 1 | 607 | 1 | 14 | 5 | ported in the package `flutter_d3_delaunay_port` ([D3 ADR 0022](adr/0022-delaunay-native-forms.md)): all 14 upstream cases (including all 8 JSON fixtures) pass on the VM. |
 | [internmap](https://github.com/mbostock/internmap/tree/v2.0.3) | v2.0.3 | 1 | 61 | 2 | 8 | 2 | ported in the package `flutter_d3_array_port` ([D3 ADR 0017](adr/0017-array-native-forms.md)): `src/index.js` and both upstream test files (8 static / 14 runtime cases, plus Node.js reference parity) pass on the VM, DDC and dart2wasm. |
 | [robust-predicates](https://github.com/mourner/robust-predicates/tree/v3.0.3) | v3.0.3 | 5 | 1085 | 1 | 8 | 5: `orient2d.js` and `util.js` (2 files, 183 lines). The other three files are `n/a` ([Notes](#notes)) | ported in the package `flutter_d3_delaunay_port` ([D3 ADR 0022](adr/0022-delaunay-native-forms.md)): `src/orient2d.js` and `src/util.js` ported (2 `orient2d`/`orient2dfast` cases including 128×128 grid and 1,000 hard fixtures pass on the VM); `src/incircle.js`, `src/insphere.js` and `src/orient3d.js` are `n/a: unused by d3-delaunay and delaunator` (6 upstream cases skip). |
-| **All 34 repositories** | | **568** | **22216** | **434** | **3837** | | |
+| **All 34 repositories** | | **568** | **22216** | **434** | **3837** | | **34 / 34 complete** |
 | **Without the `d3` bundle** | | **567** | **22186** | **432** | **3835** | | |
 
 ## By phase
@@ -136,9 +105,7 @@ counts all five robust-predicates files.
 
 ## Notes
 
-- **d3.** `src/index.js` re-exports the 30 modules. At run time, `test/d3-test.js` makes one case
-  for each dependency of `package.json` (`test/d3-test.js:10-11`), thus 30 cases.
-  `test/docs-test.js` examines the internal links of the docs site.
+- **d3.** `src/index.js` re-exports all 30 modules (`lib/src/d3/index.dart` and `lib/flutter_d3_port.dart`). At run time, `test/d3-test.js` (`test/specs/d3/d3_test.dart`) runs 30 cases, one for each dependency of `package.json`. `test/docs-test.js` is `n/a: upstream docs site link check`.
 - **delaunator.** The source file is `index.js` at the repository root. It has 607 lines at
   v5.1.0. The v5.0.1 file of the d3 v7.9.0 `yarn.lock` has 480 lines. Most of the added lines are
   JSDoc types.
