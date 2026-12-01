@@ -1,0 +1,1451 @@
+{
+  "label": "macos",
+  "mode": "frames",
+  "frames": 239,
+  "warmupFrames": 60,
+  "allFrames": 533,
+  "allFramesOver8ms": 1,
+  "buildP95Us": 969,
+  "buildMaxUs": 2996,
+  "rasterP95Us": 1608,
+  "rasterMaxUs": 2068,
+  "totalP95Us": 2870,
+  "totalMaxUs": 5190,
+  "samples": [
+    {
+      "vsyncUs": 2709339728328,
+      "buildUs": 162,
+      "rasterUs": 435,
+      "totalUs": 682
+    },
+    {
+      "vsyncUs": 2709339744998,
+      "buildUs": 355,
+      "rasterUs": 1703,
+      "totalUs": 2275
+    },
+    {
+      "vsyncUs": 2709339761665,
+      "buildUs": 381,
+      "rasterUs": 1401,
+      "totalUs": 1944
+    },
+    {
+      "vsyncUs": 2709339778334,
+      "buildUs": 528,
+      "rasterUs": 1251,
+      "totalUs": 1990
+    },
+    {
+      "vsyncUs": 2709339795000,
+      "buildUs": 2996,
+      "rasterUs": 587,
+      "totalUs": 5190
+    },
+    {
+      "vsyncUs": 2709339811665,
+      "buildUs": 488,
+      "rasterUs": 1671,
+      "totalUs": 2355
+    },
+    {
+      "vsyncUs": 2709339828332,
+      "buildUs": 409,
+      "rasterUs": 1561,
+      "totalUs": 2816
+    },
+    {
+      "vsyncUs": 2709339844996,
+      "buildUs": 373,
+      "rasterUs": 1419,
+      "totalUs": 2833
+    },
+    {
+      "vsyncUs": 2709339861663,
+      "buildUs": 449,
+      "rasterUs": 1524,
+      "totalUs": 2220
+    },
+    {
+      "vsyncUs": 2709339878330,
+      "buildUs": 461,
+      "rasterUs": 1474,
+      "totalUs": 2408
+    },
+    {
+      "vsyncUs": 2709339895015,
+      "buildUs": 405,
+      "rasterUs": 1191,
+      "totalUs": 3612
+    },
+    {
+      "vsyncUs": 2709339911664,
+      "buildUs": 1450,
+      "rasterUs": 1521,
+      "totalUs": 3798
+    },
+    {
+      "vsyncUs": 2709339928331,
+      "buildUs": 657,
+      "rasterUs": 1316,
+      "totalUs": 2135
+    },
+    {
+      "vsyncUs": 2709339944997,
+      "buildUs": 541,
+      "rasterUs": 1840,
+      "totalUs": 2620
+    },
+    {
+      "vsyncUs": 2709339961664,
+      "buildUs": 222,
+      "rasterUs": 640,
+      "totalUs": 986
+    },
+    {
+      "vsyncUs": 2709339978330,
+      "buildUs": 270,
+      "rasterUs": 623,
+      "totalUs": 998
+    },
+    {
+      "vsyncUs": 2709339994996,
+      "buildUs": 138,
+      "rasterUs": 426,
+      "totalUs": 652
+    },
+    {
+      "vsyncUs": 2709340011662,
+      "buildUs": 118,
+      "rasterUs": 402,
+      "totalUs": 601
+    },
+    {
+      "vsyncUs": 2709340028328,
+      "buildUs": 405,
+      "rasterUs": 387,
+      "totalUs": 871
+    },
+    {
+      "vsyncUs": 2709340044994,
+      "buildUs": 116,
+      "rasterUs": 290,
+      "totalUs": 979
+    },
+    {
+      "vsyncUs": 2709340061661,
+      "buildUs": 104,
+      "rasterUs": 315,
+      "totalUs": 508
+    },
+    {
+      "vsyncUs": 2709340078327,
+      "buildUs": 109,
+      "rasterUs": 309,
+      "totalUs": 986
+    },
+    {
+      "vsyncUs": 2709340094995,
+      "buildUs": 133,
+      "rasterUs": 384,
+      "totalUs": 603
+    },
+    {
+      "vsyncUs": 2709340111661,
+      "buildUs": 124,
+      "rasterUs": 363,
+      "totalUs": 571
+    },
+    {
+      "vsyncUs": 2709340128327,
+      "buildUs": 112,
+      "rasterUs": 337,
+      "totalUs": 529
+    },
+    {
+      "vsyncUs": 2709340144993,
+      "buildUs": 346,
+      "rasterUs": 274,
+      "totalUs": 693
+    },
+    {
+      "vsyncUs": 2709340161660,
+      "buildUs": 64,
+      "rasterUs": 250,
+      "totalUs": 388
+    },
+    {
+      "vsyncUs": 2709340178327,
+      "buildUs": 113,
+      "rasterUs": 389,
+      "totalUs": 587
+    },
+    {
+      "vsyncUs": 2709340194995,
+      "buildUs": 136,
+      "rasterUs": 409,
+      "totalUs": 1155
+    },
+    {
+      "vsyncUs": 2709340211662,
+      "buildUs": 132,
+      "rasterUs": 388,
+      "totalUs": 614
+    },
+    {
+      "vsyncUs": 2709340228329,
+      "buildUs": 163,
+      "rasterUs": 423,
+      "totalUs": 1223
+    },
+    {
+      "vsyncUs": 2709340244995,
+      "buildUs": 438,
+      "rasterUs": 405,
+      "totalUs": 936
+    },
+    {
+      "vsyncUs": 2709340261662,
+      "buildUs": 136,
+      "rasterUs": 391,
+      "totalUs": 1144
+    },
+    {
+      "vsyncUs": 2709340278327,
+      "buildUs": 114,
+      "rasterUs": 433,
+      "totalUs": 1129
+    },
+    {
+      "vsyncUs": 2709340294995,
+      "buildUs": 197,
+      "rasterUs": 508,
+      "totalUs": 1376
+    },
+    {
+      "vsyncUs": 2709340311661,
+      "buildUs": 157,
+      "rasterUs": 506,
+      "totalUs": 1285
+    },
+    {
+      "vsyncUs": 2709340328327,
+      "buildUs": 174,
+      "rasterUs": 459,
+      "totalUs": 726
+    },
+    {
+      "vsyncUs": 2709340344994,
+      "buildUs": 137,
+      "rasterUs": 405,
+      "totalUs": 625
+    },
+    {
+      "vsyncUs": 2709340361660,
+      "buildUs": 501,
+      "rasterUs": 453,
+      "totalUs": 1571
+    },
+    {
+      "vsyncUs": 2709340378328,
+      "buildUs": 129,
+      "rasterUs": 371,
+      "totalUs": 582
+    },
+    {
+      "vsyncUs": 2709340394994,
+      "buildUs": 136,
+      "rasterUs": 325,
+      "totalUs": 1060
+    },
+    {
+      "vsyncUs": 2709340411660,
+      "buildUs": 116,
+      "rasterUs": 424,
+      "totalUs": 619
+    },
+    {
+      "vsyncUs": 2709340428327,
+      "buildUs": 103,
+      "rasterUs": 344,
+      "totalUs": 1064
+    },
+    {
+      "vsyncUs": 2709340444992,
+      "buildUs": 78,
+      "rasterUs": 309,
+      "totalUs": 474
+    },
+    {
+      "vsyncUs": 2709340461660,
+      "buildUs": 143,
+      "rasterUs": 466,
+      "totalUs": 703
+    },
+    {
+      "vsyncUs": 2709340478326,
+      "buildUs": 579,
+      "rasterUs": 337,
+      "totalUs": 1014
+    },
+    {
+      "vsyncUs": 2709340494992,
+      "buildUs": 133,
+      "rasterUs": 403,
+      "totalUs": 1128
+    },
+    {
+      "vsyncUs": 2709340511659,
+      "buildUs": 199,
+      "rasterUs": 679,
+      "totalUs": 1018
+    },
+    {
+      "vsyncUs": 2709340528326,
+      "buildUs": 187,
+      "rasterUs": 508,
+      "totalUs": 1287
+    },
+    {
+      "vsyncUs": 2709340544992,
+      "buildUs": 127,
+      "rasterUs": 376,
+      "totalUs": 574
+    },
+    {
+      "vsyncUs": 2709340561658,
+      "buildUs": 114,
+      "rasterUs": 346,
+      "totalUs": 537
+    },
+    {
+      "vsyncUs": 2709340578328,
+      "buildUs": 969,
+      "rasterUs": 816,
+      "totalUs": 2601
+    },
+    {
+      "vsyncUs": 2709340594995,
+      "buildUs": 302,
+      "rasterUs": 658,
+      "totalUs": 1082
+    },
+    {
+      "vsyncUs": 2709340611661,
+      "buildUs": 196,
+      "rasterUs": 493,
+      "totalUs": 1331
+    },
+    {
+      "vsyncUs": 2709340628327,
+      "buildUs": 155,
+      "rasterUs": 432,
+      "totalUs": 1208
+    },
+    {
+      "vsyncUs": 2709340644993,
+      "buildUs": 146,
+      "rasterUs": 402,
+      "totalUs": 627
+    },
+    {
+      "vsyncUs": 2709340661658,
+      "buildUs": 223,
+      "rasterUs": 374,
+      "totalUs": 1182
+    },
+    {
+      "vsyncUs": 2709340678325,
+      "buildUs": 171,
+      "rasterUs": 381,
+      "totalUs": 670
+    },
+    {
+      "vsyncUs": 2709340694992,
+      "buildUs": 673,
+      "rasterUs": 445,
+      "totalUs": 1737
+    },
+    {
+      "vsyncUs": 2709340711659,
+      "buildUs": 163,
+      "rasterUs": 507,
+      "totalUs": 1301
+    },
+    {
+      "vsyncUs": 2709340728325,
+      "buildUs": 136,
+      "rasterUs": 442,
+      "totalUs": 677
+    },
+    {
+      "vsyncUs": 2709340744991,
+      "buildUs": 124,
+      "rasterUs": 436,
+      "totalUs": 665
+    },
+    {
+      "vsyncUs": 2709340761658,
+      "buildUs": 147,
+      "rasterUs": 449,
+      "totalUs": 706
+    },
+    {
+      "vsyncUs": 2709340778325,
+      "buildUs": 110,
+      "rasterUs": 1353,
+      "totalUs": 1560
+    },
+    {
+      "vsyncUs": 2709340794995,
+      "buildUs": 361,
+      "rasterUs": 1417,
+      "totalUs": 1929
+    },
+    {
+      "vsyncUs": 2709340811658,
+      "buildUs": 786,
+      "rasterUs": 549,
+      "totalUs": 1964
+    },
+    {
+      "vsyncUs": 2709340828325,
+      "buildUs": 536,
+      "rasterUs": 1669,
+      "totalUs": 2427
+    },
+    {
+      "vsyncUs": 2709340844996,
+      "buildUs": 354,
+      "rasterUs": 1243,
+      "totalUs": 2495
+    },
+    {
+      "vsyncUs": 2709340861661,
+      "buildUs": 607,
+      "rasterUs": 1100,
+      "totalUs": 1918
+    },
+    {
+      "vsyncUs": 2709340878327,
+      "buildUs": 209,
+      "rasterUs": 541,
+      "totalUs": 1354
+    },
+    {
+      "vsyncUs": 2709340894992,
+      "buildUs": 137,
+      "rasterUs": 373,
+      "totalUs": 579
+    },
+    {
+      "vsyncUs": 2709340911657,
+      "buildUs": 90,
+      "rasterUs": 247,
+      "totalUs": 396
+    },
+    {
+      "vsyncUs": 2709340928324,
+      "buildUs": 494,
+      "rasterUs": 375,
+      "totalUs": 1428
+    },
+    {
+      "vsyncUs": 2709340944991,
+      "buildUs": 84,
+      "rasterUs": 287,
+      "totalUs": 438
+    },
+    {
+      "vsyncUs": 2709340961657,
+      "buildUs": 117,
+      "rasterUs": 290,
+      "totalUs": 991
+    },
+    {
+      "vsyncUs": 2709340978327,
+      "buildUs": 346,
+      "rasterUs": 1289,
+      "totalUs": 1775
+    },
+    {
+      "vsyncUs": 2709340994993,
+      "buildUs": 362,
+      "rasterUs": 1062,
+      "totalUs": 2165
+    },
+    {
+      "vsyncUs": 2709341011660,
+      "buildUs": 302,
+      "rasterUs": 1029,
+      "totalUs": 2077
+    },
+    {
+      "vsyncUs": 2709341028326,
+      "buildUs": 249,
+      "rasterUs": 1077,
+      "totalUs": 1455
+    },
+    {
+      "vsyncUs": 2709341044993,
+      "buildUs": 1099,
+      "rasterUs": 980,
+      "totalUs": 2821
+    },
+    {
+      "vsyncUs": 2709341061660,
+      "buildUs": 338,
+      "rasterUs": 1625,
+      "totalUs": 2086
+    },
+    {
+      "vsyncUs": 2709341078326,
+      "buildUs": 397,
+      "rasterUs": 1823,
+      "totalUs": 2438
+    },
+    {
+      "vsyncUs": 2709341094992,
+      "buildUs": 311,
+      "rasterUs": 1688,
+      "totalUs": 2870
+    },
+    {
+      "vsyncUs": 2709341111657,
+      "buildUs": 180,
+      "rasterUs": 640,
+      "totalUs": 944
+    },
+    {
+      "vsyncUs": 2709341128325,
+      "buildUs": 206,
+      "rasterUs": 626,
+      "totalUs": 950
+    },
+    {
+      "vsyncUs": 2709341144992,
+      "buildUs": 208,
+      "rasterUs": 481,
+      "totalUs": 795
+    },
+    {
+      "vsyncUs": 2709341161659,
+      "buildUs": 586,
+      "rasterUs": 473,
+      "totalUs": 1697
+    },
+    {
+      "vsyncUs": 2709341178324,
+      "buildUs": 88,
+      "rasterUs": 284,
+      "totalUs": 1003
+    },
+    {
+      "vsyncUs": 2709341194990,
+      "buildUs": 64,
+      "rasterUs": 242,
+      "totalUs": 883
+    },
+    {
+      "vsyncUs": 2709341211656,
+      "buildUs": 64,
+      "rasterUs": 263,
+      "totalUs": 415
+    },
+    {
+      "vsyncUs": 2709341228323,
+      "buildUs": 63,
+      "rasterUs": 276,
+      "totalUs": 424
+    },
+    {
+      "vsyncUs": 2709341244990,
+      "buildUs": 78,
+      "rasterUs": 277,
+      "totalUs": 953
+    },
+    {
+      "vsyncUs": 2709341261658,
+      "buildUs": 837,
+      "rasterUs": 665,
+      "totalUs": 2172
+    },
+    {
+      "vsyncUs": 2709341278326,
+      "buildUs": 216,
+      "rasterUs": 557,
+      "totalUs": 1452
+    },
+    {
+      "vsyncUs": 2709341294990,
+      "buildUs": 170,
+      "rasterUs": 543,
+      "totalUs": 796
+    },
+    {
+      "vsyncUs": 2709341311658,
+      "buildUs": 192,
+      "rasterUs": 438,
+      "totalUs": 1266
+    },
+    {
+      "vsyncUs": 2709341328325,
+      "buildUs": 165,
+      "rasterUs": 389,
+      "totalUs": 637
+    },
+    {
+      "vsyncUs": 2709341344992,
+      "buildUs": 167,
+      "rasterUs": 390,
+      "totalUs": 1181
+    },
+    {
+      "vsyncUs": 2709341361656,
+      "buildUs": 71,
+      "rasterUs": 232,
+      "totalUs": 375
+    },
+    {
+      "vsyncUs": 2709341378323,
+      "buildUs": 370,
+      "rasterUs": 265,
+      "totalUs": 1213
+    },
+    {
+      "vsyncUs": 2709341394989,
+      "buildUs": 99,
+      "rasterUs": 348,
+      "totalUs": 534
+    },
+    {
+      "vsyncUs": 2709341411656,
+      "buildUs": 114,
+      "rasterUs": 403,
+      "totalUs": 606
+    },
+    {
+      "vsyncUs": 2709341428322,
+      "buildUs": 91,
+      "rasterUs": 337,
+      "totalUs": 508
+    },
+    {
+      "vsyncUs": 2709341444990,
+      "buildUs": 126,
+      "rasterUs": 377,
+      "totalUs": 590
+    },
+    {
+      "vsyncUs": 2709341461656,
+      "buildUs": 99,
+      "rasterUs": 401,
+      "totalUs": 593
+    },
+    {
+      "vsyncUs": 2709341478322,
+      "buildUs": 702,
+      "rasterUs": 386,
+      "totalUs": 1718
+    },
+    {
+      "vsyncUs": 2709341494989,
+      "buildUs": 105,
+      "rasterUs": 386,
+      "totalUs": 582
+    },
+    {
+      "vsyncUs": 2709341511656,
+      "buildUs": 101,
+      "rasterUs": 379,
+      "totalUs": 764
+    },
+    {
+      "vsyncUs": 2709341528326,
+      "buildUs": 740,
+      "rasterUs": 1385,
+      "totalUs": 2453
+    },
+    {
+      "vsyncUs": 2709341544992,
+      "buildUs": 371,
+      "rasterUs": 1656,
+      "totalUs": 2141
+    },
+    {
+      "vsyncUs": 2709341561658,
+      "buildUs": 268,
+      "rasterUs": 642,
+      "totalUs": 1009
+    },
+    {
+      "vsyncUs": 2709341578322,
+      "buildUs": 805,
+      "rasterUs": 478,
+      "totalUs": 1875
+    },
+    {
+      "vsyncUs": 2709341594988,
+      "buildUs": 90,
+      "rasterUs": 308,
+      "totalUs": 952
+    },
+    {
+      "vsyncUs": 2709341611658,
+      "buildUs": 235,
+      "rasterUs": 954,
+      "totalUs": 1313
+    },
+    {
+      "vsyncUs": 2709341628324,
+      "buildUs": 312,
+      "rasterUs": 1047,
+      "totalUs": 1493
+    },
+    {
+      "vsyncUs": 2709341644991,
+      "buildUs": 283,
+      "rasterUs": 1188,
+      "totalUs": 1605
+    },
+    {
+      "vsyncUs": 2709341661658,
+      "buildUs": 2399,
+      "rasterUs": 1608,
+      "totalUs": 4246
+    },
+    {
+      "vsyncUs": 2709341678323,
+      "buildUs": 573,
+      "rasterUs": 505,
+      "totalUs": 1676
+    },
+    {
+      "vsyncUs": 2709341694993,
+      "buildUs": 367,
+      "rasterUs": 1433,
+      "totalUs": 1989
+    },
+    {
+      "vsyncUs": 2709341711654,
+      "buildUs": 133,
+      "rasterUs": 356,
+      "totalUs": 564
+    },
+    {
+      "vsyncUs": 2709341728328,
+      "buildUs": 437,
+      "rasterUs": 1305,
+      "totalUs": 2527
+    },
+    {
+      "vsyncUs": 2709341744997,
+      "buildUs": 419,
+      "rasterUs": 1496,
+      "totalUs": 2216
+    },
+    {
+      "vsyncUs": 2709341761656,
+      "buildUs": 193,
+      "rasterUs": 562,
+      "totalUs": 858
+    },
+    {
+      "vsyncUs": 2709341778330,
+      "buildUs": 420,
+      "rasterUs": 1595,
+      "totalUs": 2205
+    },
+    {
+      "vsyncUs": 2709341794991,
+      "buildUs": 1717,
+      "rasterUs": 1263,
+      "totalUs": 3882
+    },
+    {
+      "vsyncUs": 2709341811657,
+      "buildUs": 368,
+      "rasterUs": 1292,
+      "totalUs": 2398
+    },
+    {
+      "vsyncUs": 2709341828323,
+      "buildUs": 299,
+      "rasterUs": 1131,
+      "totalUs": 1555
+    },
+    {
+      "vsyncUs": 2709341844991,
+      "buildUs": 365,
+      "rasterUs": 1215,
+      "totalUs": 2317
+    },
+    {
+      "vsyncUs": 2709341861657,
+      "buildUs": 758,
+      "rasterUs": 1735,
+      "totalUs": 2756
+    },
+    {
+      "vsyncUs": 2709341878324,
+      "buildUs": 345,
+      "rasterUs": 1216,
+      "totalUs": 1758
+    },
+    {
+      "vsyncUs": 2709341894991,
+      "buildUs": 371,
+      "rasterUs": 1066,
+      "totalUs": 1544
+    },
+    {
+      "vsyncUs": 2709341911657,
+      "buildUs": 1343,
+      "rasterUs": 1162,
+      "totalUs": 3210
+    },
+    {
+      "vsyncUs": 2709341928324,
+      "buildUs": 344,
+      "rasterUs": 1171,
+      "totalUs": 2212
+    },
+    {
+      "vsyncUs": 2709341944990,
+      "buildUs": 329,
+      "rasterUs": 1126,
+      "totalUs": 2231
+    },
+    {
+      "vsyncUs": 2709341961656,
+      "buildUs": 332,
+      "rasterUs": 1108,
+      "totalUs": 1544
+    },
+    {
+      "vsyncUs": 2709341978322,
+      "buildUs": 303,
+      "rasterUs": 1049,
+      "totalUs": 1461
+    },
+    {
+      "vsyncUs": 2709341994989,
+      "buildUs": 265,
+      "rasterUs": 2022,
+      "totalUs": 3081
+    },
+    {
+      "vsyncUs": 2709342011656,
+      "buildUs": 281,
+      "rasterUs": 938,
+      "totalUs": 1319
+    },
+    {
+      "vsyncUs": 2709342028323,
+      "buildUs": 1204,
+      "rasterUs": 1029,
+      "totalUs": 2418
+    },
+    {
+      "vsyncUs": 2709342044988,
+      "buildUs": 672,
+      "rasterUs": 1535,
+      "totalUs": 3179
+    },
+    {
+      "vsyncUs": 2709342061656,
+      "buildUs": 620,
+      "rasterUs": 1487,
+      "totalUs": 2369
+    },
+    {
+      "vsyncUs": 2709342078322,
+      "buildUs": 596,
+      "rasterUs": 1404,
+      "totalUs": 2371
+    },
+    {
+      "vsyncUs": 2709342094991,
+      "buildUs": 485,
+      "rasterUs": 1546,
+      "totalUs": 2890
+    },
+    {
+      "vsyncUs": 2709342111658,
+      "buildUs": 352,
+      "rasterUs": 1474,
+      "totalUs": 1935
+    },
+    {
+      "vsyncUs": 2709342128322,
+      "buildUs": 258,
+      "rasterUs": 710,
+      "totalUs": 1095
+    },
+    {
+      "vsyncUs": 2709342144987,
+      "buildUs": 770,
+      "rasterUs": 481,
+      "totalUs": 1352
+    },
+    {
+      "vsyncUs": 2709342161653,
+      "buildUs": 161,
+      "rasterUs": 471,
+      "totalUs": 738
+    },
+    {
+      "vsyncUs": 2709342178320,
+      "buildUs": 117,
+      "rasterUs": 453,
+      "totalUs": 666
+    },
+    {
+      "vsyncUs": 2709342194989,
+      "buildUs": 331,
+      "rasterUs": 2068,
+      "totalUs": 3127
+    },
+    {
+      "vsyncUs": 2709342211654,
+      "buildUs": 135,
+      "rasterUs": 367,
+      "totalUs": 1149
+    },
+    {
+      "vsyncUs": 2709342228322,
+      "buildUs": 171,
+      "rasterUs": 577,
+      "totalUs": 1418
+    },
+    {
+      "vsyncUs": 2709342244988,
+      "buildUs": 706,
+      "rasterUs": 698,
+      "totalUs": 2057
+    },
+    {
+      "vsyncUs": 2709342261655,
+      "buildUs": 412,
+      "rasterUs": 841,
+      "totalUs": 1949
+    },
+    {
+      "vsyncUs": 2709342278322,
+      "buildUs": 223,
+      "rasterUs": 723,
+      "totalUs": 1589
+    },
+    {
+      "vsyncUs": 2709342294989,
+      "buildUs": 337,
+      "rasterUs": 753,
+      "totalUs": 1743
+    },
+    {
+      "vsyncUs": 2709342311654,
+      "buildUs": 223,
+      "rasterUs": 695,
+      "totalUs": 1035
+    },
+    {
+      "vsyncUs": 2709342328322,
+      "buildUs": 217,
+      "rasterUs": 691,
+      "totalUs": 1624
+    },
+    {
+      "vsyncUs": 2709342344988,
+      "buildUs": 250,
+      "rasterUs": 727,
+      "totalUs": 1104
+    },
+    {
+      "vsyncUs": 2709342361654,
+      "buildUs": 733,
+      "rasterUs": 606,
+      "totalUs": 2047
+    },
+    {
+      "vsyncUs": 2709342378321,
+      "buildUs": 200,
+      "rasterUs": 693,
+      "totalUs": 1069
+    },
+    {
+      "vsyncUs": 2709342394990,
+      "buildUs": 205,
+      "rasterUs": 652,
+      "totalUs": 985
+    },
+    {
+      "vsyncUs": 2709342411654,
+      "buildUs": 227,
+      "rasterUs": 733,
+      "totalUs": 1069
+    },
+    {
+      "vsyncUs": 2709342428321,
+      "buildUs": 163,
+      "rasterUs": 697,
+      "totalUs": 1513
+    },
+    {
+      "vsyncUs": 2709342444988,
+      "buildUs": 191,
+      "rasterUs": 704,
+      "totalUs": 1536
+    },
+    {
+      "vsyncUs": 2709342461654,
+      "buildUs": 1001,
+      "rasterUs": 825,
+      "totalUs": 2586
+    },
+    {
+      "vsyncUs": 2709342478320,
+      "buildUs": 216,
+      "rasterUs": 682,
+      "totalUs": 1011
+    },
+    {
+      "vsyncUs": 2709342494987,
+      "buildUs": 139,
+      "rasterUs": 380,
+      "totalUs": 590
+    },
+    {
+      "vsyncUs": 2709342511653,
+      "buildUs": 102,
+      "rasterUs": 367,
+      "totalUs": 1040
+    },
+    {
+      "vsyncUs": 2709342528320,
+      "buildUs": 112,
+      "rasterUs": 261,
+      "totalUs": 434
+    },
+    {
+      "vsyncUs": 2709342544986,
+      "buildUs": 91,
+      "rasterUs": 303,
+      "totalUs": 458
+    },
+    {
+      "vsyncUs": 2709342561653,
+      "buildUs": 102,
+      "rasterUs": 305,
+      "totalUs": 468
+    },
+    {
+      "vsyncUs": 2709342578318,
+      "buildUs": 376,
+      "rasterUs": 283,
+      "totalUs": 721
+    },
+    {
+      "vsyncUs": 2709342594985,
+      "buildUs": 111,
+      "rasterUs": 301,
+      "totalUs": 1016
+    },
+    {
+      "vsyncUs": 2709342611652,
+      "buildUs": 86,
+      "rasterUs": 284,
+      "totalUs": 460
+    },
+    {
+      "vsyncUs": 2709342628320,
+      "buildUs": 133,
+      "rasterUs": 492,
+      "totalUs": 711
+    },
+    {
+      "vsyncUs": 2709342644986,
+      "buildUs": 142,
+      "rasterUs": 408,
+      "totalUs": 1152
+    },
+    {
+      "vsyncUs": 2709342661651,
+      "buildUs": 71,
+      "rasterUs": 284,
+      "totalUs": 425
+    },
+    {
+      "vsyncUs": 2709342678318,
+      "buildUs": 83,
+      "rasterUs": 274,
+      "totalUs": 423
+    },
+    {
+      "vsyncUs": 2709342694985,
+      "buildUs": 425,
+      "rasterUs": 217,
+      "totalUs": 1243
+    },
+    {
+      "vsyncUs": 2709342711651,
+      "buildUs": 90,
+      "rasterUs": 292,
+      "totalUs": 452
+    },
+    {
+      "vsyncUs": 2709342728318,
+      "buildUs": 97,
+      "rasterUs": 267,
+      "totalUs": 950
+    },
+    {
+      "vsyncUs": 2709342744985,
+      "buildUs": 80,
+      "rasterUs": 302,
+      "totalUs": 974
+    },
+    {
+      "vsyncUs": 2709342761651,
+      "buildUs": 79,
+      "rasterUs": 296,
+      "totalUs": 464
+    },
+    {
+      "vsyncUs": 2709342778318,
+      "buildUs": 77,
+      "rasterUs": 357,
+      "totalUs": 1222
+    },
+    {
+      "vsyncUs": 2709342794984,
+      "buildUs": 101,
+      "rasterUs": 366,
+      "totalUs": 561
+    },
+    {
+      "vsyncUs": 2709342811651,
+      "buildUs": 812,
+      "rasterUs": 590,
+      "totalUs": 2039
+    },
+    {
+      "vsyncUs": 2709342828319,
+      "buildUs": 133,
+      "rasterUs": 434,
+      "totalUs": 1188
+    },
+    {
+      "vsyncUs": 2709342844987,
+      "buildUs": 177,
+      "rasterUs": 680,
+      "totalUs": 995
+    },
+    {
+      "vsyncUs": 2709342861652,
+      "buildUs": 166,
+      "rasterUs": 430,
+      "totalUs": 706
+    },
+    {
+      "vsyncUs": 2709342878317,
+      "buildUs": 73,
+      "rasterUs": 260,
+      "totalUs": 385
+    },
+    {
+      "vsyncUs": 2709342894985,
+      "buildUs": 99,
+      "rasterUs": 324,
+      "totalUs": 493
+    },
+    {
+      "vsyncUs": 2709342911651,
+      "buildUs": 85,
+      "rasterUs": 297,
+      "totalUs": 959
+    },
+    {
+      "vsyncUs": 2709342928317,
+      "buildUs": 448,
+      "rasterUs": 274,
+      "totalUs": 771
+    },
+    {
+      "vsyncUs": 2709342944984,
+      "buildUs": 69,
+      "rasterUs": 236,
+      "totalUs": 383
+    },
+    {
+      "vsyncUs": 2709342961650,
+      "buildUs": 76,
+      "rasterUs": 256,
+      "totalUs": 400
+    },
+    {
+      "vsyncUs": 2709342978317,
+      "buildUs": 87,
+      "rasterUs": 351,
+      "totalUs": 531
+    },
+    {
+      "vsyncUs": 2709342994984,
+      "buildUs": 112,
+      "rasterUs": 621,
+      "totalUs": 1542
+    },
+    {
+      "vsyncUs": 2709343011651,
+      "buildUs": 140,
+      "rasterUs": 449,
+      "totalUs": 694
+    },
+    {
+      "vsyncUs": 2709343028317,
+      "buildUs": 744,
+      "rasterUs": 388,
+      "totalUs": 1234
+    },
+    {
+      "vsyncUs": 2709343044984,
+      "buildUs": 112,
+      "rasterUs": 375,
+      "totalUs": 595
+    },
+    {
+      "vsyncUs": 2709343061650,
+      "buildUs": 104,
+      "rasterUs": 442,
+      "totalUs": 852
+    },
+    {
+      "vsyncUs": 2709343078317,
+      "buildUs": 100,
+      "rasterUs": 374,
+      "totalUs": 595
+    },
+    {
+      "vsyncUs": 2709343094987,
+      "buildUs": 401,
+      "rasterUs": 1548,
+      "totalUs": 2779
+    },
+    {
+      "vsyncUs": 2709343111652,
+      "buildUs": 276,
+      "rasterUs": 1131,
+      "totalUs": 1569
+    },
+    {
+      "vsyncUs": 2709343128320,
+      "buildUs": 1391,
+      "rasterUs": 546,
+      "totalUs": 4819
+    },
+    {
+      "vsyncUs": 2709343144986,
+      "buildUs": 282,
+      "rasterUs": 549,
+      "totalUs": 1517
+    },
+    {
+      "vsyncUs": 2709343161652,
+      "buildUs": 203,
+      "rasterUs": 585,
+      "totalUs": 1459
+    },
+    {
+      "vsyncUs": 2709343178317,
+      "buildUs": 171,
+      "rasterUs": 338,
+      "totalUs": 1125
+    },
+    {
+      "vsyncUs": 2709343194984,
+      "buildUs": 124,
+      "rasterUs": 318,
+      "totalUs": 540
+    },
+    {
+      "vsyncUs": 2709343211650,
+      "buildUs": 94,
+      "rasterUs": 290,
+      "totalUs": 973
+    },
+    {
+      "vsyncUs": 2709343228316,
+      "buildUs": 74,
+      "rasterUs": 246,
+      "totalUs": 441
+    },
+    {
+      "vsyncUs": 2709343244983,
+      "buildUs": 532,
+      "rasterUs": 301,
+      "totalUs": 951
+    },
+    {
+      "vsyncUs": 2709343261650,
+      "buildUs": 119,
+      "rasterUs": 369,
+      "totalUs": 612
+    },
+    {
+      "vsyncUs": 2709343278317,
+      "buildUs": 85,
+      "rasterUs": 333,
+      "totalUs": 524
+    },
+    {
+      "vsyncUs": 2709343294985,
+      "buildUs": 174,
+      "rasterUs": 543,
+      "totalUs": 860
+    },
+    {
+      "vsyncUs": 2709343311652,
+      "buildUs": 189,
+      "rasterUs": 390,
+      "totalUs": 724
+    },
+    {
+      "vsyncUs": 2709343328316,
+      "buildUs": 134,
+      "rasterUs": 365,
+      "totalUs": 604
+    },
+    {
+      "vsyncUs": 2709343344983,
+      "buildUs": 507,
+      "rasterUs": 333,
+      "totalUs": 1440
+    },
+    {
+      "vsyncUs": 2709343361652,
+      "buildUs": 218,
+      "rasterUs": 616,
+      "totalUs": 986
+    },
+    {
+      "vsyncUs": 2709343378319,
+      "buildUs": 254,
+      "rasterUs": 550,
+      "totalUs": 1490
+    },
+    {
+      "vsyncUs": 2709343394984,
+      "buildUs": 148,
+      "rasterUs": 459,
+      "totalUs": 1227
+    },
+    {
+      "vsyncUs": 2709343411651,
+      "buildUs": 137,
+      "rasterUs": 433,
+      "totalUs": 677
+    },
+    {
+      "vsyncUs": 2709343428316,
+      "buildUs": 120,
+      "rasterUs": 345,
+      "totalUs": 1052
+    },
+    {
+      "vsyncUs": 2709343444983,
+      "buildUs": 106,
+      "rasterUs": 386,
+      "totalUs": 632
+    },
+    {
+      "vsyncUs": 2709343461649,
+      "buildUs": 612,
+      "rasterUs": 397,
+      "totalUs": 1109
+    },
+    {
+      "vsyncUs": 2709343478318,
+      "buildUs": 206,
+      "rasterUs": 635,
+      "totalUs": 1531
+    },
+    {
+      "vsyncUs": 2709343494984,
+      "buildUs": 207,
+      "rasterUs": 728,
+      "totalUs": 1645
+    },
+    {
+      "vsyncUs": 2709343511650,
+      "buildUs": 243,
+      "rasterUs": 662,
+      "totalUs": 1051
+    },
+    {
+      "vsyncUs": 2709343528317,
+      "buildUs": 281,
+      "rasterUs": 805,
+      "totalUs": 1793
+    },
+    {
+      "vsyncUs": 2709343544984,
+      "buildUs": 240,
+      "rasterUs": 986,
+      "totalUs": 1419
+    },
+    {
+      "vsyncUs": 2709343561652,
+      "buildUs": 1042,
+      "rasterUs": 943,
+      "totalUs": 2745
+    },
+    {
+      "vsyncUs": 2709343578318,
+      "buildUs": 305,
+      "rasterUs": 1007,
+      "totalUs": 1501
+    },
+    {
+      "vsyncUs": 2709343594984,
+      "buildUs": 735,
+      "rasterUs": 893,
+      "totalUs": 2354
+    },
+    {
+      "vsyncUs": 2709343611650,
+      "buildUs": 211,
+      "rasterUs": 806,
+      "totalUs": 1655
+    },
+    {
+      "vsyncUs": 2709343628317,
+      "buildUs": 225,
+      "rasterUs": 819,
+      "totalUs": 1699
+    },
+    {
+      "vsyncUs": 2709343644983,
+      "buildUs": 216,
+      "rasterUs": 798,
+      "totalUs": 1169
+    },
+    {
+      "vsyncUs": 2709343661650,
+      "buildUs": 224,
+      "rasterUs": 835,
+      "totalUs": 1758
+    },
+    {
+      "vsyncUs": 2709343678317,
+      "buildUs": 1035,
+      "rasterUs": 1037,
+      "totalUs": 2818
+    },
+    {
+      "vsyncUs": 2709343694985,
+      "buildUs": 272,
+      "rasterUs": 1091,
+      "totalUs": 2076
+    }
+  ],
+  "over8ms": 0
+}

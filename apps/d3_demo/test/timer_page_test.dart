@@ -2,10 +2,35 @@
 
 import 'package:d3_demo/main.dart';
 import 'package:d3_demo/pages/timer_page.dart';
+import 'package:flutter_d3_timer_port/flutter_d3_timer_port.dart' as d3;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('changing the period never replays missed intervals', (
+    tester,
+  ) async {
+    final previous = d3.setTimerClock(
+      _Clock(
+        () => tester.binding.clock.now().millisecondsSinceEpoch.toDouble(),
+      ),
+    );
+    final model = TimerDemoController();
+    try {
+      model.restart();
+      await tester.pump(const Duration(minutes: 1));
+      final lastPulse = model.pulseTime;
+      model.changePeriod(100);
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(model.pulseTime, lastPulse);
+      await tester.pump(const Duration(milliseconds: 70));
+      expect(model.pulseTime, greaterThanOrEqualTo(60100));
+      expect(model.pulseTime, lessThanOrEqualTo(model.elapsed[0]));
+    } finally {
+      model.dispose();
+      d3.setTimerClock(previous);
+    }
+  });
   testWidgets('timer tab opens and suspends in the combined app', (
     tester,
   ) async {
@@ -77,4 +102,19 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     expect(tester.takeException(), isNull);
   });
+}
+
+final class _Clock(final double Function() readNow) implements d3.TimerClock {
+  final _alarms = d3.AsyncTimerClock();
+  @override
+  double now() => readNow();
+  @override
+  d3.TimerHandle requestFrame(void Function() callback) =>
+      _alarms.requestFrame(callback);
+  @override
+  d3.TimerHandle schedule(double delay, void Function() callback) =>
+      _alarms.schedule(delay, callback);
+  @override
+  d3.TimerHandle repeat(double delay, void Function() callback) =>
+      _alarms.repeat(delay, callback);
 }

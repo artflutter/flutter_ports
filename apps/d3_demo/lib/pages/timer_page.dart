@@ -62,9 +62,7 @@ final class TimerDemoController() extends ChangeNotifier {
 
   void _tickFirst(double value) => elapsed[0] = value;
   void _tickSecond(double value) => elapsed[1] = value;
-  // Matches the elapsed-only callback signature of d3.interval.
-  // ignore: use_setters_to_change_properties
-  void _tickPulse(double value) => pulseTime = value;
+  void _tickPulse(double value) => pulseTime = d3.now() - _origin;
   void _finish(double value) {
     completed = true;
   }
@@ -83,7 +81,7 @@ final class TimerDemoController() extends ChangeNotifier {
     period = value;
     if (running) {
       _pulse?.stop();
-      _pulse = d3.interval(_tickPulse, period, _origin);
+      _pulse = d3.interval(_tickPulse, period);
     }
   }
 

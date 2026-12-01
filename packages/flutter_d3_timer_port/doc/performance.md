@@ -137,6 +137,13 @@ frames had build p95 **533 μs**, maximum **929 μs**; raster p95 **617 μs**,
 maximum **1086 μs**; total-span p95 **1179 μs**, maximum **1762 μs**.
 No steady-state build or raster sample exceeded 8 ms. One of 508 total samples,
 including startup and warm-up, exceeded 8 ms. See `benchmarks/macos-frames.json`.
+After fixing period changes to start a new interval at the current clock,
+a second capture of 239 steady-state frames had build p95 **969 μs**, maximum
+**2996 μs**; raster p95 **1608 μs**, maximum **2068 μs**; total-span p95
+**2870 μs**, maximum **5190 μs**. Again, zero steady-state samples exceeded
+8 ms; one of 533 total samples exceeded it during startup/warm-up. See
+`benchmarks/macos-frames-final.json`. These captures were taken at different
+times and are not a controlled comparison of the two pulse callback forms.
 The measured display cadence was 60 Hz. This demonstrates headroom under an
 8 ms CPU/raster budget, not a measured 120 Hz display or a zero-jank guarantee
 on every device. Widget tests pump 240 frames at 8333 μs and observe zero page,
@@ -148,6 +155,9 @@ lists. The scheduler traversals allocate no lists. Host scheduling handles,
 Flutter engine work and the throttled text updates are not claimed allocation
 free. Timers stop on TickerMode deactivation and on disposal, with tests for
 both the standalone page and combined-app navigation.
+The period-change regression test advances a fake clock by one minute before
+changing the slider period: the new interval waits for its new deadline instead
+of replaying intervals from the animation's original epoch.
 
 ## Reproduce
 
