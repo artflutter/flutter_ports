@@ -1,6 +1,8 @@
 // Original code, not ported from D3: Parallel coordinates (@d3/parallel-coordinates).
 
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:d3_gallery/src/gallery_model.dart';
 import 'package:d3_gallery/src/widgets/gallery_chart_frame.dart';
@@ -483,23 +485,30 @@ class _ParallelChartPainter({
       ..save()
       ..translate(marginLeft, marginTop);
 
-    // Draw all car polylines first using d3-shape line<_CarDim>.
+    // Draw all car polylines first. Each car is its straight segments with
+    // flat ends, in one drawRawPoints call: a stroked path with round joins
+    // costs about 7 times as much to render on the web. Each joint lies on a
+    // dimension axis, which is drawn on top.
     final paintLine = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.round
-      ..strokeCap = StrokeCap.round;
+      ..strokeCap = StrokeCap.butt;
+    final segments = Float32List((dims.length - 1) * 4);
 
     for (var i = 0; i < _carsData.length; i++) {
       if (i == activeIdx) continue;
       final car = _carsData[i];
-      final lineGen = line<_CarDim>()
-        ..x = ((dim, _, _) => x(dim)!)
-        ..y = ((dim, _, _) => yScales[dim]!(car.valueOf(dim)));
+      for (var d = 0; d + 1 < dims.length; d++) {
+        segments
+          ..[d * 4] = x(dims[d])!
+          ..[d * 4 + 1] = yScales[dims[d]]!(car.valueOf(dims[d]))
+          ..[d * 4 + 2] = x(dims[d + 1])!
+          ..[d * 4 + 3] = yScales[dims[d + 1]]!(car.valueOf(dims[d + 1]));
+      }
       final baseColor = colorScale(car.valueOf(colorDim));
       paintLine
         ..color = baseColor.withValues(alpha: activeIdx == null ? 0.42 : 0.1)
         ..strokeWidth = activeIdx == null ? 1.35 : 1.0;
-      canvas.drawPath(lineGen.toUiPath(dims), paintLine);
+      canvas.drawRawPoints(ui.PointMode.lines, segments, paintLine);
     }
 
     canvas.restore();
