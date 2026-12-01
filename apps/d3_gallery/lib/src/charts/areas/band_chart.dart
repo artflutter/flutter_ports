@@ -1,11 +1,14 @@
 // Original code, not ported from D3: Band chart example (@d3/band-chart/2).
 
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:d3_gallery/src/gallery_model.dart';
 import 'package:d3_gallery/src/widgets/gallery_chart_frame.dart';
 import 'package:flutter_d3_array_port/flutter_d3_array_port.dart' as d3arr;
 import 'package:flutter_d3_axis_port/flutter_d3_axis_port.dart';
+import 'package:flutter_d3_path_port/flutter_d3_path_port.dart' as d3p;
 import 'package:flutter_d3_scale_port/flutter_d3_scale_port.dart';
 import 'package:flutter_d3_shape_port/flutter_d3_shape_port.dart';
 import 'package:flutter_d3_time_format_port/flutter_d3_time_format_port.dart'
@@ -263,6 +266,119 @@ class _BandChartPageState() extends State<BandChartPage> {
   }
 }
 
+/// Records the commands of a d3 line as straight segments for
+/// `drawRawPoints`: a straight command keeps its ends, and a cubic curve is
+/// cut into pieces of about 3 px.
+final class _SegmentSink() implements d3p.CanvasPath {
+  final List<double> _out = <double>[];
+  double _x0 = 0;
+  double _y0 = 0;
+  double _x = 0;
+  double _y = 0;
+
+  /// The recorded segments, four values each.
+  Float32List toSegments() => Float32List.fromList(_out);
+
+  void _add(double x, double y) {
+    _out
+      ..add(_x)
+      ..add(_y)
+      ..add(x)
+      ..add(y);
+    _x = x;
+    _y = y;
+  }
+
+  @override
+  void moveTo(double x, double y) {
+    _x0 = _x = x;
+    _y0 = _y = y;
+  }
+
+  @override
+  void closePath() => _add(_x0, _y0);
+
+  @override
+  void lineTo(double x, double y) => _add(x, y);
+
+  @override
+  void quadraticCurveTo(double x1, double y1, double x, double y) =>
+      bezierCurveTo(
+        _x + (x1 - _x) * 2 / 3,
+        _y + (y1 - _y) * 2 / 3,
+        x + (x1 - x) * 2 / 3,
+        y + (y1 - y) * 2 / 3,
+        x,
+        y,
+      );
+
+  @override
+  void bezierCurveTo(
+    double x1,
+    double y1,
+    double x2,
+    double y2,
+    double x,
+    double y,
+  ) {
+    final sx = _x;
+    final sy = _y;
+    final hull =
+        math.sqrt((x1 - sx) * (x1 - sx) + (y1 - sy) * (y1 - sy)) +
+        math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1)) +
+        math.sqrt((x - x2) * (x - x2) + (y - y2) * (y - y2));
+    final n = math.max(1, (hull / 3).ceil());
+    for (var k = 1; k <= n; k++) {
+      final t = k / n;
+      final u = 1 - t;
+      final a = u * u * u;
+      final b = 3 * u * u * t;
+      final c = 3 * u * t * t;
+      final d = t * t * t;
+      _add(a * sx + b * x1 + c * x2 + d * x, a * sy + b * y1 + c * y2 + d * y);
+    }
+  }
+
+  @override
+  void arcTo(double x1, double y1, double x2, double y2, double r) =>
+      throw UnsupportedError('A line generator draws no arcTo.');
+
+  @override
+  void arc(
+    double x,
+    double y,
+    double r,
+    double a0,
+    double a1, [
+    bool ccw = false,
+  ]) => throw UnsupportedError('A line generator draws no arc.');
+
+  @override
+  void rect(double x, double y, double w, double h) =>
+      throw UnsupportedError('A line generator draws no rect.');
+}
+
+/// The mean line of the page as segments, by plot size and curve. The hover
+/// changes neither, so a hover repaint builds no segments.
+final Map<(Size, CurveFactory), Float32List> _meanSegmentCache =
+    <(Size, CurveFactory), Float32List>{};
+
+Float32List _meanSegments(
+  Size plot,
+  CurveFactory curve,
+  Line<_TempRange> meanLine,
+) {
+  final key = (plot, curve);
+  final cached = _meanSegmentCache[key];
+  if (cached != null) return cached;
+  if (_meanSegmentCache.length > 8) _meanSegmentCache.clear();
+  final sink = _SegmentSink();
+  meanLine
+    ..context = sink
+    ..call(_dailyRanges);
+  return _meanSegmentCache[key] = sink.toSegments();
+}
+
 class _BandChartPainter({
   required final CurveFactory curveFactory,
   required final bool showAverageLine,
@@ -352,16 +468,21 @@ class _BandChartPainter({
     );
 
     if (showAverageLine) {
+      // The mean line as straight segments with flat ends in one
+      // drawRawPoints call: a stroked path with joins costs far more to
+      // render on the web. Curves are cut into pieces of about 3 px.
       final meanLine = line<_TempRange>()
         ..x = ((d, _, _) => x(d.date))
         ..y = ((d, _, _) => y(d.mean))
         ..curve = curveFactory;
-      canvas.drawPath(
-        meanLine.toUiPath(_dailyRanges),
+      canvas.drawRawPoints(
+        ui.PointMode.lines,
+        _meanSegments(Size(plotWidth, plotHeight), curveFactory, meanLine),
         Paint()
           ..color = colorScheme.onSurface.withValues(alpha: 0.85)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.4,
+          ..strokeWidth = 1.4
+          ..strokeCap = StrokeCap.butt,
       );
     }
 

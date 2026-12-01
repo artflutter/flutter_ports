@@ -1,12 +1,14 @@
 // Original code, not ported from D3: World airports Voronoi & great-circle routes (@d3/world-airports-voronoi).
 
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:d3_gallery/src/gallery_model.dart';
 import 'package:d3_gallery/src/widgets/gallery_chart_frame.dart';
 import 'package:flutter_d3_delaunay_port/flutter_d3_delaunay_port.dart';
 import 'package:flutter_d3_geo_port/flutter_d3_geo_port.dart' as d3g;
+import 'package:flutter_d3_path_port/flutter_d3_path_port.dart' as d3p;
 import 'package:flutter_d3_scale_chromatic_port/flutter_d3_scale_chromatic_port.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -593,17 +595,21 @@ class _WorldAirportsVoronoiPageState() extends State<WorldAirportsVoronoiPage> {
   }
 }
 
-/// The projected paths of one world airports frame.
+/// The projected paths of one world airports frame. The page has its
+/// strokes as line segments for `drawRawPoints` (the graticule, the cell
+/// edges and the sphere outline); the route arcs and the thumbnail strokes
+/// are paths.
 final class _WorldHubGeometry({
   required final Path sphere,
+  required final Float32List? sphereEdge,
   required final Rect? sphereCircle,
-  required final Path? graticule,
+  required final Float32List? graticule,
   required final Path land,
   required final List<(double, double)> pts,
   required final List<int> visIndices,
   required final Map<int, Path> cellsByRegion,
   required final Path? activeCell,
-  required final Path? cellEdges,
+  required final Float32List? cellEdges,
   required final List<Path>? arcs,
   required final Map<int, Path> dotsByRegion,
   required final Path destDots,
@@ -639,7 +645,7 @@ _WorldHubGeometry _buildWorldHubGeometry(
 
   final cellsByRegion = <int, Path>{};
   Path? activeCell;
-  Path? cellEdges;
+  Float32List? cellEdges;
   if (showVoronoi && pts.length >= 3) {
     final delaunay = Delaunay.from(pts);
     final voronoi = delaunay.voronoi((0, 0, size.width, size.height));
@@ -653,7 +659,11 @@ _WorldHubGeometry _buildWorldHubGeometry(
       }
     }
     // The thumbnail drops the sub-pixel cell borders.
-    if (!compact) cellEdges = voronoi.toUiPath();
+    if (!compact) {
+      final recorder = _SegmentRecorder();
+      voronoi.render(recorder);
+      cellEdges = recorder.segments;
+    }
   }
 
   List<Path>? arcs;
@@ -699,14 +709,24 @@ _WorldHubGeometry _buildWorldHubGeometry(
     }
   }
 
+  // The page records the sphere path and its outline segments in one pass.
+  final sphere = compact ? null : _SegmentRecorder(Path());
+  if (sphere != null) path.draw(_sphere, sphere);
+  Float32List? graticule;
+  // The thumbnail drops the faint sub-pixel graticule.
+  if (!compact) {
+    final recorder = _SegmentRecorder();
+    path.draw(_graticule, recorder);
+    graticule = recorder.segments;
+  }
   final (tx, ty) = proj.translate;
   return _WorldHubGeometry(
-    sphere: path.toUiPath(_sphere),
+    sphere: sphere?.path ?? path.toUiPath(_sphere),
+    sphereEdge: sphere?.segments,
     sphereCircle: mode == _WorldAirportProj.orthographic
         ? Rect.fromCircle(center: Offset(tx, ty), radius: proj.scale)
         : null,
-    // The thumbnail drops the faint sub-pixel graticule.
-    graticule: compact ? null : path.toUiPath(_graticule),
+    graticule: graticule,
     land: path.toUiPath(_worldLand),
     pts: pts,
     visIndices: visIndices,
@@ -718,6 +738,98 @@ _WorldHubGeometry _buildWorldHubGeometry(
     destDots: destDots,
     activePos: activePos,
   );
+}
+
+/// Records the straight lines of a path as segments for one
+/// `drawRawPoints(PointMode.lines)` call, and into [path] for a fill when it
+/// is given: a stroked path with joins costs far more to render on the web
+/// than the same lines as segments with flat ends. The thin strokes of the
+/// page are under 2.5 px wide, so the joints do not show.
+final class _SegmentRecorder([final Path? path]) implements d3p.CanvasPath {
+  final List<double> _xy = <double>[];
+  double _x0 = 0;
+  double _y0 = 0;
+  double _x = 0;
+  double _y = 0;
+  bool _started = false;
+
+  /// The recorded segments, four coordinates for each.
+  Float32List get segments => Float32List.fromList(_xy);
+
+  @override
+  void moveTo(double x, double y) {
+    if (!x.isFinite || !y.isFinite) return;
+    path?.moveTo(x, y);
+    _x0 = _x = x;
+    _y0 = _y = y;
+    _started = true;
+  }
+
+  @override
+  void lineTo(double x, double y) {
+    if (!x.isFinite || !y.isFinite) return;
+    if (!_started) {
+      moveTo(x, y);
+      return;
+    }
+    path?.lineTo(x, y);
+    _xy
+      ..add(_x)
+      ..add(_y)
+      ..add(x)
+      ..add(y);
+    _x = x;
+    _y = y;
+  }
+
+  @override
+  void closePath() {
+    if (!_started) return;
+    path?.close();
+    if (_x != _x0 || _y != _y0) {
+      _xy
+        ..add(_x)
+        ..add(_y)
+        ..add(_x0)
+        ..add(_y0);
+    }
+    _x = _x0;
+    _y = _y0;
+  }
+
+  // The geometry of the page streams lines and rings only.
+
+  @override
+  void quadraticCurveTo(double x1, double y1, double x, double y) =>
+      throw UnsupportedError('quadraticCurveTo');
+
+  @override
+  void bezierCurveTo(
+    double x1,
+    double y1,
+    double x2,
+    double y2,
+    double x,
+    double y,
+  ) => throw UnsupportedError('bezierCurveTo');
+
+  @override
+  void arcTo(double x1, double y1, double x2, double y2, double r) =>
+      throw UnsupportedError('arcTo');
+
+  @override
+  void arc(
+    double x,
+    double y,
+    double r,
+    double a0,
+    double a1, [
+    bool ccw = false,
+  ]) => throw UnsupportedError('arc');
+
+  @override
+  void rect(double x, double y, double w, double h) =>
+      throw UnsupportedError('rect');
 }
 
 class _WorldAirportsVoronoiPainter({
@@ -778,11 +890,16 @@ class _WorldAirportsVoronoiPainter({
       canvas.clipPath(spherePath);
     }
     canvas.drawPath(spherePath, Paint()..color = oceanColor);
+    // The page draws its thin strokes as straight segments with flat ends,
+    // one drawRawPoints call per path: a stroked path with joins costs far
+    // more to render on the web.
     if (geometry.graticule case final graticule?) {
-      canvas.drawPath(
+      canvas.drawRawPoints(
+        ui.PointMode.lines,
         graticule,
         Paint()
           ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.butt
           ..strokeWidth = 0.55
           ..color = (dark ? Colors.white : const Color(0xFF475569)).withValues(
             alpha: 0.14,
@@ -808,10 +925,12 @@ class _WorldAirportsVoronoiPainter({
       );
     }
     if (geometry.cellEdges case final cellEdges?) {
-      canvas.drawPath(
+      canvas.drawRawPoints(
+        ui.PointMode.lines,
         cellEdges,
         Paint()
           ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.butt
           ..strokeWidth = 0.75
           ..color = (dark ? Colors.white : const Color(0xFF1E293B)).withValues(
             alpha: 0.25,
@@ -822,8 +941,8 @@ class _WorldAirportsVoronoiPainter({
     // Great-circle arcs radiating from the active hub. The page keeps one
     // draw for each arc, so overlapping translucent arcs keep their alpha;
     // the thumbnail draws them all as one path.
+    final arcColor = dark ? const Color(0xFFFBBF24) : const Color(0xFFD97706);
     if (geometry.arcs case final arcs?) {
-      final arcColor = dark ? const Color(0xFFFBBF24) : const Color(0xFFD97706);
       final glowPaint = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = compact ? 2.0 : 3.2
@@ -895,15 +1014,20 @@ class _WorldAirportsVoronoiPainter({
       }
     }
 
-    canvas
-      ..restore()
-      ..drawPath(
-        spherePath,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.9 : 1.4
-          ..color = colorScheme.onSurface.withValues(alpha: 0.48),
+    canvas.restore();
+    final spherePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = compact ? 0.9 : 1.4
+      ..color = colorScheme.onSurface.withValues(alpha: 0.48);
+    if (geometry.sphereEdge case final sphereEdge?) {
+      canvas.drawRawPoints(
+        ui.PointMode.lines,
+        sphereEdge,
+        spherePaint..strokeCap = StrokeCap.butt,
       );
+    } else {
+      canvas.drawPath(spherePath, spherePaint);
+    }
   }
 
   @override

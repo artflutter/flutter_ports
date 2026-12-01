@@ -1,10 +1,13 @@
 // Original code, not ported from D3: Versor dragging globe (@d3/versor-dragging).
 
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:d3_gallery/src/gallery_model.dart';
 import 'package:d3_gallery/src/widgets/gallery_chart_frame.dart';
 import 'package:flutter_d3_geo_port/flutter_d3_geo_port.dart' as d3g;
+import 'package:flutter_d3_path_port/flutter_d3_path_port.dart' as d3p;
 import 'package:material_ui/material_ui.dart';
 
 const double _rad = math.pi / 180;
@@ -549,6 +552,98 @@ class _VersorDraggingPageState() extends State<VersorDraggingPage> {
   }
 }
 
+/// Records the straight lines of a path as segments for one
+/// `drawRawPoints(PointMode.lines)` call, and into [path] for a fill when it
+/// is given: a stroked path with joins costs far more to render on the web
+/// than the same lines as segments with flat ends. The thin strokes of the
+/// page are under 2.5 px wide, so the joints do not show.
+final class _SegmentRecorder([final Path? path]) implements d3p.CanvasPath {
+  final List<double> _xy = <double>[];
+  double _x0 = 0;
+  double _y0 = 0;
+  double _x = 0;
+  double _y = 0;
+  bool _started = false;
+
+  /// The recorded segments, four coordinates for each.
+  Float32List get segments => Float32List.fromList(_xy);
+
+  @override
+  void moveTo(double x, double y) {
+    if (!x.isFinite || !y.isFinite) return;
+    path?.moveTo(x, y);
+    _x0 = _x = x;
+    _y0 = _y = y;
+    _started = true;
+  }
+
+  @override
+  void lineTo(double x, double y) {
+    if (!x.isFinite || !y.isFinite) return;
+    if (!_started) {
+      moveTo(x, y);
+      return;
+    }
+    path?.lineTo(x, y);
+    _xy
+      ..add(_x)
+      ..add(_y)
+      ..add(x)
+      ..add(y);
+    _x = x;
+    _y = y;
+  }
+
+  @override
+  void closePath() {
+    if (!_started) return;
+    path?.close();
+    if (_x != _x0 || _y != _y0) {
+      _xy
+        ..add(_x)
+        ..add(_y)
+        ..add(_x0)
+        ..add(_y0);
+    }
+    _x = _x0;
+    _y = _y0;
+  }
+
+  // The geometry of the page streams lines and rings only.
+
+  @override
+  void quadraticCurveTo(double x1, double y1, double x, double y) =>
+      throw UnsupportedError('quadraticCurveTo');
+
+  @override
+  void bezierCurveTo(
+    double x1,
+    double y1,
+    double x2,
+    double y2,
+    double x,
+    double y,
+  ) => throw UnsupportedError('bezierCurveTo');
+
+  @override
+  void arcTo(double x1, double y1, double x2, double y2, double r) =>
+      throw UnsupportedError('arcTo');
+
+  @override
+  void arc(
+    double x,
+    double y,
+    double r,
+    double a0,
+    double a1, [
+    bool ccw = false,
+  ]) => throw UnsupportedError('arc');
+
+  @override
+  void rect(double x, double y, double w, double h) =>
+      throw UnsupportedError('rect');
+}
+
 class _VersorGlobePainter({
   required final _VersorProjection mode,
   required final _Euler rotation,
@@ -592,7 +687,13 @@ class _VersorGlobePainter({
     }
     final projection = _buildProjection(mode, rotation, size, compact: false);
     final path = d3g.geoPath(projection);
-    final spherePath = path.toUiPath(_sphere);
+    // The thin strokes draw as straight segments with flat ends, one
+    // drawRawPoints call per path: a stroked path with joins costs far more
+    // to render on the web. The globe turns on each drag frame, so the
+    // segments come from the same projection pass as the fill paths.
+    final sphere = _SegmentRecorder(Path());
+    path.draw(_sphere, sphere);
+    final spherePath = sphere.path!;
     final dark = colorScheme.brightness == Brightness.dark;
 
     if (mode == _VersorProjection.orthographic) {
@@ -618,31 +719,40 @@ class _VersorGlobePainter({
       final graticuleColor = dark
           ? Colors.white.withValues(alpha: 0.14)
           : const Color(0xFF64748B).withValues(alpha: 0.28);
-      canvas.drawPath(
-        path.toUiPath(_graticule10),
+      final graticule = _SegmentRecorder();
+      path.draw(_graticule10, graticule);
+      canvas.drawRawPoints(
+        ui.PointMode.lines,
+        graticule.segments,
         Paint()
           ..color = graticuleColor
           ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.butt
           ..strokeWidth = 0.75,
       );
     }
 
     final landColor = dark ? const Color(0xFF34D399) : const Color(0xFF2B6CB0);
-    final landPath = path.toUiPath(_worldLand);
+    final land = _SegmentRecorder(Path());
+    path.draw(_worldLand, land);
     canvas
-      ..drawPath(landPath, Paint()..color = landColor.withValues(alpha: 0.86))
-      ..drawPath(
-        landPath,
+      ..drawPath(land.path!, Paint()..color = landColor.withValues(alpha: 0.86))
+      ..drawRawPoints(
+        ui.PointMode.lines,
+        land.segments,
         Paint()
           ..color = colorScheme.surfaceContainerLowest.withValues(alpha: 0.65)
           ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.butt
           ..strokeWidth = 1.0,
       )
-      ..drawPath(
-        spherePath,
+      ..drawRawPoints(
+        ui.PointMode.lines,
+        sphere.segments,
         Paint()
           ..color = colorScheme.onSurface.withValues(alpha: 0.45)
           ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.butt
           ..strokeWidth = 1.5,
       );
   }

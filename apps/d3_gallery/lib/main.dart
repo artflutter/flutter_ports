@@ -83,6 +83,9 @@ class _D3GalleryAppState() extends State<D3GalleryApp> {
       theme: _lightTheme,
       darkTheme: _darkTheme,
       themeMode: _themeMode,
+      // The theme switches in one frame: an animated switch rebuilds every
+      // gallery card (they stay alive) on each frame of the animation.
+      themeAnimationDuration: Duration.zero,
       onGenerateRoute: (settings) {
         final slug = settings.name?.startsWith('/chart/') ?? false
             ? settings.name!.substring('/chart/'.length)

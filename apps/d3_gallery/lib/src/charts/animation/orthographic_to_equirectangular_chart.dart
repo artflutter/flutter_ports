@@ -1,11 +1,14 @@
 // Original code, not ported from D3: Orthographic to Equirectangular (@d3/orthographic-to-equirectangular).
 
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:d3_gallery/src/gallery_model.dart';
 import 'package:d3_gallery/src/widgets/gallery_chart_frame.dart';
 import 'package:flutter_d3_ease_port/flutter_d3_ease_port.dart';
 import 'package:flutter_d3_geo_port/flutter_d3_geo_port.dart' as d3g;
+import 'package:flutter_d3_path_port/flutter_d3_path_port.dart' as d3p;
 import 'package:material_ui/material_ui.dart';
 
 /// Simplified world landmass polygons (clockwise spherical winding for d3-geo).
@@ -511,6 +514,98 @@ class _OrthographicToEquirectangularPageState()
   }
 }
 
+/// Records the straight lines of a path as segments for one
+/// `drawRawPoints(PointMode.lines)` call, and into [path] for a fill when it
+/// is given: a stroked path with joins costs far more to render on the web
+/// than the same lines as segments with flat ends. The thin strokes of the
+/// page are under 2.5 px wide, so the joints do not show.
+final class _SegmentRecorder([final Path? path]) implements d3p.CanvasPath {
+  final List<double> _xy = <double>[];
+  double _x0 = 0;
+  double _y0 = 0;
+  double _x = 0;
+  double _y = 0;
+  bool _started = false;
+
+  /// The recorded segments, four coordinates for each.
+  Float32List get segments => Float32List.fromList(_xy);
+
+  @override
+  void moveTo(double x, double y) {
+    if (!x.isFinite || !y.isFinite) return;
+    path?.moveTo(x, y);
+    _x0 = _x = x;
+    _y0 = _y = y;
+    _started = true;
+  }
+
+  @override
+  void lineTo(double x, double y) {
+    if (!x.isFinite || !y.isFinite) return;
+    if (!_started) {
+      moveTo(x, y);
+      return;
+    }
+    path?.lineTo(x, y);
+    _xy
+      ..add(_x)
+      ..add(_y)
+      ..add(x)
+      ..add(y);
+    _x = x;
+    _y = y;
+  }
+
+  @override
+  void closePath() {
+    if (!_started) return;
+    path?.close();
+    if (_x != _x0 || _y != _y0) {
+      _xy
+        ..add(_x)
+        ..add(_y)
+        ..add(_x0)
+        ..add(_y0);
+    }
+    _x = _x0;
+    _y = _y0;
+  }
+
+  // The geometry of the page streams lines and rings only.
+
+  @override
+  void quadraticCurveTo(double x1, double y1, double x, double y) =>
+      throw UnsupportedError('quadraticCurveTo');
+
+  @override
+  void bezierCurveTo(
+    double x1,
+    double y1,
+    double x2,
+    double y2,
+    double x,
+    double y,
+  ) => throw UnsupportedError('bezierCurveTo');
+
+  @override
+  void arcTo(double x1, double y1, double x2, double y2, double r) =>
+      throw UnsupportedError('arcTo');
+
+  @override
+  void arc(
+    double x,
+    double y,
+    double r,
+    double a0,
+    double a1, [
+    bool ccw = false,
+  ]) => throw UnsupportedError('arc');
+
+  @override
+  void rect(double x, double y, double w, double h) =>
+      throw UnsupportedError('rect');
+}
+
 class _OrthoToEquirectPainter({
   required final double blend,
   required final double lambda,
@@ -536,41 +631,61 @@ class _OrthoToEquirectPainter({
         ? Colors.white.withValues(alpha: 0.14)
         : const Color(0xFF64748B).withValues(alpha: 0.25);
 
-    final spherePath = path.toUiPath(_sphere);
+    // The page draws its thin strokes as straight segments with flat ends,
+    // one drawRawPoints call per path: a stroked path with joins costs far
+    // more to render on the web. The projection morphs each frame, so the
+    // segments come from the same projection pass as the fill paths.
+    final sphere = compact ? null : _SegmentRecorder(Path());
+    if (sphere != null) path.draw(_sphere, sphere);
+    final spherePath = sphere?.path ?? path.toUiPath(_sphere);
     canvas.drawPath(spherePath, Paint()..color = oceanColor);
     // The thumbnail leaves out the sub-pixel graticule and coastline strokes:
     // faint separators that cost most of its raster time on a phone.
     if (!compact) {
-      canvas.drawPath(
-        path.toUiPath(_graticule10),
+      final graticule = _SegmentRecorder();
+      path.draw(_graticule10, graticule);
+      canvas.drawRawPoints(
+        ui.PointMode.lines,
+        graticule.segments,
         Paint()
           ..color = graticuleColor
           ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.butt
           ..strokeWidth = 0.75,
       );
     }
 
-    final landPath = path.toUiPath(_worldLand);
+    final land = compact ? null : _SegmentRecorder(Path());
+    if (land != null) path.draw(_worldLand, land);
+    final landPath = land?.path ?? path.toUiPath(_worldLand);
     canvas.drawPath(
       landPath,
       Paint()..color = landColor.withValues(alpha: 0.86),
     );
-    if (!compact) {
-      canvas.drawPath(
-        landPath,
+    if (land != null) {
+      canvas.drawRawPoints(
+        ui.PointMode.lines,
+        land.segments,
         Paint()
           ..color = colorScheme.surfaceContainerLowest.withValues(alpha: 0.6)
           ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.butt
           ..strokeWidth = 0.9,
       );
     }
-    canvas.drawPath(
-      spherePath,
-      Paint()
-        ..color = colorScheme.onSurface.withValues(alpha: 0.45)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = compact ? 1.0 : 1.4,
-    );
+    final spherePaint = Paint()
+      ..color = colorScheme.onSurface.withValues(alpha: 0.45)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = compact ? 1.0 : 1.4;
+    if (sphere != null) {
+      canvas.drawRawPoints(
+        ui.PointMode.lines,
+        sphere.segments,
+        spherePaint..strokeCap = StrokeCap.butt,
+      );
+    } else {
+      canvas.drawPath(spherePath, spherePaint);
+    }
   }
 
   @override

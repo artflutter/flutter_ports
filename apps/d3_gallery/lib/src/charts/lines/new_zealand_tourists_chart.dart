@@ -1,6 +1,8 @@
 // Original code, not ported from D3: New Zealand tourists, 1921–2018 (@d3/new-zealand-tourists-1921-2018).
 
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:d3_gallery/src/gallery_model.dart';
 import 'package:d3_gallery/src/widgets/gallery_chart_frame.dart';
@@ -8,7 +10,6 @@ import 'package:flutter_d3_array_port/flutter_d3_array_port.dart' as d3arr;
 import 'package:flutter_d3_axis_port/flutter_d3_axis_port.dart';
 import 'package:flutter_d3_format_port/flutter_d3_format_port.dart' as d3fmt;
 import 'package:flutter_d3_scale_port/flutter_d3_scale_port.dart';
-import 'package:flutter_d3_shape_port/flutter_d3_shape_port.dart';
 import 'package:flutter_d3_time_format_port/flutter_d3_time_format_port.dart'
     as d3tfmt;
 import 'package:material_ui/material_ui.dart' hide Axis;
@@ -295,6 +296,34 @@ class _NewZealandTouristsPageState() extends State<NewZealandTouristsPage> {
   }
 }
 
+/// The arrivals line of the page as line segments, by plot size and y scale
+/// mode. The hover changes no geometry.
+final Map<(Size, _ScaleMode), Float32List> _nzSegmentCache = {};
+
+/// The straight segments of the arrivals line, one for each pair of
+/// neighbouring months.
+Float32List _nzSegments(
+  Size plot,
+  _ScaleMode mode,
+  double Function(_ArrivalMonth) x,
+  double Function(_ArrivalMonth) y,
+) {
+  final key = (plot, mode);
+  final cached = _nzSegmentCache[key];
+  if (cached != null) return cached;
+  if (_nzSegmentCache.length > 4) _nzSegmentCache.clear();
+  final data = _arrivalsData;
+  final segments = Float32List(math.max(0, data.length - 1) * 4);
+  for (var i = 0; i + 1 < data.length; i++) {
+    segments
+      ..[i * 4] = x(data[i])
+      ..[i * 4 + 1] = y(data[i])
+      ..[i * 4 + 2] = x(data[i + 1])
+      ..[i * 4 + 3] = y(data[i + 1]);
+  }
+  return _nzSegmentCache[key] = segments;
+}
+
 class _NzTouristsChartPainter({
   required final _ScaleMode scaleMode,
   required final ValueNotifier<int?> hoveredIndex,
@@ -393,22 +422,27 @@ class _NzTouristsChartPainter({
         ? const Color(0xFF38BDF8)
         : const Color(0xFF0284C7);
 
+    // The line is its straight segments with flat ends in one drawRawPoints
+    // call: a stroked path with joins costs far more to render on the web,
+    // and at this width the joints do not show. The segments are cached, so
+    // a hover repaint builds no geometry.
     canvas
       ..save()
-      ..translate(marginLeft, marginTop);
-
-    final lineGen = line<_ArrivalMonth>()
-      ..x = ((d, _, _) => x(d.date))
-      ..y = ((d, _, _) => yEval(d.visitors));
-
-    canvas.drawPath(
-      lineGen.toUiPath(_arrivalsData),
-      Paint()
-        ..color = lineColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
-        ..strokeJoin = StrokeJoin.round,
-    );
+      ..translate(marginLeft, marginTop)
+      ..drawRawPoints(
+        ui.PointMode.lines,
+        _nzSegments(
+          Size(plotWidth, plotHeight),
+          scaleMode,
+          (d) => x(d.date),
+          (d) => yEval(d.visitors),
+        ),
+        Paint()
+          ..color = lineColor
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5
+          ..strokeCap = StrokeCap.butt,
+      );
 
     final idx = hoveredIndex.value;
     if (idx != null) {

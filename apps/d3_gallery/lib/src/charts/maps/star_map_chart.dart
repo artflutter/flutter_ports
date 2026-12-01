@@ -1,11 +1,13 @@
 // Original code, not ported from D3: Celestial stereographic star map (@d3/star-map).
 
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:d3_gallery/src/gallery_model.dart';
 import 'package:d3_gallery/src/widgets/gallery_chart_frame.dart';
 import 'package:flutter_d3_geo_port/flutter_d3_geo_port.dart' as d3g;
+import 'package:flutter_d3_path_port/flutter_d3_path_port.dart' as d3p;
 import 'package:flutter_d3_scale_port/flutter_d3_scale_port.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -405,6 +407,141 @@ class _StarMapPageState() extends State<StarMapPage> {
   }
 }
 
+/// Records the straight lines of a path as segments for one
+/// `drawRawPoints(PointMode.lines)` call: a stroked path with joins costs far
+/// more to render on the web than the same lines as segments with flat ends.
+/// The thin strokes of the page are under 2.5 px wide, so the joints do not
+/// show.
+final class _SegmentRecorder() implements d3p.CanvasPath {
+  final List<double> _xy = <double>[];
+  double _x0 = 0;
+  double _y0 = 0;
+  double _x = 0;
+  double _y = 0;
+  bool _started = false;
+
+  /// The recorded segments, four coordinates for each.
+  Float32List get segments => Float32List.fromList(_xy);
+
+  @override
+  void moveTo(double x, double y) {
+    if (!x.isFinite || !y.isFinite) return;
+    _x0 = _x = x;
+    _y0 = _y = y;
+    _started = true;
+  }
+
+  @override
+  void lineTo(double x, double y) {
+    if (!x.isFinite || !y.isFinite) return;
+    if (!_started) {
+      moveTo(x, y);
+      return;
+    }
+    _xy
+      ..add(_x)
+      ..add(_y)
+      ..add(x)
+      ..add(y);
+    _x = x;
+    _y = y;
+  }
+
+  @override
+  void closePath() {
+    if (!_started) return;
+    if (_x != _x0 || _y != _y0) {
+      _xy
+        ..add(_x)
+        ..add(_y)
+        ..add(_x0)
+        ..add(_y0);
+    }
+    _x = _x0;
+    _y = _y0;
+  }
+
+  // The geometry of the page streams lines and rings only.
+
+  @override
+  void quadraticCurveTo(double x1, double y1, double x, double y) =>
+      throw UnsupportedError('quadraticCurveTo');
+
+  @override
+  void bezierCurveTo(
+    double x1,
+    double y1,
+    double x2,
+    double y2,
+    double x,
+    double y,
+  ) => throw UnsupportedError('bezierCurveTo');
+
+  @override
+  void arcTo(double x1, double y1, double x2, double y2, double r) =>
+      throw UnsupportedError('arcTo');
+
+  @override
+  void arc(
+    double x,
+    double y,
+    double r,
+    double a0,
+    double a1, [
+    bool ccw = false,
+  ]) => throw UnsupportedError('arc');
+
+  @override
+  void rect(double x, double y, double w, double h) =>
+      throw UnsupportedError('rect');
+}
+
+/// The line segments of the page strokes for `drawRawPoints`: the graticule,
+/// the ecliptic and the constellation figures.
+typedef _SkyLines = (Float32List, Float32List, Float32List);
+
+/// The sky lines of the last page view: a hover repaint projects no line
+/// again.
+(double, double, Size, bool)? _skyLinesKey;
+_SkyLines? _skyLines;
+
+_SkyLines _pageSkyLines(
+  d3g.GeoPath path,
+  double lambda,
+  double phi,
+  Size size, {
+  required bool showConstellations,
+}) {
+  final key = (lambda, phi, size, showConstellations);
+  final cached = _skyLines;
+  if (cached != null && _skyLinesKey == key) return cached;
+  final graticule = _SegmentRecorder();
+  final ecliptic = _SegmentRecorder();
+  path
+    ..draw(_celestialGraticule, graticule)
+    ..draw(_eclipticLine, ecliptic);
+  // The constellation sticks were one path: one recorder keeps them.
+  final sticks = _SegmentRecorder();
+  if (showConstellations) {
+    for (final (i0, i1) in _constellationLines) {
+      final a = _starCatalog[i0];
+      final b = _starCatalog[i1];
+      if (!_isStarVisible(lambda, phi, a) && !_isStarVisible(lambda, phi, b)) {
+        continue;
+      }
+      path.draw(
+        d3g.GeoLineString(<d3g.GeoPosition>[
+          (a.lonDeg, a.decDeg),
+          (b.lonDeg, b.decDeg),
+        ]),
+        sticks,
+      );
+    }
+  }
+  _skyLinesKey = key;
+  return _skyLines = (graticule.segments, ecliptic.segments, sticks.segments);
+}
+
 class _StarMapPainter({
   required final double lambda,
   required final double phi,
@@ -446,13 +583,27 @@ class _StarMapPainter({
           Radius.circular(radius),
         ),
       );
+    // The page draws its lines as straight segments with flat ends, one
+    // drawRawPoints call per path: a stroked path with joins costs far more
+    // to render on the web.
+    final lines = compact
+        ? null
+        : _pageSkyLines(
+            path,
+            lambda,
+            phi,
+            size,
+            showConstellations: showConstellations,
+          );
     // RA / Dec celestial graticule (the thumbnail drops the faint sub-pixel
     // lines).
-    if (!compact) {
-      canvas.drawPath(
-        path.toUiPath(_celestialGraticule),
+    if (lines != null) {
+      canvas.drawRawPoints(
+        ui.PointMode.lines,
+        lines.$1,
         Paint()
           ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.butt
           ..strokeWidth = 0.6
           ..color = const Color(0xFF60A5FA).withValues(alpha: 0.18),
       );
@@ -460,18 +611,34 @@ class _StarMapPainter({
 
     // Ecliptic plane great circle.
     if (showEcliptic) {
-      canvas.drawPath(
-        path.toUiPath(_eclipticLine),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.7 : 1.15
-          ..color = const Color(0xFFFBBF24).withValues(alpha: 0.48),
-      );
+      final eclipticPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = compact ? 0.7 : 1.15
+        ..color = const Color(0xFFFBBF24).withValues(alpha: 0.48);
+      if (lines != null) {
+        canvas.drawRawPoints(
+          ui.PointMode.lines,
+          lines.$2,
+          eclipticPaint..strokeCap = StrokeCap.butt,
+        );
+      } else {
+        canvas.drawPath(path.toUiPath(_eclipticLine), eclipticPaint);
+      }
     }
 
     // Constellation stick-figure segments, one path: segments meet only at
     // stars, which the opaque star discs cover.
-    if (showConstellations) {
+    if (showConstellations && lines != null) {
+      canvas.drawRawPoints(
+        ui.PointMode.lines,
+        lines.$3,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.butt
+          ..strokeWidth = 1.0
+          ..color = const Color(0xFF93C5FD).withValues(alpha: 0.45),
+      );
+    } else if (showConstellations) {
       final segments = Path();
       for (final (i0, i1) in _constellationLines) {
         final a = _starCatalog[i0];

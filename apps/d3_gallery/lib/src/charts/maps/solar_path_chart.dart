@@ -1,11 +1,13 @@
 // Original code, not ported from D3: Polar stereographic solar path diagram (@d3/solar-path).
 
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:d3_gallery/src/gallery_model.dart';
 import 'package:d3_gallery/src/widgets/gallery_chart_frame.dart';
 import 'package:flutter_d3_geo_port/flutter_d3_geo_port.dart' as d3g;
+import 'package:flutter_d3_path_port/flutter_d3_path_port.dart' as d3p;
 import 'package:material_ui/material_ui.dart';
 
 const double _deg2rad = math.pi / 180.0;
@@ -316,32 +318,50 @@ class const _SkyProbe({
   required final double altitude,
 });
 
-/// The projected sky paths of one size and latitude.
-final class _SkyPaths({
-  required final ui.Path rings,
-  required final ui.Path spokes,
-  required final List<ui.Path> monthly,
-  required final ui.Path june,
-  required final ui.Path equinox,
-  required final ui.Path december,
-  required final ui.Path analemmas,
+/// The projected sky strokes of one size and latitude: a [ui.Path] for each
+/// stroke on the thumbnail, line segments for each stroke on the page.
+final class _SkyPaths<T>({
+  required final T rings,
+  required final T spokes,
+  required final List<T> monthly,
+  required final T june,
+  required final T equinox,
+  required final T december,
+  required final T analemmas,
   required final List<(Offset, String)> hourLabels,
 });
 
-ui.Path _dayArcPath(d3g.GeoPath path, double latitude, double declRad) {
+/// The sun path of one day, a line sampled every 3 degrees of hour angle.
+d3g.GeoLineString _dayArc(double latitude, double declRad) {
   final coords = <d3g.GeoPosition>[];
   for (var h = -180.0; h <= 180.0; h += 3.0) {
     final (az, alt) = _solarAltAz(latitude, declRad, h * _deg2rad);
     coords.add(_skyToGeo(az, alt));
   }
-  return path.toUiPath(d3g.GeoLineString(coords));
+  return d3g.GeoLineString(coords);
 }
 
-_SkyPaths _buildSkyPaths(
+/// A thumbnail stroke: the geometry that [draw] writes, as one [ui.Path].
+ui.Path _pathStroke(void Function(d3p.CanvasPath sink) draw) {
+  final context = d3p.UiPathContext();
+  draw(context);
+  return context.path;
+}
+
+/// A page stroke: the geometry that [draw] writes, as line segments for one
+/// `drawRawPoints` call (see [_SegmentSink]).
+Float32List _segmentStroke(void Function(d3p.CanvasPath sink) draw) {
+  final sink = _SegmentSink();
+  draw(sink);
+  return sink.segments;
+}
+
+_SkyPaths<T> _buildSkyPaths<T>(
   Size size,
   double latitude, {
   required bool showAnalemmas,
   required bool compact,
+  required T Function(void Function(d3p.CanvasPath sink) draw) stroke,
 }) {
   final (proj, _, _) = _makeSkyProjection(size, compact);
   final path = d3g.geoPath(proj);
@@ -349,48 +369,53 @@ _SkyPaths _buildSkyPaths(
   // Altitude rings (15°, 30°, 45°, 60°, 75°) via d3-geo geoCircle, and
   // azimuth spokes every 30°. A thumbnail has none: they are thin
   // separators there.
-  final rings = ui.Path();
-  final spokes = ui.Path();
-  if (!compact) {
+  final rings = stroke((sink) {
+    if (compact) return;
     for (final alt in const <double>[15, 30, 45, 60, 75]) {
       final circle = d3g.geoCircle(
         center: (0, 90),
         radius: 90 - alt,
         precision: 2,
       )();
-      rings.addPath(path.toUiPath(circle), Offset.zero);
+      path.draw(circle, sink);
     }
+  });
+  final spokes = stroke((sink) {
+    if (compact) return;
     for (var az = 0.0; az < 360.0; az += 30.0) {
       final spoke = d3g.GeoLineString(<d3g.GeoPosition>[
         _skyToGeo(az, 0),
         _skyToGeo(az, 89.9),
       ]);
-      spokes.addPath(path.toUiPath(spoke), Offset.zero);
+      path.draw(spoke, sink);
     }
-  }
+  });
 
   // Intermediate monthly sun-path arcs (21st of each month). Two arcs of
   // the page can nearly coincide, so each keeps its own draw there; a
   // thumbnail merges them into one path.
   const monthlyDays = <int>[21, 52, 111, 141, 202, 233, 294, 325];
-  final monthly = <ui.Path>[];
-  final mergedMonthly = ui.Path();
-  for (final day in monthlyDays) {
-    final (decl, _) = _solarDeclAndEot(day.toDouble());
-    final arc = _dayArcPath(path, latitude, decl);
-    if (compact) {
-      mergedMonthly.addPath(arc, Offset.zero);
-    } else {
-      monthly.add(arc);
-    }
-  }
-  if (compact) monthly.add(mergedMonthly);
+  final monthlyArcs = <d3g.GeoLineString>[
+    for (final day in monthlyDays)
+      _dayArc(latitude, _solarDeclAndEot(day.toDouble()).$1),
+  ];
+  final monthly = compact
+      ? <T>[
+          stroke((sink) {
+            for (final arc in monthlyArcs) {
+              path.draw(arc, sink);
+            }
+          }),
+        ]
+      : <T>[
+          for (final arc in monthlyArcs) stroke((sink) => path.draw(arc, sink)),
+        ];
 
-  // Hourly figure-8 solar analemma loops, one path: the loops of two hours
+  // Hourly figure-8 solar analemma loops, one stroke: the loops of two hours
   // never overlap.
-  final analemmas = ui.Path();
   final hourLabels = <(Offset, String)>[];
-  if (showAnalemmas) {
+  final analemmas = stroke((sink) {
+    if (!showAnalemmas) return;
     for (var hour = 0; hour < 24; hour++) {
       final coords = <d3g.GeoPosition>[];
       var anyAbove = false;
@@ -404,7 +429,7 @@ _SkyPaths _buildSkyPaths(
       if (!anyAbove) continue;
       // Close the loop smoothly back to day 1.
       coords.add(coords.first);
-      analemmas.addPath(path.toUiPath(d3g.GeoLineString(coords)), Offset.zero);
+      path.draw(d3g.GeoLineString(coords), sink);
 
       // Hour label at equinox solar position when above horizon.
       if (!compact && hour.isEven) {
@@ -419,15 +444,18 @@ _SkyPaths _buildSkyPaths(
         }
       }
     }
-  }
+  });
 
-  return _SkyPaths(
+  T dayStroke(double declRad) =>
+      stroke((sink) => path.draw(_dayArc(latitude, declRad), sink));
+
+  return _SkyPaths<T>(
     rings: rings,
     spokes: spokes,
     monthly: monthly,
-    june: _dayArcPath(path, latitude, 23.4393 * _deg2rad),
-    equinox: _dayArcPath(path, latitude, 0),
-    december: _dayArcPath(path, latitude, -23.4393 * _deg2rad),
+    june: dayStroke(23.4393 * _deg2rad),
+    equinox: dayStroke(0),
+    december: dayStroke(-23.4393 * _deg2rad),
     analemmas: analemmas,
     hourLabels: hourLabels,
   );
@@ -435,7 +463,13 @@ _SkyPaths _buildSkyPaths(
 
 /// The thumbnail paths by size: the thumbnail latitude is fixed, so its six
 /// copies compute the sky once.
-final Map<Size, _SkyPaths> _thumbnailPaths = <Size, _SkyPaths>{};
+final Map<Size, _SkyPaths<ui.Path>> _thumbnailPaths =
+    <Size, _SkyPaths<ui.Path>>{};
+
+/// The page segments by size, latitude and analemma switch: a repaint for
+/// the theme projects nothing again.
+final Map<(Size, double, bool), _SkyPaths<Float32List>> _pageSegments =
+    <(Size, double, bool), _SkyPaths<Float32List>>{};
 
 class _SolarPathPainter({
   required final double latitude,
@@ -447,7 +481,10 @@ class _SolarPathPainter({
   void paint(Canvas canvas, Size size) {
     final (proj, center, radius) = _makeSkyProjection(size, compact);
     final dark = colorScheme.brightness == Brightness.dark;
-    final _SkyPaths sky;
+    // A thumbnail stroke is a ui.Path; a page stroke is line segments with
+    // flat ends: a stroked path with joins costs far more to render on the
+    // web.
+    final _SkyPaths<Object> sky;
     if (compact) {
       final cached = _thumbnailPaths[size];
       if (cached != null) {
@@ -459,15 +496,31 @@ class _SolarPathPainter({
           latitude,
           showAnalemmas: showAnalemmas,
           compact: true,
+          stroke: _pathStroke,
         );
       }
     } else {
-      sky = _buildSkyPaths(
-        size,
-        latitude,
-        showAnalemmas: showAnalemmas,
-        compact: false,
-      );
+      final key = (size, latitude, showAnalemmas);
+      final cached = _pageSegments[key];
+      if (cached != null) {
+        sky = cached;
+      } else {
+        if (_pageSegments.length > 4) _pageSegments.clear();
+        sky = _pageSegments[key] = _buildSkyPaths(
+          size,
+          latitude,
+          showAnalemmas: showAnalemmas,
+          compact: false,
+          stroke: _segmentStroke,
+        );
+      }
+    }
+    void drawStroke(Object stroke, Paint paint) {
+      if (stroke is Float32List) {
+        canvas.drawRawPoints(ui.PointMode.lines, stroke, paint);
+      } else {
+        canvas.drawPath(stroke as ui.Path, paint);
+      }
     }
 
     final horizonClip = ui.Path()
@@ -497,9 +550,8 @@ class _SolarPathPainter({
         ..color = (dark ? Colors.white : const Color(0xFF334155)).withValues(
           alpha: dark ? 0.14 : 0.18,
         );
-      canvas
-        ..drawPath(sky.rings, gridPaint)
-        ..drawPath(sky.spokes, gridPaint);
+      drawStroke(sky.rings, gridPaint);
+      drawStroke(sky.spokes, gridPaint);
     }
 
     final monthlyPaint = Paint()
@@ -508,7 +560,7 @@ class _SolarPathPainter({
       ..color = (dark ? const Color(0xFFFBBF24) : const Color(0xFFD97706))
           .withValues(alpha: 0.3);
     for (final arc in sky.monthly) {
-      canvas.drawPath(arc, monthlyPaint);
+      drawStroke(arc, monthlyPaint);
     }
 
     // Highlighted Solstice and Equinox arcs.
@@ -516,32 +568,31 @@ class _SolarPathPainter({
     final eqColor = dark ? const Color(0xFFFB923C) : const Color(0xFFEA580C);
     final decColor = dark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
 
-    canvas
-      ..drawPath(
-        sky.june,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 1.5 : 2.3
-          ..color = junColor,
-      )
-      ..drawPath(
-        sky.equinox,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 1.2 : 1.85
-          ..color = eqColor,
-      )
-      ..drawPath(
-        sky.december,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 1.5 : 2.3
-          ..color = decColor,
-      );
+    drawStroke(
+      sky.june,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = compact ? 1.5 : 2.3
+        ..color = junColor,
+    );
+    drawStroke(
+      sky.equinox,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = compact ? 1.2 : 1.85
+        ..color = eqColor,
+    );
+    drawStroke(
+      sky.december,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = compact ? 1.5 : 2.3
+        ..color = decColor,
+    );
 
     // Hourly figure-8 solar analemma loops.
     if (showAnalemmas) {
-      canvas.drawPath(
+      drawStroke(
         sky.analemmas,
         Paint()
           ..style = PaintingStyle.stroke
@@ -733,4 +784,154 @@ class _SolarProbePainter({
   @override
   bool shouldRepaint(covariant _SolarProbePainter oldDelegate) =>
       probe != oldDelegate.probe || colorScheme != oldDelegate.colorScheme;
+}
+
+/// A path sink that keeps a stroke as straight line segments, four numbers
+/// for each, for one `drawRawPoints(PointMode.lines)` call with flat ends.
+///
+/// A stroked path with joins costs far more to render on the web than the
+/// same lines as segments.
+final class _SegmentSink() implements d3p.CanvasPath {
+  Float32List _data = Float32List(512);
+  int _length = 0;
+  double _x0 = 0;
+  double _y0 = 0;
+  double _x = 0;
+  double _y = 0;
+  bool _started = false;
+
+  /// The segments so far.
+  Float32List get segments => _data.sublist(0, _length);
+
+  void _segment(double x, double y) {
+    if (_length + 4 > _data.length) {
+      _data = Float32List(_data.length * 2)..setRange(0, _length, _data);
+    }
+    _data
+      ..[_length] = _x
+      ..[_length + 1] = _y
+      ..[_length + 2] = x
+      ..[_length + 3] = y;
+    _length += 4;
+    _x = x;
+    _y = y;
+  }
+
+  @override
+  void moveTo(double x, double y) {
+    if (!x.isFinite || !y.isFinite) return;
+    _x0 = _x = x;
+    _y0 = _y = y;
+    _started = true;
+  }
+
+  @override
+  void lineTo(double x, double y) {
+    if (!x.isFinite || !y.isFinite) return;
+    if (!_started) {
+      moveTo(x, y);
+      return;
+    }
+    _segment(x, y);
+  }
+
+  @override
+  void closePath() {
+    if (!_started) return;
+    if (_x != _x0 || _y != _y0) _segment(_x0, _y0);
+    _x = _x0;
+    _y = _y0;
+  }
+
+  /// Cuts a curve into pieces of about 3 px.
+  void _curve(double length, (double, double) Function(double t) at) {
+    final n = math.max(1, (length / 3).ceil());
+    for (var k = 1; k <= n; k++) {
+      final (x, y) = at(k / n);
+      lineTo(x, y);
+    }
+  }
+
+  @override
+  void quadraticCurveTo(double x1, double y1, double x, double y) {
+    final xa = _x;
+    final ya = _y;
+    final length =
+        math.sqrt((x1 - xa) * (x1 - xa) + (y1 - ya) * (y1 - ya)) +
+        math.sqrt((x - x1) * (x - x1) + (y - y1) * (y - y1));
+    _curve(length, (t) {
+      final s = 1 - t;
+      return (
+        s * s * xa + 2 * s * t * x1 + t * t * x,
+        s * s * ya + 2 * s * t * y1 + t * t * y,
+      );
+    });
+  }
+
+  @override
+  void bezierCurveTo(
+    double x1,
+    double y1,
+    double x2,
+    double y2,
+    double x,
+    double y,
+  ) {
+    final xa = _x;
+    final ya = _y;
+    final length =
+        math.sqrt((x1 - xa) * (x1 - xa) + (y1 - ya) * (y1 - ya)) +
+        math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1)) +
+        math.sqrt((x - x2) * (x - x2) + (y - y2) * (y - y2));
+    _curve(length, (t) {
+      final s = 1 - t;
+      final a = s * s * s;
+      final b = 3 * s * s * t;
+      final c = 3 * s * t * t;
+      final d = t * t * t;
+      return (
+        a * xa + b * x1 + c * x2 + d * x,
+        a * ya + b * y1 + c * y2 + d * y,
+      );
+    });
+  }
+
+  @override
+  void arcTo(double x1, double y1, double x2, double y2, double r) =>
+      lineTo(x1, y1);
+
+  @override
+  void arc(
+    double x,
+    double y,
+    double r,
+    double a0,
+    double a1, [
+    bool ccw = false,
+  ]) {
+    const tau = 2 * math.pi;
+    var sweep = ccw ? a0 - a1 : a1 - a0;
+    sweep = sweep.abs() >= tau ? tau : sweep % tau;
+    final sign = ccw ? -1.0 : 1.0;
+    final sx = x + r * math.cos(a0);
+    final sy = y + r * math.sin(a0);
+    if (!_started) {
+      moveTo(sx, sy);
+    } else if (sx != _x || sy != _y) {
+      lineTo(sx, sy);
+    }
+    _curve(r * sweep, (t) {
+      final a = a0 + sign * sweep * t;
+      return (x + r * math.cos(a), y + r * math.sin(a));
+    });
+  }
+
+  @override
+  void rect(double x, double y, double w, double h) {
+    moveTo(x, y);
+    lineTo(x + w, y);
+    lineTo(x + w, y + h);
+    lineTo(x, y + h);
+    closePath();
+  }
 }

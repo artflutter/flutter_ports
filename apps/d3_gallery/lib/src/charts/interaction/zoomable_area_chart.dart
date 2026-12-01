@@ -1,6 +1,8 @@
 // Original code, not ported from D3: Zoomable area chart (@d3/zoomable-area-chart).
 
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:d3_gallery/src/gallery_model.dart';
 import 'package:d3_gallery/src/widgets/gallery_chart_frame.dart';
@@ -438,7 +440,18 @@ class _ZoomableAreaPainter({
       prevX = px;
     }
     if (points.isNotEmpty) {
-      final linePath = Path()..addPolygon(points, false);
+      // The line is its straight segments with flat ends in one
+      // drawRawPoints call: a stroked path with joins costs far more to
+      // render on the web. The zoom moves the points each frame, so the
+      // segments come from the points of this frame.
+      final segments = Float32List(math.max(0, points.length - 1) * 4);
+      for (var i = 0; i + 1 < points.length; i++) {
+        segments
+          ..[i * 4] = points[i].dx
+          ..[i * 4 + 1] = points[i].dy
+          ..[i * 4 + 2] = points[i + 1].dx
+          ..[i * 4 + 3] = points[i + 1].dy;
+      }
       final areaPath = Path()
         ..addPolygon(points, false)
         ..lineTo(points.last.dx, _marginTop + plotH)
@@ -460,13 +473,14 @@ class _ZoomableAreaPainter({
                   Rect.fromLTWH(_marginLeft, _marginTop, plotW, plotH),
                 ),
         )
-        ..drawPath(
-          linePath,
+        ..drawRawPoints(
+          ui.PointMode.lines,
+          segments,
           Paint()
             ..color = fillColor
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1.6
-            ..strokeJoin = StrokeJoin.round,
+            ..strokeCap = StrokeCap.butt,
         );
     }
 

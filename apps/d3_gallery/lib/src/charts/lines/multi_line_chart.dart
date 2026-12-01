@@ -1,6 +1,8 @@
 // Original code, not ported from D3: Multi-line chart (@d3/multi-line-chart/2).
 
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:d3_gallery/src/gallery_model.dart';
 import 'package:d3_gallery/src/widgets/gallery_chart_frame.dart';
@@ -459,6 +461,40 @@ double _maxRate(List<_MetroSeries> seriesList) {
   return math.max<double>(6, maxVal);
 }
 
+/// The metro lines of the page as line segments, by plot size and the top of
+/// the y domain. The hover changes colors only.
+final Map<(Size, double), Map<_MetroSeries, Float32List>> _metroSegmentCache =
+    {};
+
+/// The straight segments of [series] in plot coordinates, one segment for
+/// each pair of neighbouring points.
+Float32List _metroSegments(
+  _MetroSeries series,
+  Size plot,
+  double yMax,
+  double Function(_UnemploymentPoint) x,
+  double Function(_UnemploymentPoint) y,
+) {
+  final key = (plot, yMax);
+  var bySeries = _metroSegmentCache[key];
+  if (bySeries == null) {
+    if (_metroSegmentCache.length > 4) _metroSegmentCache.clear();
+    bySeries = _metroSegmentCache[key] = {};
+  }
+  final cached = bySeries[series];
+  if (cached != null) return cached;
+  final values = series.values;
+  final segments = Float32List(math.max(0, values.length - 1) * 4);
+  for (var i = 0; i + 1 < values.length; i++) {
+    segments
+      ..[i * 4] = x(values[i])
+      ..[i * 4 + 1] = y(values[i])
+      ..[i * 4 + 2] = x(values[i + 1])
+      ..[i * 4 + 3] = y(values[i + 1]);
+  }
+  return bySeries[series] = segments;
+}
+
 class _MultiLinePainter({
   required final List<_MetroSeries> seriesList,
   required final bool showDirectLabel,
@@ -496,6 +532,7 @@ class _MultiLinePainter({
       domain: [0, _maxRate(seriesList)],
       range: [plotHeight, 0],
     )..nice();
+    final yMax = y.domain.last;
 
     final domainColor = colorScheme.onSurface.withValues(alpha: 0.65);
     final gridColor = colorScheme.outlineVariant.withValues(alpha: 0.55);
@@ -565,11 +602,19 @@ class _MultiLinePainter({
           : colorScheme.outlineVariant.withValues(alpha: 0.65)
       ..style = PaintingStyle.stroke
       ..strokeWidth = hit == null ? 1.45 : 1.15
-      ..strokeJoin = StrokeJoin.round;
+      ..strokeCap = StrokeCap.butt;
 
+    // Each line is its straight segments with flat ends, one drawRawPoints
+    // call per metro: a stroked path with joins costs far more to render on
+    // the web, and at this width the joints do not show.
+    final plot = Size(plotWidth, plotHeight);
     for (final series in seriesList) {
       if (hit != null && identical(series, hit.series)) continue;
-      canvas.drawPath(lineGen.toUiPath(series.values), defaultPaint);
+      canvas.drawRawPoints(
+        ui.PointMode.lines,
+        _metroSegments(series, plot, yMax, (d) => x(d.date), (d) => y(d.rate)),
+        defaultPaint,
+      );
     }
 
     if (hit != null) {

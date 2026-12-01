@@ -1,6 +1,8 @@
 // Original code, not ported from D3: Line chart with tooltip (@d3/line-with-tooltip/2).
 
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:d3_gallery/src/gallery_model.dart';
 import 'package:d3_gallery/src/widgets/gallery_chart_frame.dart';
@@ -274,6 +276,31 @@ _LinePlot _linePlot(
   return _LinePlot(marginLeft, marginTop, plotW, plotH, x, y);
 }
 
+/// The polyline through the [count] points `(px(i), py(i))` as segments for
+/// `drawRawPoints`, four values each.
+Float32List _polylineSegments(
+  int count,
+  double Function(int i) px,
+  double Function(int i) py,
+) {
+  final segments = Float32List(math.max(0, count - 1) * 4);
+  if (count == 0) return segments;
+  var prevX = px(0);
+  var prevY = py(0);
+  for (var i = 1, j = 0; i < count; i++, j += 4) {
+    final nextX = px(i);
+    final nextY = py(i);
+    segments
+      ..[j] = prevX
+      ..[j + 1] = prevY
+      ..[j + 2] = nextX
+      ..[j + 3] = nextY;
+    prevX = nextX;
+    prevY = nextY;
+  }
+  return segments;
+}
+
 /// Paints the axes, the area, the average and the price line; the hover
 /// callout is [_LineTooltipPainter], so a hover repaints only that layer.
 class _LineWithTooltipPainter({
@@ -353,32 +380,50 @@ class _LineWithTooltipPainter({
 
     // Optional 20-day moving average.
     if (movingAvg case final sma?) {
-      final smaLine = line<double>()
-        ..x = ((_, i, _) => x(data[i].date))
-        ..y = ((v, _, _) => y(v));
-      canvas.drawPath(
-        smaLine.toUiPath(sma),
+      // As straight segments with flat ends in one drawRawPoints call: a
+      // stroked path with joins costs far more to render on the web.
+      canvas.drawRawPoints(
+        ui.PointMode.lines,
+        _polylineSegments(sma.length, (i) => x(data[i].date), (i) => y(sma[i])),
         Paint()
           ..color = colorScheme.tertiary.withValues(alpha: 0.72)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.4,
+          ..strokeWidth = 1.4
+          ..strokeCap = StrokeCap.butt,
       );
     }
 
     // Main price curve.
-    final lineGen = line<_StockPoint>()
-      ..x = ((d, _, _) => x(d.date))
-      ..y = ((d, _, _) => y(d.close));
-    canvas
-      ..drawPath(
+    if (compact) {
+      final lineGen = line<_StockPoint>()
+        ..x = ((d, _, _) => x(d.date))
+        ..y = ((d, _, _) => y(d.close));
+      canvas.drawPath(
         lineGen.toUiPath(data),
         Paint()
           ..color = colorScheme.primary
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 1.6 : 2.1
+          ..strokeWidth = 1.6
           ..strokeJoin = StrokeJoin.round,
-      )
-      ..restore();
+      );
+    } else {
+      // The page line as straight segments with flat ends in one
+      // drawRawPoints call, as the moving average.
+      canvas.drawRawPoints(
+        ui.PointMode.lines,
+        _polylineSegments(
+          data.length,
+          (i) => x(data[i].date),
+          (i) => y(data[i].close),
+        ),
+        Paint()
+          ..color = colorScheme.primary
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.1
+          ..strokeCap = StrokeCap.butt,
+      );
+    }
+    canvas.restore();
   }
 
   @override

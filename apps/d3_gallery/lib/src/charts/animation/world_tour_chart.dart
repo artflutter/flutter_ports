@@ -1,11 +1,14 @@
 // Original code, not ported from D3: World tour (@d3/world-tour).
 
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:d3_gallery/src/gallery_model.dart';
 import 'package:d3_gallery/src/widgets/gallery_chart_frame.dart';
 import 'package:flutter_d3_ease_port/flutter_d3_ease_port.dart';
 import 'package:flutter_d3_geo_port/flutter_d3_geo_port.dart' as d3g;
+import 'package:flutter_d3_path_port/flutter_d3_path_port.dart' as d3p;
 import 'package:material_ui/material_ui.dart';
 
 const double _rad = math.pi / 180;
@@ -825,6 +828,98 @@ class _WorldTourPageState()
   }
 }
 
+/// Records the straight lines of a path as segments for one
+/// `drawRawPoints(PointMode.lines)` call, and into [path] for a fill when it
+/// is given: a stroked path with joins costs far more to render on the web
+/// than the same lines as segments with flat ends. The thin strokes of the
+/// page are under 2.5 px wide, so the joints do not show.
+final class _SegmentRecorder([final Path? path]) implements d3p.CanvasPath {
+  final List<double> _xy = <double>[];
+  double _x0 = 0;
+  double _y0 = 0;
+  double _x = 0;
+  double _y = 0;
+  bool _started = false;
+
+  /// The recorded segments, four coordinates for each.
+  Float32List get segments => Float32List.fromList(_xy);
+
+  @override
+  void moveTo(double x, double y) {
+    if (!x.isFinite || !y.isFinite) return;
+    path?.moveTo(x, y);
+    _x0 = _x = x;
+    _y0 = _y = y;
+    _started = true;
+  }
+
+  @override
+  void lineTo(double x, double y) {
+    if (!x.isFinite || !y.isFinite) return;
+    if (!_started) {
+      moveTo(x, y);
+      return;
+    }
+    path?.lineTo(x, y);
+    _xy
+      ..add(_x)
+      ..add(_y)
+      ..add(x)
+      ..add(y);
+    _x = x;
+    _y = y;
+  }
+
+  @override
+  void closePath() {
+    if (!_started) return;
+    path?.close();
+    if (_x != _x0 || _y != _y0) {
+      _xy
+        ..add(_x)
+        ..add(_y)
+        ..add(_x0)
+        ..add(_y0);
+    }
+    _x = _x0;
+    _y = _y0;
+  }
+
+  // The geometry of the page streams lines and rings only.
+
+  @override
+  void quadraticCurveTo(double x1, double y1, double x, double y) =>
+      throw UnsupportedError('quadraticCurveTo');
+
+  @override
+  void bezierCurveTo(
+    double x1,
+    double y1,
+    double x2,
+    double y2,
+    double x,
+    double y,
+  ) => throw UnsupportedError('bezierCurveTo');
+
+  @override
+  void arcTo(double x1, double y1, double x2, double y2, double r) =>
+      throw UnsupportedError('arcTo');
+
+  @override
+  void arc(
+    double x,
+    double y,
+    double r,
+    double a0,
+    double a1, [
+    bool ccw = false,
+  ]) => throw UnsupportedError('arc');
+
+  @override
+  void rect(double x, double y, double w, double h) =>
+      throw UnsupportedError('rect');
+}
+
 class _WorldTourPainter({
   required final _Euler rotation,
   required final _TourStop activeStop,
@@ -865,28 +960,40 @@ class _WorldTourPainter({
         ).createShader(Rect.fromCircle(center: center, radius: r)),
     );
     // The thumbnail leaves out the thin graticule and land separators, which
-    // are sub-pixel at card size.
+    // are sub-pixel at card size. The page draws its thin strokes as straight
+    // segments with flat ends, one drawRawPoints call per path: a stroked
+    // path with joins costs far more to render on the web. The globe turns
+    // each frame, so the segments come from the same projection pass as the
+    // fill paths.
     if (!compact) {
-      canvas.drawPath(
-        path.toUiPath(_graticule10),
+      final graticule = _SegmentRecorder();
+      path.draw(_graticule10, graticule);
+      canvas.drawRawPoints(
+        ui.PointMode.lines,
+        graticule.segments,
         Paint()
           ..color = (dark ? Colors.white : const Color(0xFF64748B)).withValues(
             alpha: dark ? 0.14 : 0.24,
           )
           ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.butt
           ..strokeWidth = 0.75,
       );
     }
 
-    final landPath = path.toUiPath(_worldLand);
+    final land = compact ? null : _SegmentRecorder(Path());
+    if (land != null) path.draw(_worldLand, land);
+    final landPath = land?.path ?? path.toUiPath(_worldLand);
     final landColor = dark ? const Color(0xFF475569) : const Color(0xFFCBD5E1);
     canvas.drawPath(landPath, Paint()..color = landColor);
-    if (!compact) {
-      canvas.drawPath(
-        landPath,
+    if (land != null) {
+      canvas.drawRawPoints(
+        ui.PointMode.lines,
+        land.segments,
         Paint()
           ..color = colorScheme.surface.withValues(alpha: 0.5)
           ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.butt
           ..strokeWidth = 0.8,
       );
     }
@@ -895,16 +1002,24 @@ class _WorldTourPainter({
     final activeColor = dark
         ? const Color(0xFFFB7185)
         : const Color(0xFFE11D48);
-    final highlightPath = path.toUiPath(activeStop.highlight);
-    canvas
-      ..drawPath(highlightPath, Paint()..color = activeColor)
-      ..drawPath(
-        highlightPath,
-        Paint()
-          ..color = Colors.white.withValues(alpha: 0.85)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.8 : 1.3,
+    final highlight = compact ? null : _SegmentRecorder(Path());
+    if (highlight != null) path.draw(activeStop.highlight, highlight);
+    final highlightPath =
+        highlight?.path ?? path.toUiPath(activeStop.highlight);
+    final highlightStroke = Paint()
+      ..color = Colors.white.withValues(alpha: 0.85)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = compact ? 0.8 : 1.3;
+    canvas.drawPath(highlightPath, Paint()..color = activeColor);
+    if (highlight != null) {
+      canvas.drawRawPoints(
+        ui.PointMode.lines,
+        highlight.segments,
+        highlightStroke..strokeCap = StrokeCap.butt,
       );
+    } else {
+      canvas.drawPath(highlightPath, highlightStroke);
+    }
 
     // Great-circle flight trail from previous stop to active stop.
     if (flightProgress > 0.02) {
