@@ -179,24 +179,6 @@ sources:
       - source: test/
         dart: packages/flutter_d3_port/test/specs/d3-transition/
 
-  - header: d3-zoom
-    version: "v3.0.0"
-    version_source: the newest release tag in the range "3" of the d3 v7.9.0 package.json:67 on 2026-10-20. The d3 v7.9.0 yarn.lock:1128-1129 also locks 3.0.0.
-    url: https://github.com/d3/d3-zoom
-    language: js
-    spdx: ISC
-    holder: Mike Bostock
-    pin:
-      kind: submodule
-      path: third_party/d3-zoom
-      ref: "v3.0.0"
-      commit: debbe3d76d86ea96965ed4cc61beb6bdf7238156
-    targets:
-      - source: src/
-        dart: packages/flutter_d3_port/lib/src/d3-zoom/
-      - source: test/
-        dart: packages/flutter_d3_port/test/specs/d3-zoom/
-
   - header: internmap
     version: "v2.0.3"
     version_source: the newest release tag in the range "1 - 2" of the d3-array v3.2.4 package.json:41 on 2026-10-20. The d3 v7.9.0 yarn.lock:1559-1560 also locks 2.0.3.

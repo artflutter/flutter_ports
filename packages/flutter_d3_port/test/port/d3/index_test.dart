@@ -364,4 +364,15 @@ void main() {
     expect(layout.ticks, hasLength(6));
     expect(d3AxisVersion, '3.0.0');
   });
+  test('the bundle exports d3-zoom', () {
+    expect(d3ZoomVersion, '3.0.0');
+    final t = zoomIdentity.translate(10, 20).scale(2);
+    expect(t.apply((3, 4)), (16, 28));
+    final s = scaleLinear(domain: [0, 100], range: [0, 100]);
+    expect(t.rescaleX(s).domain, [-5, 45]);
+    final z = zoom()
+      ..extent = const ((0, 0), (100, 100))
+      ..scaleBy(2);
+    expect(z.currentTransform.k, 2);
+  });
 }

@@ -437,6 +437,14 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('axis.scale.band')));
     await tester.pump();
+
+    // Tab 24: Zoom demo.
+    await tester.ensureVisible(find.text('Zoom'));
+    await tester.pump();
+    await tester.tap(find.text('Zoom'));
+    await tester.pump();
+    expect(find.text('Pan, Zoom & Smooth Flights'), findsOneWidget);
+    expect(find.textContaining('k = 1.00×'), findsOneWidget);
   });
 
   testWidgets('preserves active page button state across width breakpoint', (

@@ -1,0 +1,3061 @@
+{
+  "generatedAt": "2026-12-01",
+  "node": {
+    "apply.batch.1024": {
+      "case": "apply.batch.1024",
+      "ns": 2.7487185192510513,
+      "min": 2.5521261409253375,
+      "max": 2.9896829124912077,
+      "sink": 1
+    },
+    "invert.batch.1024": {
+      "case": "invert.batch.1024",
+      "ns": 2.53392771415082,
+      "min": 2.5035430436789055,
+      "max": 2.633653295280935,
+      "sink": 1
+    },
+    "apply.scalar": {
+      "case": "apply.scalar",
+      "ns": 0.7592765042105207,
+      "min": 0.7450107440701023,
+      "max": 0.774032097476944,
+      "sink": 1
+    },
+    "invert.scalar": {
+      "case": "invert.scalar",
+      "ns": 0.6457754645644297,
+      "min": 0.6352196390026558,
+      "max": 0.6554773114069041,
+      "sink": 1
+    },
+    "scale.translate": {
+      "case": "scale.translate",
+      "ns": 6.268271784730862,
+      "min": 6.142429976491018,
+      "max": 6.36412874064837,
+      "sink": 1
+    },
+    "constrain.bounded": {
+      "case": "constrain.bounded",
+      "ns": 10.397437494641613,
+      "min": 10.188601144547249,
+      "max": 10.599409775805904,
+      "sink": 1
+    },
+    "constrain.unbounded": {
+      "case": "constrain.unbounded",
+      "ns": 10.185124212574118,
+      "min": 9.88876708662711,
+      "max": 10.820511929759478,
+      "sink": 1
+    },
+    "rescaleX.linear": {
+      "case": "rescaleX.linear",
+      "ns": 118.27552741974552,
+      "min": 116.79579584143906,
+      "max": 121.3337715831689,
+      "sink": 1
+    },
+    "rescaleX.into": {
+      "case": "rescaleX.into",
+      "ns": 119.34876035574831,
+      "min": 116.5577104654002,
+      "max": 120.82851334064392,
+      "sink": 1
+    },
+    "gesture.wheel": {
+      "case": "gesture.wheel",
+      "ns": 24.251100442751802,
+      "min": 23.836021159390583,
+      "max": 25.174503835461767,
+      "sink": 1
+    },
+    "gesture.pinch": {
+      "case": "gesture.pinch",
+      "ns": 20.75908627717444,
+      "min": 20.36222935659189,
+      "max": 21.04625728655331,
+      "sink": 1
+    }
+  },
+  "cli": {
+    "aot": {
+      "base": {
+        "apply.batch.1024": {
+          "case": "apply.batch.1024",
+          "ns": 1.2347556424647719,
+          "min": 1.1720926876841016,
+          "max": 1.262510822187724,
+          "sink": 1
+        },
+        "invert.batch.1024": {
+          "case": "invert.batch.1024",
+          "ns": 1.226514152253253,
+          "min": 1.202262798516344,
+          "max": 1.5602995576801015,
+          "sink": 1
+        },
+        "apply.scalar": {
+          "case": "apply.scalar",
+          "ns": 0.977371015634951,
+          "min": 0.9466474215068145,
+          "max": 1.0013777106419564,
+          "sink": 1
+        },
+        "invert.scalar": {
+          "case": "invert.scalar",
+          "ns": 0.9595254710397767,
+          "min": 0.9530823764511831,
+          "max": 0.9975645102455116,
+          "sink": 1
+        },
+        "scale.translate": {
+          "case": "scale.translate",
+          "ns": 7.233303530881018,
+          "min": 6.974306028610354,
+          "max": 7.6235737397820165,
+          "sink": 1
+        },
+        "constrain.bounded": {
+          "case": "constrain.bounded",
+          "ns": 6.288517803784861,
+          "min": 6.174131598605578,
+          "max": 6.411074452191235,
+          "sink": 1
+        },
+        "constrain.unbounded": {
+          "case": "constrain.unbounded",
+          "ns": 6.0881897241103555,
+          "min": 5.9288784486205515,
+          "max": 6.147931452419033,
+          "sink": 1
+        },
+        "rescaleX.linear": {
+          "case": "rescaleX.linear",
+          "ns": 253.24202935222672,
+          "min": 247.91244939271255,
+          "max": 266.7794787449393,
+          "sink": 1
+        },
+        "rescaleX.into": {
+          "case": "rescaleX.into",
+          "ns": 262.55465534979425,
+          "min": 251.72003600823047,
+          "max": 276.86149691358025,
+          "sink": 1
+        },
+        "gesture.wheel": {
+          "case": "gesture.wheel",
+          "ns": 31.95833837040619,
+          "min": 30.407549564796906,
+          "max": 40.18073017408124,
+          "sink": 1
+        },
+        "gesture.pinch": {
+          "case": "gesture.pinch",
+          "ns": 34.55474411231884,
+          "min": 33.247943085748794,
+          "max": 43.56553819444444,
+          "sink": 1
+        }
+      },
+      "opt": {
+        "apply.batch.1024": {
+          "case": "apply.batch.1024",
+          "ns": 1.852950934096236,
+          "min": 1.5310205690748655,
+          "max": 2.9975473510960984,
+          "sink": 1
+        },
+        "invert.batch.1024": {
+          "case": "invert.batch.1024",
+          "ns": 1.2615248382787232,
+          "min": 1.176791458655604,
+          "max": 1.3281304932498945,
+          "sink": 1
+        },
+        "apply.scalar": {
+          "case": "apply.scalar",
+          "ns": 1.961350931552212,
+          "min": 0.9579756622942387,
+          "max": 6.927239060892489,
+          "sink": 1
+        },
+        "invert.scalar": {
+          "case": "invert.scalar",
+          "ns": 1.519214870432614,
+          "min": 1.2203060622899273,
+          "max": 1.886736114875854,
+          "sink": 1
+        },
+        "scale.translate": {
+          "case": "scale.translate",
+          "ns": 24.911365112586605,
+          "min": 10.92825310334873,
+          "max": 36.083195005773675,
+          "sink": 1
+        },
+        "constrain.bounded": {
+          "case": "constrain.bounded",
+          "ns": 3.211691786806466,
+          "min": 3.1415106897116645,
+          "max": 3.83798875054609,
+          "sink": 1
+        },
+        "constrain.unbounded": {
+          "case": "constrain.unbounded",
+          "ns": 2.0779459739019734,
+          "min": 1.9784870305537874,
+          "max": 2.932422620942075,
+          "sink": 1
+        },
+        "rescaleX.linear": {
+          "case": "rescaleX.linear",
+          "ns": 213.50740131578948,
+          "min": 149.11138523391813,
+          "max": 311.6890533625731,
+          "sink": 1
+        },
+        "rescaleX.into": {
+          "case": "rescaleX.into",
+          "ns": 70.66147334293949,
+          "min": 65.03849963976946,
+          "max": 92.21339157060518,
+          "sink": 1
+        },
+        "gesture.wheel": {
+          "case": "gesture.wheel",
+          "ns": 29.06745073415765,
+          "min": 23.685036707882535,
+          "max": 36.22790282071097,
+          "sink": 1
+        },
+        "gesture.pinch": {
+          "case": "gesture.pinch",
+          "ns": 19.512923089812332,
+          "min": 12.09052446380697,
+          "max": 77.70479013069705,
+          "sink": 1
+        }
+      }
+    },
+    "js": {
+      "base": {
+        "apply.batch.1024": {
+          "case": "apply.batch.1024",
+          "ns": 1.4955833794685227,
+          "min": 0.9273636458003797,
+          "max": 3.7443649161657704,
+          "sink": 1
+        },
+        "invert.batch.1024": {
+          "case": "invert.batch.1024",
+          "ns": 1.1904741912080825,
+          "min": 1.0009135855546,
+          "max": 2.0593461145743768,
+          "sink": 1
+        },
+        "apply.scalar": {
+          "case": "apply.scalar",
+          "ns": 0.9233113668482007,
+          "min": 0.8640013184199642,
+          "max": 1.1551658580932027,
+          "sink": 1
+        },
+        "invert.scalar": {
+          "case": "invert.scalar",
+          "ns": 0.6693570565534156,
+          "min": 0.6530845370771118,
+          "max": 1.2794708712039242,
+          "sink": 1
+        },
+        "scale.translate": {
+          "case": "scale.translate",
+          "ns": 6.519950749651325,
+          "min": 6.436868026499303,
+          "max": 10.578292073454207,
+          "sink": 1
+        },
+        "constrain.bounded": {
+          "case": "constrain.bounded",
+          "ns": 9.462929021952817,
+          "min": 8.528603170052424,
+          "max": 11.3251812336173,
+          "sink": 1
+        },
+        "constrain.unbounded": {
+          "case": "constrain.unbounded",
+          "ns": 9.493239896988907,
+          "min": 5.706932200871632,
+          "max": 14.343551901743265,
+          "sink": 1
+        },
+        "rescaleX.linear": {
+          "case": "rescaleX.linear",
+          "ns": 414.75022007042253,
+          "min": 407.7629841549296,
+          "max": 429.962588028169,
+          "sink": 1
+        },
+        "rescaleX.into": {
+          "case": "rescaleX.into",
+          "ns": 528.8915094339623,
+          "min": 466.64946933962267,
+          "max": 805.7930424528302,
+          "sink": 1
+        },
+        "gesture.wheel": {
+          "case": "gesture.wheel",
+          "ns": 30.360890858208954,
+          "min": 20.612270677860696,
+          "max": 114.8602689676617,
+          "sink": 1
+        },
+        "gesture.pinch": {
+          "case": "gesture.pinch",
+          "ns": 13.488555372807017,
+          "min": 13.134765625,
+          "max": 73.86924342105263,
+          "sink": 1
+        }
+      },
+      "opt": {
+        "apply.batch.1024": {
+          "case": "apply.batch.1024",
+          "ns": 1.9421498450353378,
+          "min": 1.5287146260572355,
+          "max": 3.9968798879040666,
+          "sink": 1
+        },
+        "invert.batch.1024": {
+          "case": "invert.batch.1024",
+          "ns": 2.3055678499431407,
+          "min": 1.7282925087873462,
+          "max": 3.5550186408043007,
+          "sink": 1
+        },
+        "apply.scalar": {
+          "case": "apply.scalar",
+          "ns": 0.7613548824112771,
+          "min": 0.7434382083658001,
+          "max": 0.8340592238081745,
+          "sink": 1
+        },
+        "invert.scalar": {
+          "case": "invert.scalar",
+          "ns": 0.6765456655997836,
+          "min": 0.6648355441103547,
+          "max": 0.6900607306270568,
+          "sink": 1
+        },
+        "scale.translate": {
+          "case": "scale.translate",
+          "ns": 5.334414506229388,
+          "min": 5.211315385672408,
+          "max": 5.66792723983144,
+          "sink": 1
+        },
+        "constrain.bounded": {
+          "case": "constrain.bounded",
+          "ns": 3.3616081169539602,
+          "min": 3.289798917193978,
+          "max": 3.383981903229326,
+          "sink": 1
+        },
+        "constrain.unbounded": {
+          "case": "constrain.unbounded",
+          "ns": 1.2975540560852015,
+          "min": 1.277927188009963,
+          "max": 1.3243103420510178,
+          "sink": 1
+        },
+        "rescaleX.linear": {
+          "case": "rescaleX.linear",
+          "ns": 236.9591346153846,
+          "min": 223.1971153846154,
+          "max": 426.15685096153845,
+          "sink": 1
+        },
+        "rescaleX.into": {
+          "case": "rescaleX.into",
+          "ns": 73.76605436081242,
+          "min": 71.93193697729988,
+          "max": 85.55480884109916,
+          "sink": 1
+        },
+        "gesture.wheel": {
+          "case": "gesture.wheel",
+          "ns": 22.637202056040756,
+          "min": 22.12830922489083,
+          "max": 23.68768195050946,
+          "sink": 1
+        },
+        "gesture.pinch": {
+          "case": "gesture.pinch",
+          "ns": 21.570501422475107,
+          "min": 21.18015424964438,
+          "max": 24.237642247510667,
+          "sink": 1
+        }
+      }
+    },
+    "wasm": {
+      "base": {
+        "apply.batch.1024": {
+          "case": "apply.batch.1024",
+          "ns": 8.344081148912437,
+          "min": 6.3245085052983825,
+          "max": 12.659910066926939,
+          "sink": 1
+        },
+        "invert.batch.1024": {
+          "case": "invert.batch.1024",
+          "ns": 10.86243167433832,
+          "min": 10.578116009781358,
+          "max": 12.514384349827388,
+          "sink": 1
+        },
+        "apply.scalar": {
+          "case": "apply.scalar",
+          "ns": 1.340791843369095,
+          "min": 1.041564272875358,
+          "max": 2.5049543967308883,
+          "sink": 1
+        },
+        "invert.scalar": {
+          "case": "invert.scalar",
+          "ns": 1.2633850524475525,
+          "min": 0.8934181053321678,
+          "max": 2.2766540100524475,
+          "sink": 1
+        },
+        "scale.translate": {
+          "case": "scale.translate",
+          "ns": 2.81616988455414,
+          "min": 2.743705214968153,
+          "max": 3.1371292794585988,
+          "sink": 1
+        },
+        "constrain.bounded": {
+          "case": "constrain.bounded",
+          "ns": 5.898969551789674,
+          "min": 4.744231568736142,
+          "max": 21.966005602629078,
+          "sink": 1
+        },
+        "constrain.unbounded": {
+          "case": "constrain.unbounded",
+          "ns": 8.677779796511627,
+          "min": 6.301666969476744,
+          "max": 13.28181776889535,
+          "sink": 1
+        },
+        "rescaleX.linear": {
+          "case": "rescaleX.linear",
+          "ns": 421.43723060344826,
+          "min": 407.1928879310345,
+          "max": 431.10183189655174,
+          "sink": 1
+        },
+        "rescaleX.into": {
+          "case": "rescaleX.into",
+          "ns": 570.0052668539325,
+          "min": 482.1804775280899,
+          "max": 776.904845505618,
+          "sink": 1
+        },
+        "gesture.wheel": {
+          "case": "gesture.wheel",
+          "ns": 35.27903978388998,
+          "min": 22.512739440078587,
+          "max": 55.46644769155206,
+          "sink": 1
+        },
+        "gesture.pinch": {
+          "case": "gesture.pinch",
+          "ns": 10.464867520283976,
+          "min": 9.785433569979716,
+          "max": 14.228495816430021,
+          "sink": 1
+        }
+      },
+      "opt": {
+        "apply.batch.1024": {
+          "case": "apply.batch.1024",
+          "ns": 1.0360917089985486,
+          "min": 1.02213069212627,
+          "max": 1.0504779345065312,
+          "sink": 1
+        },
+        "invert.batch.1024": {
+          "case": "invert.batch.1024",
+          "ns": 1.064321624734231,
+          "min": 1.0484723821757618,
+          "max": 1.3709940866406805,
+          "sink": 1
+        },
+        "apply.scalar": {
+          "case": "apply.scalar",
+          "ns": 0.8591801452911834,
+          "min": 0.8412793361980888,
+          "max": 1.07428331029509,
+          "sink": 1
+        },
+        "invert.scalar": {
+          "case": "invert.scalar",
+          "ns": 0.857199293797389,
+          "min": 0.8422232198848413,
+          "max": 0.8722867139843794,
+          "sink": 1
+        },
+        "scale.translate": {
+          "case": "scale.translate",
+          "ns": 3.054074043702059,
+          "min": 2.994147721538151,
+          "max": 3.290625315401696,
+          "sink": 1
+        },
+        "constrain.bounded": {
+          "case": "constrain.bounded",
+          "ns": 4.540010811213838,
+          "min": 4.474479477333731,
+          "max": 4.616900909633165,
+          "sink": 1
+        },
+        "constrain.unbounded": {
+          "case": "constrain.unbounded",
+          "ns": 4.814799210323574,
+          "min": 4.74798969568567,
+          "max": 4.886423825115562,
+          "sink": 1
+        },
+        "rescaleX.linear": {
+          "case": "rescaleX.linear",
+          "ns": 233.8284465020576,
+          "min": 227.83243312757202,
+          "max": 243.18415637860082,
+          "sink": 1
+        },
+        "rescaleX.into": {
+          "case": "rescaleX.into",
+          "ns": 98.54604200323102,
+          "min": 94.53882269789983,
+          "max": 103.12121365105008,
+          "sink": 1
+        },
+        "gesture.wheel": {
+          "case": "gesture.wheel",
+          "ns": 18.515953650841347,
+          "min": 18.247164212740383,
+          "max": 19.03827373798077,
+          "sink": 1
+        },
+        "gesture.pinch": {
+          "case": "gesture.pinch",
+          "ns": 15.08741656553398,
+          "min": 14.942354368932039,
+          "max": 15.375644720873787,
+          "sink": 1
+        }
+      }
+    }
+  },
+  "native": {
+    "macos": {
+      "userAgent": "3.14.0-315.3.beta (beta) (Thu Oct 22 14:42:43 2026 -0700) on \"macos_arm64\"",
+      "base": {
+        "apply.batch.1024": {
+          "case": "apply.batch.1024",
+          "ns": 1.2453207272926723,
+          "min": 1.2218386627906976,
+          "max": 1.2791726086002633,
+          "sink": 1
+        },
+        "invert.batch.1024": {
+          "case": "invert.batch.1024",
+          "ns": 1.2352471641912846,
+          "min": 1.211259461196344,
+          "max": 1.2737390596947935,
+          "sink": 1
+        },
+        "apply.scalar": {
+          "case": "apply.scalar",
+          "ns": 0.9670880115972758,
+          "min": 0.949393933918016,
+          "max": 0.985284048927011,
+          "sink": 1
+        },
+        "invert.scalar": {
+          "case": "invert.scalar",
+          "ns": 0.9708032852564102,
+          "min": 0.9400666065705128,
+          "max": 0.9934019431089743,
+          "sink": 1
+        },
+        "scale.translate": {
+          "case": "scale.translate",
+          "ns": 7.687520239637306,
+          "min": 7.154205796632124,
+          "max": 8.711139896373057,
+          "sink": 1
+        },
+        "constrain.bounded": {
+          "case": "constrain.bounded",
+          "ns": 6.487401434165961,
+          "min": 6.259178529847587,
+          "max": 6.700740236028789,
+          "sink": 1
+        },
+        "constrain.unbounded": {
+          "case": "constrain.unbounded",
+          "ns": 6.494320213526767,
+          "min": 6.292382892317123,
+          "max": 6.58491264814058,
+          "sink": 1
+        },
+        "rescaleX.linear": {
+          "case": "rescaleX.linear",
+          "ns": 253.29539609053498,
+          "min": 246.752829218107,
+          "max": 259.40393518518516,
+          "sink": 1
+        },
+        "rescaleX.into": {
+          "case": "rescaleX.into",
+          "ns": 249.69582479508196,
+          "min": 246.14177766393442,
+          "max": 256.62781762295083,
+          "sink": 1
+        },
+        "gesture.wheel": {
+          "case": "gesture.wheel",
+          "ns": 29.09973714953271,
+          "min": 28.667129088785046,
+          "max": 29.50131425233645,
+          "sink": 1
+        },
+        "gesture.pinch": {
+          "case": "gesture.pinch",
+          "ns": 31.711647727272727,
+          "min": 31.441366792929294,
+          "max": 32.30153093434343,
+          "sink": 1
+        }
+      },
+      "opt": {
+        "apply.batch.1024": {
+          "case": "apply.batch.1024",
+          "ns": 1.1873985001910585,
+          "min": 1.1668000095529232,
+          "max": 1.248149121131066,
+          "sink": 1
+        },
+        "invert.batch.1024": {
+          "case": "invert.batch.1024",
+          "ns": 1.2072417371553885,
+          "min": 1.1774890106124687,
+          "max": 1.2405127809758771,
+          "sink": 1
+        },
+        "apply.scalar": {
+          "case": "apply.scalar",
+          "ns": 0.9815918465475585,
+          "min": 0.9571902021871821,
+          "max": 0.9986046978318922,
+          "sink": 1
+        },
+        "invert.scalar": {
+          "case": "invert.scalar",
+          "ns": 0.9619507473258627,
+          "min": 0.9406238061887177,
+          "max": 0.9758785456195085,
+          "sink": 1
+        },
+        "scale.translate": {
+          "case": "scale.translate",
+          "ns": 6.226957514044944,
+          "min": 5.8239250216076055,
+          "max": 6.384372299049265,
+          "sink": 1
+        },
+        "constrain.bounded": {
+          "case": "constrain.bounded",
+          "ns": 3.051903771422878,
+          "min": 3.008505318353926,
+          "max": 3.102892088481467,
+          "sink": 1
+        },
+        "constrain.unbounded": {
+          "case": "constrain.unbounded",
+          "ns": 1.6658945189914511,
+          "min": 1.63355731252029,
+          "max": 1.721375020290012,
+          "sink": 1
+        },
+        "rescaleX.linear": {
+          "case": "rescaleX.linear",
+          "ns": 125.23578973843058,
+          "min": 124.24547283702213,
+          "max": 130.06161971830986,
+          "sink": 1
+        },
+        "rescaleX.into": {
+          "case": "rescaleX.into",
+          "ns": 62.72720025510204,
+          "min": 62.25286989795919,
+          "max": 66.50191326530613,
+          "sink": 1
+        },
+        "gesture.wheel": {
+          "case": "gesture.wheel",
+          "ns": 16.185470675051334,
+          "min": 16.041091824948666,
+          "max": 16.452170495379878,
+          "sink": 1
+        },
+        "gesture.pinch": {
+          "case": "gesture.pinch",
+          "ns": 9.526791779891305,
+          "min": 9.335135492149758,
+          "max": 10.275135869565217,
+          "sink": 1
+        }
+      }
+    },
+    "ios": {
+      "userAgent": "3.14.0-315.3.beta (beta) (Thu Oct 22 14:42:43 2026 -0700) on \"ios_arm64\"",
+      "base": {
+        "apply.batch.1024": {
+          "case": "apply.batch.1024",
+          "ns": 0.9053854552103949,
+          "min": 0.8992509519404527,
+          "max": 0.9436210577833233,
+          "sink": 1
+        },
+        "invert.batch.1024": {
+          "case": "invert.batch.1024",
+          "ns": 0.9022594523071524,
+          "min": 0.9000320742441078,
+          "max": 0.9038585955319024,
+          "sink": 1
+        },
+        "apply.scalar": {
+          "case": "apply.scalar",
+          "ns": 0.7339054799272693,
+          "min": 0.7334849304990669,
+          "max": 0.7572226093353749,
+          "sink": 1
+        },
+        "invert.scalar": {
+          "case": "invert.scalar",
+          "ns": 0.7472122150465083,
+          "min": 0.7409525007229264,
+          "max": 0.764296999252976,
+          "sink": 1
+        },
+        "scale.translate": {
+          "case": "scale.translate",
+          "ns": 6.521735572894847,
+          "min": 6.508643825932133,
+          "max": 6.540964076246334,
+          "sink": 1
+        },
+        "constrain.bounded": {
+          "case": "constrain.bounded",
+          "ns": 4.592225609756097,
+          "min": 4.574291606886657,
+          "max": 4.635099085365853,
+          "sink": 1
+        },
+        "constrain.unbounded": {
+          "case": "constrain.unbounded",
+          "ns": 4.705639173866091,
+          "min": 4.692381305924098,
+          "max": 5.374257559395248,
+          "sink": 1
+        },
+        "rescaleX.linear": {
+          "case": "rescaleX.linear",
+          "ns": 183.45083841463415,
+          "min": 181.98599466463415,
+          "max": 184.5822217987805,
+          "sink": 1
+        },
+        "rescaleX.into": {
+          "case": "rescaleX.into",
+          "ns": 172.06311968838526,
+          "min": 167.69210339943342,
+          "max": 173.95538243626063,
+          "sink": 1
+        },
+        "gesture.wheel": {
+          "case": "gesture.wheel",
+          "ns": 21.418539325842698,
+          "min": 20.9179138869382,
+          "max": 21.63524841994382,
+          "sink": 1
+        },
+        "gesture.pinch": {
+          "case": "gesture.pinch",
+          "ns": 24.228561616954472,
+          "min": 24.14884222919937,
+          "max": 24.8709159144427,
+          "sink": 1
+        }
+      },
+      "opt": {
+        "apply.batch.1024": {
+          "case": "apply.batch.1024",
+          "ns": 0.8776924798337312,
+          "min": 0.8760848372294016,
+          "max": 0.9099257140505391,
+          "sink": 1
+        },
+        "invert.batch.1024": {
+          "case": "invert.batch.1024",
+          "ns": 0.8777076701938518,
+          "min": 0.8757473761183757,
+          "max": 0.8974786361550814,
+          "sink": 1
+        },
+        "apply.scalar": {
+          "case": "apply.scalar",
+          "ns": 0.734673255411152,
+          "min": 0.7337400407329543,
+          "max": 0.7495113687944956,
+          "sink": 1
+        },
+        "invert.scalar": {
+          "case": "invert.scalar",
+          "ns": 0.7458086044499976,
+          "min": 0.7342638702003941,
+          "max": 0.7606853554952184,
+          "sink": 1
+        },
+        "scale.translate": {
+          "case": "scale.translate",
+          "ns": 6.509323856483424,
+          "min": 6.4867846464540495,
+          "max": 6.547435611624003,
+          "sink": 1
+        },
+        "constrain.bounded": {
+          "case": "constrain.bounded",
+          "ns": 2.1486871538133787,
+          "min": 2.118728696207925,
+          "max": 2.1687981554466695,
+          "sink": 1
+        },
+        "constrain.unbounded": {
+          "case": "constrain.unbounded",
+          "ns": 1.1886770379708151,
+          "min": 1.179350862365345,
+          "max": 1.197555557147223,
+          "sink": 1
+        },
+        "rescaleX.linear": {
+          "case": "rescaleX.linear",
+          "ns": 99.34444006309148,
+          "min": 97.69937894321767,
+          "max": 109.59064471608833,
+          "sink": 1
+        },
+        "rescaleX.into": {
+          "case": "rescaleX.into",
+          "ns": 59.29009771210677,
+          "min": 58.50437917063871,
+          "max": 62.52234270734032,
+          "sink": 1
+        },
+        "gesture.wheel": {
+          "case": "gesture.wheel",
+          "ns": 13.201523804440649,
+          "min": 13.092275565755765,
+          "max": 13.323281383432963,
+          "sink": 1
+        },
+        "gesture.pinch": {
+          "case": "gesture.pinch",
+          "ns": 6.860092756183746,
+          "min": 6.741041850706714,
+          "max": 7.036512395097173,
+          "sink": 1
+        }
+      }
+    },
+    "android": {
+      "userAgent": "3.14.0-315.3.beta (beta) (Thu Oct 22 14:42:43 2026 -0700) on \"android_arm64\"",
+      "base": {
+        "apply.batch.1024": {
+          "case": "apply.batch.1024",
+          "ns": 1.735280753778458,
+          "min": 1.7289285201836617,
+          "max": 1.8124417089152478,
+          "sink": 1
+        },
+        "invert.batch.1024": {
+          "case": "invert.batch.1024",
+          "ns": 1.7634391904642093,
+          "min": 1.7322344005535288,
+          "max": 1.7773216363693547,
+          "sink": 1
+        },
+        "apply.scalar": {
+          "case": "apply.scalar",
+          "ns": 1.7584621495604658,
+          "min": 1.7260956803872654,
+          "max": 1.7764435213233547,
+          "sink": 1
+        },
+        "invert.scalar": {
+          "case": "invert.scalar",
+          "ns": 2.0630529047088326,
+          "min": 2.055570188422959,
+          "max": 2.1034595726525493,
+          "sink": 1
+        },
+        "scale.translate": {
+          "case": "scale.translate",
+          "ns": 12.590680803571429,
+          "min": 12.258921766114982,
+          "max": 12.63151268510453,
+          "sink": 1
+        },
+        "constrain.bounded": {
+          "case": "constrain.bounded",
+          "ns": 10.873621644002789,
+          "min": 10.532437674337517,
+          "max": 11.325128573919107,
+          "sink": 1
+        },
+        "constrain.unbounded": {
+          "case": "constrain.unbounded",
+          "ns": 10.940260600706713,
+          "min": 10.607608215547703,
+          "max": 11.320533348056538,
+          "sink": 1
+        },
+        "rescaleX.linear": {
+          "case": "rescaleX.linear",
+          "ns": 311.953125,
+          "min": 305.3125,
+          "max": 313.9453125,
+          "sink": 1
+        },
+        "rescaleX.into": {
+          "case": "rescaleX.into",
+          "ns": 312.265625,
+          "min": 308.53515625,
+          "max": 314.08203125,
+          "sink": 1
+        },
+        "gesture.wheel": {
+          "case": "gesture.wheel",
+          "ns": 47.52208396656535,
+          "min": 46.63753799392097,
+          "max": 47.92873765197568,
+          "sink": 1
+        },
+        "gesture.pinch": {
+          "case": "gesture.pinch",
+          "ns": 46.047507788161994,
+          "min": 45.15308605919003,
+          "max": 47.215732087227416,
+          "sink": 1
+        }
+      },
+      "opt": {
+        "apply.batch.1024": {
+          "case": "apply.batch.1024",
+          "ns": 1.7794903770916095,
+          "min": 1.7696154222342602,
+          "max": 1.790540921812929,
+          "sink": 1
+        },
+        "invert.batch.1024": {
+          "case": "invert.batch.1024",
+          "ns": 1.7699681980656012,
+          "min": 1.7671522062357323,
+          "max": 1.7909708037967078,
+          "sink": 1
+        },
+        "apply.scalar": {
+          "case": "apply.scalar",
+          "ns": 1.7783003158304396,
+          "min": 1.7689451487845766,
+          "max": 1.788006301640522,
+          "sink": 1
+        },
+        "invert.scalar": {
+          "case": "invert.scalar",
+          "ns": 1.945435531496063,
+          "min": 1.9059797340906157,
+          "max": 2.0262379792177616,
+          "sink": 1
+        },
+        "scale.translate": {
+          "case": "scale.translate",
+          "ns": 12.775465871021776,
+          "min": 12.624155935929648,
+          "max": 14.212501308626466,
+          "sink": 1
+        },
+        "constrain.bounded": {
+          "case": "constrain.bounded",
+          "ns": 4.821040110457724,
+          "min": 4.7667176573426575,
+          "max": 4.8747417355371905,
+          "sink": 1
+        },
+        "constrain.unbounded": {
+          "case": "constrain.unbounded",
+          "ns": 2.6431491439859527,
+          "min": 2.6374903972783144,
+          "max": 2.65841061237928,
+          "sink": 1
+        },
+        "rescaleX.linear": {
+          "case": "rescaleX.linear",
+          "ns": 215.27777777777777,
+          "min": 210.71390993265993,
+          "max": 225.44454966329965,
+          "sink": 1
+        },
+        "rescaleX.into": {
+          "case": "rescaleX.into",
+          "ns": 124.0813364624506,
+          "min": 121.00883152173913,
+          "max": 127.21560029644269,
+          "sink": 1
+        },
+        "gesture.wheel": {
+          "case": "gesture.wheel",
+          "ns": 23.11343890134529,
+          "min": 22.996660127055307,
+          "max": 23.2433552877429,
+          "sink": 1
+        },
+        "gesture.pinch": {
+          "case": "gesture.pinch",
+          "ns": 23.511482007575758,
+          "min": 23.268821022727273,
+          "max": 23.582504734848484,
+          "sink": 1
+        }
+      }
+    }
+  },
+  "browsers": {
+    "chrome": {
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+      "upstream": {
+        "apply.batch.1024": {
+          "case": "apply.batch.1024",
+          "ns": 1.6336032351294625,
+          "min": 1.5782268397322043,
+          "max": 1.6889796965405122,
+          "sink": 1
+        },
+        "invert.batch.1024": {
+          "case": "invert.batch.1024",
+          "ns": 1.6323273468522643,
+          "min": 1.5983205057304402,
+          "max": 1.734347816165353,
+          "sink": 1
+        },
+        "apply.scalar": {
+          "case": "apply.scalar",
+          "ns": 0.7827051859455197,
+          "min": 0.7771931566782041,
+          "max": 0.8047532241648716,
+          "sink": 1
+        },
+        "invert.scalar": {
+          "case": "invert.scalar",
+          "ns": 0.6374369027063751,
+          "min": 0.6282651356532277,
+          "max": 0.6924674394237629,
+          "sink": 1
+        },
+        "scale.translate": {
+          "case": "scale.translate",
+          "ns": 3.6963001514004543,
+          "min": 3.6470161963826686,
+          "max": 3.77022620142935,
+          "sink": 1
+        },
+        "constrain.bounded": {
+          "case": "constrain.bounded",
+          "ns": 6.776857164976754,
+          "min": 6.64653290507261,
+          "max": 6.820298723041269,
+          "sink": 1
+        },
+        "constrain.unbounded": {
+          "case": "constrain.unbounded",
+          "ns": 6.479561651500326,
+          "min": 6.43748661622771,
+          "max": 6.563711722045559,
+          "sink": 1
+        },
+        "rescaleX.linear": {
+          "case": "rescaleX.linear",
+          "ns": 79.97047195206164,
+          "min": 77.9199489732114,
+          "max": 82.53363056445684,
+          "sink": 1
+        },
+        "rescaleX.into": {
+          "case": "rescaleX.into",
+          "ns": 80.21763345340685,
+          "min": 77.7264025860599,
+          "max": 81.71237292414418,
+          "sink": 1
+        },
+        "gesture.wheel": {
+          "case": "gesture.wheel",
+          "ns": 19.45689221286229,
+          "min": 19.085104222678897,
+          "max": 19.952609927067297,
+          "sink": 1
+        },
+        "gesture.pinch": {
+          "case": "gesture.pinch",
+          "ns": 13.846097330392247,
+          "min": 13.662705486509163,
+          "max": 14.121185533457519,
+          "sink": 1
+        }
+      },
+      "js": {
+        "base": {
+          "apply.batch.1024": {
+            "case": "apply.batch.1024",
+            "ns": 0.9892913824542446,
+            "min": 0.976100830688188,
+            "max": 1.015738438745188,
+            "sink": 1
+          },
+          "invert.batch.1024": {
+            "case": "invert.batch.1024",
+            "ns": 1.1838332159126004,
+            "min": 1.1611382411982705,
+            "max": 1.2139172521618282,
+            "sink": 1
+          },
+          "apply.scalar": {
+            "case": "apply.scalar",
+            "ns": 0.7777297495546474,
+            "min": 0.7572631771979461,
+            "max": 0.7828463926438227,
+            "sink": 1
+          },
+          "invert.scalar": {
+            "case": "invert.scalar",
+            "ns": 0.6759938996585914,
+            "min": 0.666813791974558,
+            "max": 0.6942170984940604,
+            "sink": 1
+          },
+          "scale.translate": {
+            "case": "scale.translate",
+            "ns": 4.036221406290616,
+            "min": 3.8839111645438003,
+            "max": 4.137507717052248,
+            "sink": 1
+          },
+          "constrain.bounded": {
+            "case": "constrain.bounded",
+            "ns": 4.603624923965937,
+            "min": 4.544223312043796,
+            "max": 4.603624923965937,
+            "sink": 1
+          },
+          "constrain.unbounded": {
+            "case": "constrain.unbounded",
+            "ns": 4.485976148409894,
+            "min": 4.370951118963487,
+            "max": 4.744782464664311,
+            "sink": 1
+          },
+          "rescaleX.linear": {
+            "case": "rescaleX.linear",
+            "ns": 411.88350340136054,
+            "min": 409.2261904761905,
+            "max": 419.88201530612247,
+            "sink": 1
+          },
+          "rescaleX.into": {
+            "case": "rescaleX.into",
+            "ns": 421.8489583333333,
+            "min": 411.4583333333333,
+            "max": 429.6875,
+            "sink": 1
+          },
+          "gesture.wheel": {
+            "case": "gesture.wheel",
+            "ns": 18.76625611995104,
+            "min": 18.407665238678092,
+            "max": 19.00531670746634,
+            "sink": 1
+          },
+          "gesture.pinch": {
+            "case": "gesture.pinch",
+            "ns": 9.468571768060837,
+            "min": 9.406685678073512,
+            "max": 9.531076718948036,
+            "sink": 1
+          }
+        },
+        "opt": {
+          "apply.batch.1024": {
+            "case": "apply.batch.1024",
+            "ns": 1.220507530844416,
+            "min": 1.1500936348341613,
+            "max": 1.337785786532607,
+            "sink": 1
+          },
+          "invert.batch.1024": {
+            "case": "invert.batch.1024",
+            "ns": 1.1456836104420791,
+            "min": 1.1380963017636547,
+            "max": 1.1835442807474166,
+            "sink": 1
+          },
+          "apply.scalar": {
+            "case": "apply.scalar",
+            "ns": 0.7654446033259189,
+            "min": 0.7602726803304735,
+            "max": 0.7809086530823006,
+            "sink": 1
+          },
+          "invert.scalar": {
+            "case": "invert.scalar",
+            "ns": 0.6701586643947528,
+            "min": 0.6655541728910882,
+            "max": 0.6747631558984174,
+            "sink": 1
+          },
+          "scale.translate": {
+            "case": "scale.translate",
+            "ns": 3.901248399487836,
+            "min": 3.851232394366197,
+            "max": 3.9762724071702946,
+            "sink": 1
+          },
+          "constrain.bounded": {
+            "case": "constrain.bounded",
+            "ns": 3.224888865368332,
+            "min": 3.183544136325148,
+            "max": 3.2662335944115157,
+            "sink": 1
+          },
+          "constrain.unbounded": {
+            "case": "constrain.unbounded",
+            "ns": 1.298063523711517,
+            "min": 1.264565110196381,
+            "max": 1.306438127090301,
+            "sink": 1
+          },
+          "rescaleX.linear": {
+            "case": "rescaleX.linear",
+            "ns": 242.77888446215138,
+            "min": 238.11005976095618,
+            "max": 249.003984063745,
+            "sink": 1
+          },
+          "rescaleX.into": {
+            "case": "rescaleX.into",
+            "ns": 75.15701593137256,
+            "min": 74.19960171568627,
+            "max": 82.33762254901961,
+            "sink": 1
+          },
+          "gesture.wheel": {
+            "case": "gesture.wheel",
+            "ns": 20.038555194805195,
+            "min": 19.7849025974026,
+            "max": 20.67268668831169,
+            "sink": 1
+          },
+          "gesture.pinch": {
+            "case": "gesture.pinch",
+            "ns": 19.53125,
+            "min": 19.15564903846154,
+            "max": 20.157251602564102,
+            "sink": 1
+          }
+        }
+      },
+      "wasm": {
+        "base": {
+          "apply.batch.1024": {
+            "case": "apply.batch.1024",
+            "ns": 2.3448099099654662,
+            "min": 2.2963109994244366,
+            "max": 2.3928270432494654,
+            "sink": 1
+          },
+          "invert.batch.1024": {
+            "case": "invert.batch.1024",
+            "ns": 6.321589953762085,
+            "min": 6.198442097519966,
+            "max": 6.567885666246322,
+            "sink": 1
+          },
+          "apply.scalar": {
+            "case": "apply.scalar",
+            "ns": 0.776546347835965,
+            "min": 0.7709441206122912,
+            "max": 0.798733386345564,
+            "sink": 1
+          },
+          "invert.scalar": {
+            "case": "invert.scalar",
+            "ns": 0.7489762931034483,
+            "min": 0.7434806034482758,
+            "max": 0.7651400862068966,
+            "sink": 1
+          },
+          "scale.translate": {
+            "case": "scale.translate",
+            "ns": 1.9111788634572442,
+            "min": 1.859996880336267,
+            "max": 1.9499181088270063,
+            "sink": 1
+          },
+          "constrain.bounded": {
+            "case": "constrain.bounded",
+            "ns": 3.7999507248219735,
+            "min": 3.7505265291200405,
+            "max": 3.874707925356053,
+            "sink": 1
+          },
+          "constrain.unbounded": {
+            "case": "constrain.unbounded",
+            "ns": 3.7831708419421486,
+            "min": 3.7579497029958677,
+            "max": 3.8336131198347108,
+            "sink": 1
+          },
+          "rescaleX.linear": {
+            "case": "rescaleX.linear",
+            "ns": 185.0328947368421,
+            "min": 181.4047987616099,
+            "max": 187.4516253869969,
+            "sink": 1
+          },
+          "rescaleX.into": {
+            "case": "rescaleX.into",
+            "ns": 183.67513020833334,
+            "min": 179.03645833333334,
+            "max": 184.84933035714286,
+            "sink": 1
+          },
+          "gesture.wheel": {
+            "case": "gesture.wheel",
+            "ns": 18.51694595410628,
+            "min": 18.16311896135266,
+            "max": 18.870772946859905,
+            "sink": 1
+          },
+          "gesture.pinch": {
+            "case": "gesture.pinch",
+            "ns": 9.086402201118963,
+            "min": 8.914439782096585,
+            "max": 9.144489840989399,
+            "sink": 1
+          }
+        },
+        "opt": {
+          "apply.batch.1024": {
+            "case": "apply.batch.1024",
+            "ns": 1.031966667915761,
+            "min": 1.0173288428389418,
+            "max": 1.0466044929925804,
+            "sink": 1
+          },
+          "invert.batch.1024": {
+            "case": "invert.batch.1024",
+            "ns": 1.0429026994956987,
+            "min": 1.0284179397804805,
+            "max": 1.0501450793533076,
+            "sink": 1
+          },
+          "apply.scalar": {
+            "case": "apply.scalar",
+            "ns": 0.7743086796378564,
+            "min": 0.7523424759601867,
+            "max": 0.7907833323961087,
+            "sink": 1
+          },
+          "invert.scalar": {
+            "case": "invert.scalar",
+            "ns": 0.7588907395414209,
+            "min": 0.7374680489720553,
+            "max": 0.775038496251998,
+            "sink": 1
+          },
+          "scale.translate": {
+            "case": "scale.translate",
+            "ns": 1.9648875923898166,
+            "min": 1.9515210101286613,
+            "max": 1.991620756912127,
+            "sink": 1
+          },
+          "constrain.bounded": {
+            "case": "constrain.bounded",
+            "ns": 3.398294413919414,
+            "min": 3.3535800137362637,
+            "max": 3.4208751860119047,
+            "sink": 1
+          },
+          "constrain.unbounded": {
+            "case": "constrain.unbounded",
+            "ns": 3.669965533652665,
+            "min": 3.598240604274134,
+            "max": 3.7181819577499384,
+            "sink": 1
+          },
+          "rescaleX.linear": {
+            "case": "rescaleX.linear",
+            "ns": 117.26673427991886,
+            "min": 116.47439148073022,
+            "max": 120.43610547667343,
+            "sink": 1
+          },
+          "rescaleX.into": {
+            "case": "rescaleX.into",
+            "ns": 48.78826530612245,
+            "min": 48.150510204081634,
+            "max": 49.74170918367347,
+            "sink": 1
+          },
+          "gesture.wheel": {
+            "case": "gesture.wheel",
+            "ns": 18.118254084014,
+            "min": 17.320595099183198,
+            "max": 18.34615665110852,
+            "sink": 1
+          },
+          "gesture.pinch": {
+            "case": "gesture.pinch",
+            "ns": 13.83757333032491,
+            "min": 13.661298510830324,
+            "max": 14.19012296931408,
+            "sink": 1
+          }
+        }
+      }
+    },
+    "firefox": {
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:161.0) Gecko/20100101 Firefox/161.0",
+      "upstream": {
+        "apply.batch.1024": {
+          "case": "apply.batch.1024",
+          "ns": 2.6287012113055184,
+          "min": 2.4409368390694097,
+          "max": 3.5675230724860603,
+          "sink": 1
+        },
+        "invert.batch.1024": {
+          "case": "invert.batch.1024",
+          "ns": 2.9355586172344688,
+          "min": 2.348446893787575,
+          "max": 4.1097820641282565,
+          "sink": 1
+        },
+        "apply.scalar": {
+          "case": "apply.scalar",
+          "ns": 2.787523786869648,
+          "min": 2.1680740564541705,
+          "max": 4.336148112908341,
+          "sink": 1
+        },
+        "invert.scalar": {
+          "case": "invert.scalar",
+          "ns": 2.5286444847229417,
+          "min": 2.360068185741412,
+          "max": 2.8657970826860004,
+          "sink": 1
+        },
+        "scale.translate": {
+          "case": "scale.translate",
+          "ns": 29.027335456475583,
+          "min": 22.807192144373673,
+          "max": 33.174097664543524,
+          "sink": 1
+        },
+        "constrain.bounded": {
+          "case": "constrain.bounded",
+          "ns": 44.97327302631579,
+          "min": 38.5485197368421,
+          "max": 51.39802631578947,
+          "sink": 1
+        },
+        "constrain.unbounded": {
+          "case": "constrain.unbounded",
+          "ns": 44.627856182795696,
+          "min": 39.37752016129032,
+          "max": 52.50336021505376,
+          "sink": 1
+        },
+        "rescaleX.linear": {
+          "case": "rescaleX.linear",
+          "ns": 427.24609375,
+          "min": 223.79557291666666,
+          "max": 34484.86328125,
+          "sink": 1
+        },
+        "rescaleX.into": {
+          "case": "rescaleX.into",
+          "ns": 408.4967320261438,
+          "min": 357.43464052287584,
+          "max": 612.7450980392157,
+          "sink": 1
+        },
+        "gesture.wheel": {
+          "case": "gesture.wheel",
+          "ns": 145.03403465346534,
+          "min": 106.35829207920793,
+          "max": 319.07487623762376,
+          "sink": 1
+        },
+        "gesture.pinch": {
+          "case": "gesture.pinch",
+          "ns": 157.75240384615384,
+          "min": 112.68028846153847,
+          "max": 368.0889423076923,
+          "sink": 1
+        }
+      },
+      "js": {
+        "base": {
+          "apply.batch.1024": {
+            "case": "apply.batch.1024",
+            "ns": 7.24721706864564,
+            "min": 4.529510667903525,
+            "max": 117.76727736549165,
+            "sink": 1
+          },
+          "invert.batch.1024": {
+            "case": "invert.batch.1024",
+            "ns": 46.50297619047619,
+            "min": 37.20238095238095,
+            "max": 74.4047619047619,
+            "sink": 1
+          },
+          "apply.scalar": {
+            "case": "apply.scalar",
+            "ns": 3.52458752255736,
+            "min": 2.5175625161124002,
+            "max": 6.04215003866976,
+            "sink": 1
+          },
+          "invert.scalar": {
+            "case": "invert.scalar",
+            "ns": 2.6187682837640174,
+            "min": 2.3806984397854705,
+            "max": 4.761396879570941,
+            "sink": 1
+          },
+          "scale.translate": {
+            "case": "scale.translate",
+            "ns": 55.277122641509436,
+            "min": 44.221698113207545,
+            "max": 66.33254716981132,
+            "sink": 1
+          },
+          "constrain.bounded": {
+            "case": "constrain.bounded",
+            "ns": 87.37664473684211,
+            "min": 56.53782894736842,
+            "max": 123.35526315789474,
+            "sink": 1
+          },
+          "constrain.unbounded": {
+            "case": "constrain.unbounded",
+            "ns": 68.25436827956989,
+            "min": 57.753696236559136,
+            "max": 162.76041666666666,
+            "sink": 1
+          },
+          "rescaleX.linear": {
+            "case": "rescaleX.linear",
+            "ns": 3125,
+            "min": 1953.125,
+            "max": 5468.75,
+            "sink": 1
+          },
+          "rescaleX.into": {
+            "case": "rescaleX.into",
+            "ns": 3906.25,
+            "min": 2485.7954545454545,
+            "max": 8522.727272727272,
+            "sink": 1
+          },
+          "gesture.wheel": {
+            "case": "gesture.wheel",
+            "ns": 220.07042253521126,
+            "min": 151.29841549295776,
+            "max": 343.8600352112676,
+            "sink": 1
+          },
+          "gesture.pinch": {
+            "case": "gesture.pinch",
+            "ns": 90.42245370370371,
+            "min": 81.38020833333333,
+            "max": 162.76041666666666,
+            "sink": 1
+          }
+        },
+        "opt": {
+          "apply.batch.1024": {
+            "case": "apply.batch.1024",
+            "ns": 0,
+            "min": 0,
+            "max": 19.929846938775512,
+            "sink": 1
+          },
+          "invert.batch.1024": {
+            "case": "invert.batch.1024",
+            "ns": 6.473017012814847,
+            "min": 4.315344675209898,
+            "max": 13.377568493150685,
+            "sink": 1
+          },
+          "apply.scalar": {
+            "case": "apply.scalar",
+            "ns": 3.6497263747997866,
+            "min": 2.606947410571276,
+            "max": 5.47458956219968,
+            "sink": 1
+          },
+          "invert.scalar": {
+            "case": "invert.scalar",
+            "ns": 4.679436970143752,
+            "min": 3.2396102100995208,
+            "max": 9.358873940287504,
+            "sink": 1
+          },
+          "scale.translate": {
+            "case": "scale.translate",
+            "ns": 20.052618069815196,
+            "min": 14.036832648870636,
+            "max": 128.33675564681724,
+            "sink": 1
+          },
+          "constrain.bounded": {
+            "case": "constrain.bounded",
+            "ns": 60.589644160583944,
+            "min": 46.33325729927007,
+            "max": 135.43567518248176,
+            "sink": 1
+          },
+          "constrain.unbounded": {
+            "case": "constrain.unbounded",
+            "ns": 51.20552434456929,
+            "min": 40.232911985018724,
+            "max": 98.75351123595506,
+            "sink": 1
+          },
+          "rescaleX.linear": {
+            "case": "rescaleX.linear",
+            "ns": 1541.9407894736842,
+            "min": 1233.5526315789473,
+            "max": 2467.1052631578946,
+            "sink": 1
+          },
+          "rescaleX.into": {
+            "case": "rescaleX.into",
+            "ns": 514.7771317829457,
+            "min": 454.2151162790698,
+            "max": 575.3391472868217,
+            "sink": 1
+          },
+          "gesture.wheel": {
+            "case": "gesture.wheel",
+            "ns": 102.38155241935483,
+            "min": 94.50604838709677,
+            "max": 236.26512096774192,
+            "sink": 1
+          },
+          "gesture.pinch": {
+            "case": "gesture.pinch",
+            "ns": 104.4123427672956,
+            "min": 85.98663522012579,
+            "max": 313.23702830188677,
+            "sink": 1
+          }
+        }
+      },
+      "wasm": {
+        "base": {
+          "apply.batch.1024": {
+            "case": "apply.batch.1024",
+            "ns": 5.884876129896217,
+            "min": 5.231001004352192,
+            "max": 8.827314194844325,
+            "sink": 1
+          },
+          "invert.batch.1024": {
+            "case": "invert.batch.1024",
+            "ns": 26.25168010752688,
+            "min": 18.376176075268816,
+            "max": 55.12852822580645,
+            "sink": 1
+          },
+          "apply.scalar": {
+            "case": "apply.scalar",
+            "ns": 5.228711902800659,
+            "min": 3.619877471169687,
+            "max": 16.892761532125206,
+            "sink": 1
+          },
+          "invert.scalar": {
+            "case": "invert.scalar",
+            "ns": 5.4006384189980485,
+            "min": 3.8122153545868573,
+            "max": 8.259799934938192,
+            "sink": 1
+          },
+          "scale.translate": {
+            "case": "scale.translate",
+            "ns": 18.50050744248985,
+            "min": 11.893183355886332,
+            "max": 42.28687415426252,
+            "sink": 1
+          },
+          "constrain.bounded": {
+            "case": "constrain.bounded",
+            "ns": 37.051151761517616,
+            "min": 18.525575880758808,
+            "max": 63.516260162601625,
+            "sink": 1
+          },
+          "constrain.unbounded": {
+            "case": "constrain.unbounded",
+            "ns": 20.18733850129199,
+            "min": 17.66392118863049,
+            "max": 22.710755813953487,
+            "sink": 1
+          },
+          "rescaleX.linear": {
+            "case": "rescaleX.linear",
+            "ns": 1157.4074074074074,
+            "min": 1012.7314814814815,
+            "max": 1808.4490740740741,
+            "sink": 1
+          },
+          "rescaleX.into": {
+            "case": "rescaleX.into",
+            "ns": 1953.125,
+            "min": 1041.6666666666667,
+            "max": 5598.958333333333,
+            "sink": 1
+          },
+          "gesture.wheel": {
+            "case": "gesture.wheel",
+            "ns": 106.14809782608695,
+            "min": 70.76539855072464,
+            "max": 290.138134057971,
+            "sink": 1
+          },
+          "gesture.pinch": {
+            "case": "gesture.pinch",
+            "ns": 50.080128205128204,
+            "min": 42.925824175824175,
+            "max": 60.81158424908425,
+            "sink": 1
+          }
+        },
+        "opt": {
+          "apply.batch.1024": {
+            "case": "apply.batch.1024",
+            "ns": 6.710556057866184,
+            "min": 4.944620253164557,
+            "max": 10.242427667269439,
+            "sink": 1
+          },
+          "invert.batch.1024": {
+            "case": "invert.batch.1024",
+            "ns": 6.845064252336448,
+            "min": 5.704220210280374,
+            "max": 9.887315031152648,
+            "sink": 1
+          },
+          "apply.scalar": {
+            "case": "apply.scalar",
+            "ns": 5.0538664410828025,
+            "min": 4.276348527070064,
+            "max": 10.885250796178344,
+            "sink": 1
+          },
+          "invert.scalar": {
+            "case": "invert.scalar",
+            "ns": 5.194481382978723,
+            "min": 4.545171210106383,
+            "max": 7.467066988031915,
+            "sink": 1
+          },
+          "scale.translate": {
+            "case": "scale.translate",
+            "ns": 11.73048048048048,
+            "min": 7.3315503003003,
+            "max": 20.52834084084084,
+            "sink": 1
+          },
+          "constrain.bounded": {
+            "case": "constrain.bounded",
+            "ns": 17.08984375,
+            "min": 13.427734375,
+            "max": 19.53125,
+            "sink": 1
+          },
+          "constrain.unbounded": {
+            "case": "constrain.unbounded",
+            "ns": 13.132258557457213,
+            "min": 10.744575183374083,
+            "max": 19.10146699266504,
+            "sink": 1
+          },
+          "rescaleX.linear": {
+            "case": "rescaleX.linear",
+            "ns": 959.4298245614035,
+            "min": 753.8377192982456,
+            "max": 1302.0833333333333,
+            "sink": 1
+          },
+          "rescaleX.into": {
+            "case": "rescaleX.into",
+            "ns": 325.5208333333333,
+            "min": 279.01785714285717,
+            "max": 418.5267857142857,
+            "sink": 1
+          },
+          "gesture.wheel": {
+            "case": "gesture.wheel",
+            "ns": 64.81609513274336,
+            "min": 60.495022123893804,
+            "max": 108.02682522123894,
+            "sink": 1
+          },
+          "gesture.pinch": {
+            "case": "gesture.pinch",
+            "ns": 34.094451371571076,
+            "min": 29.223815461346632,
+            "max": 51.14167705735661,
+            "sink": 1
+          }
+        }
+      }
+    },
+    "safari": {
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Safari/605.1.15",
+      "upstream": {
+        "apply.batch.1024": {
+          "case": "apply.batch.1024",
+          "ns": 3.3231482531760435,
+          "min": 3.1016050362976406,
+          "max": 3.3231482531760435,
+          "sink": 1
+        },
+        "invert.batch.1024": {
+          "case": "invert.batch.1024",
+          "ns": 3.323760901935758,
+          "min": 3.1160258455647734,
+          "max": 3.323760901935758,
+          "sink": 1
+        },
+        "apply.scalar": {
+          "case": "apply.scalar",
+          "ns": 0.7701192103464591,
+          "min": 0.7701192103464591,
+          "max": 0.8214604910362231,
+          "sink": 1
+        },
+        "invert.scalar": {
+          "case": "invert.scalar",
+          "ns": 0.8730513493881656,
+          "min": 0.8184856400514052,
+          "max": 0.8730513493881656,
+          "sink": 1
+        },
+        "scale.translate": {
+          "case": "scale.translate",
+          "ns": 7.5741662357807655,
+          "min": 7.069221820062047,
+          "max": 8.079110651499484,
+          "sink": 1
+        },
+        "constrain.bounded": {
+          "case": "constrain.bounded",
+          "ns": 9.201279836683417,
+          "min": 9.201279836683417,
+          "max": 9.81469849246231,
+          "sink": 1
+        },
+        "constrain.unbounded": {
+          "case": "constrain.unbounded",
+          "ns": 9.555406066536204,
+          "min": 9.555406066536204,
+          "max": 11.466487279843443,
+          "sink": 1
+        },
+        "rescaleX.linear": {
+          "case": "rescaleX.linear",
+          "ns": 50.122968349016254,
+          "min": 46.7814371257485,
+          "max": 60.14756201881951,
+          "sink": 1
+        },
+        "rescaleX.into": {
+          "case": "rescaleX.into",
+          "ns": 47.3676232821342,
+          "min": 44.20978172999192,
+          "max": 50.52546483427648,
+          "sink": 1
+        },
+        "gesture.wheel": {
+          "case": "gesture.wheel",
+          "ns": 25.554906542056074,
+          "min": 25.554906542056074,
+          "max": 27.380257009345794,
+          "sink": 1
+        },
+        "gesture.pinch": {
+          "case": "gesture.pinch",
+          "ns": 21.22961956521739,
+          "min": 19.8143115942029,
+          "max": 22.644927536231883,
+          "sink": 1
+        }
+      },
+      "js": {
+        "base": {
+          "apply.batch.1024": {
+            "case": "apply.batch.1024",
+            "ns": 0.8453622749307479,
+            "min": 0.8453622749307479,
+            "max": 0.9017197599261311,
+            "sink": 1
+          },
+          "invert.batch.1024": {
+            "case": "invert.batch.1024",
+            "ns": 1.0179595205003475,
+            "min": 1.0179595205003475,
+            "max": 1.0179595205003475,
+            "sink": 1
+          },
+          "apply.scalar": {
+            "case": "apply.scalar",
+            "ns": 0.8000675897099787,
+            "min": 0.7467297503959801,
+            "max": 0.8534054290239773,
+            "sink": 1
+          },
+          "invert.scalar": {
+            "case": "invert.scalar",
+            "ns": 0.8340984796720191,
+            "min": 0.8340984796720191,
+            "max": 0.8897050449834871,
+            "sink": 1
+          },
+          "scale.translate": {
+            "case": "scale.translate",
+            "ns": 7.737337294850028,
+            "min": 7.184670345217883,
+            "max": 8.290004244482173,
+            "sink": 1
+          },
+          "constrain.bounded": {
+            "case": "constrain.bounded",
+            "ns": 9.414162917737789,
+            "min": 9.414162917737789,
+            "max": 12.552217223650386,
+            "sink": 1
+          },
+          "constrain.unbounded": {
+            "case": "constrain.unbounded",
+            "ns": 3.606213072378139,
+            "min": 3.606213072378139,
+            "max": 3.846627277203348,
+            "sink": 1
+          },
+          "rescaleX.linear": {
+            "case": "rescaleX.linear",
+            "ns": 591.8560606060606,
+            "min": 552.39898989899,
+            "max": 591.8560606060606,
+            "sink": 1
+          },
+          "rescaleX.into": {
+            "case": "rescaleX.into",
+            "ns": 578.7037037037037,
+            "min": 542.5347222222222,
+            "max": 614.8726851851852,
+            "sink": 1
+          },
+          "gesture.wheel": {
+            "case": "gesture.wheel",
+            "ns": 17.07277097902098,
+            "min": 15.934586247086248,
+            "max": 17.07277097902098,
+            "sink": 1
+          },
+          "gesture.pinch": {
+            "case": "gesture.pinch",
+            "ns": 12.68262987012987,
+            "min": 11.889965503246753,
+            "max": 12.68262987012987,
+            "sink": 1
+          }
+        },
+        "opt": {
+          "apply.batch.1024": {
+            "case": "apply.batch.1024",
+            "ns": 0.7240589936236469,
+            "min": 0.7240589936236469,
+            "max": 0.7723295931985567,
+            "sink": 1
+          },
+          "invert.batch.1024": {
+            "case": "invert.batch.1024",
+            "ns": 0.7299400787323101,
+            "min": 0.6812774068168228,
+            "max": 0.7786027506477975,
+            "sink": 1
+          },
+          "apply.scalar": {
+            "case": "apply.scalar",
+            "ns": 0.7929218090289055,
+            "min": 0.7400603550936451,
+            "max": 0.8457832629641658,
+            "sink": 1
+          },
+          "invert.scalar": {
+            "case": "invert.scalar",
+            "ns": 0.8400296765684138,
+            "min": 0.8400296765684138,
+            "max": 0.8960316550063081,
+            "sink": 1
+          },
+          "scale.translate": {
+            "case": "scale.translate",
+            "ns": 7.895401718039414,
+            "min": 7.40193911066195,
+            "max": 7.895401718039414,
+            "sink": 1
+          },
+          "constrain.bounded": {
+            "case": "constrain.bounded",
+            "ns": 11.144793152639087,
+            "min": 10.448243580599144,
+            "max": 11.144793152639087,
+            "sink": 1
+          },
+          "constrain.unbounded": {
+            "case": "constrain.unbounded",
+            "ns": 8.505715841045182,
+            "min": 7.974108600979858,
+            "max": 9.037323081110506,
+            "sink": 1
+          },
+          "rescaleX.linear": {
+            "case": "rescaleX.linear",
+            "ns": 457.763671875,
+            "min": 457.763671875,
+            "max": 488.28125,
+            "sink": 1
+          },
+          "rescaleX.into": {
+            "case": "rescaleX.into",
+            "ns": 237.6425855513308,
+            "min": 222.78992395437263,
+            "max": 237.6425855513308,
+            "sink": 1
+          },
+          "gesture.wheel": {
+            "case": "gesture.wheel",
+            "ns": 22.22828148710167,
+            "min": 22.22828148710167,
+            "max": 23.710166919575112,
+            "sink": 1
+          },
+          "gesture.pinch": {
+            "case": "gesture.pinch",
+            "ns": 17.41788049940547,
+            "min": 17.41788049940547,
+            "max": 18.57907253269917,
+            "sink": 1
+          }
+        }
+      },
+      "wasm": {
+        "base": {
+          "apply.batch.1024": {
+            "case": "apply.batch.1024",
+            "ns": 1.560502556727389,
+            "min": 1.560502556727389,
+            "max": 1.6645360605092148,
+            "sink": 1
+          },
+          "invert.batch.1024": {
+            "case": "invert.batch.1024",
+            "ns": 10.850694444444445,
+            "min": 10.127314814814815,
+            "max": 11.574074074074074,
+            "sink": 1
+          },
+          "apply.scalar": {
+            "case": "apply.scalar",
+            "ns": 0.8897253097667639,
+            "min": 0.8897253097667639,
+            "max": 0.9490403304178814,
+            "sink": 1
+          },
+          "invert.scalar": {
+            "case": "invert.scalar",
+            "ns": 1.031421215921843,
+            "min": 0.9669573899267279,
+            "max": 1.031421215921843,
+            "sink": 1
+          },
+          "scale.translate": {
+            "case": "scale.translate",
+            "ns": 2.9727929984779298,
+            "min": 2.760450641443792,
+            "max": 3.185135355512068,
+            "sink": 1
+          },
+          "constrain.bounded": {
+            "case": "constrain.bounded",
+            "ns": 5.503698485382177,
+            "min": 5.15971733004579,
+            "max": 5.847679640718563,
+            "sink": 1
+          },
+          "constrain.unbounded": {
+            "case": "constrain.unbounded",
+            "ns": 5.540780141843972,
+            "min": 5.194481382978723,
+            "max": 5.540780141843972,
+            "sink": 1
+          },
+          "rescaleX.linear": {
+            "case": "rescaleX.linear",
+            "ns": 248.015873015873,
+            "min": 232.51488095238096,
+            "max": 263.51686507936506,
+            "sink": 1
+          },
+          "rescaleX.into": {
+            "case": "rescaleX.into",
+            "ns": 229.77941176470588,
+            "min": 229.77941176470588,
+            "max": 260.4166666666667,
+            "sink": 1
+          },
+          "gesture.wheel": {
+            "case": "gesture.wheel",
+            "ns": 28.775322283609576,
+            "min": 26.976864640883978,
+            "max": 28.775322283609576,
+            "sink": 1
+          },
+          "gesture.pinch": {
+            "case": "gesture.pinch",
+            "ns": 15.500992063492063,
+            "min": 15.500992063492063,
+            "max": 16.534391534391535,
+            "sink": 1
+          }
+        },
+        "opt": {
+          "apply.batch.1024": {
+            "case": "apply.batch.1024",
+            "ns": 1.2203980254936266,
+            "min": 1.1390381571273849,
+            "max": 1.3017578938598684,
+            "sink": 1
+          },
+          "invert.batch.1024": {
+            "case": "invert.batch.1024",
+            "ns": 1.1901557929801756,
+            "min": 1.1901557929801756,
+            "max": 1.2694995125121873,
+            "sink": 1
+          },
+          "apply.scalar": {
+            "case": "apply.scalar",
+            "ns": 0.8941788243193749,
+            "min": 0.8941788243193749,
+            "max": 0.9537907459406666,
+            "sink": 1
+          },
+          "invert.scalar": {
+            "case": "invert.scalar",
+            "ns": 0.8940151052792188,
+            "min": 0.8940151052792188,
+            "max": 0.9536161122978334,
+            "sink": 1
+          },
+          "scale.translate": {
+            "case": "scale.translate",
+            "ns": 4.204790096878364,
+            "min": 4.204790096878364,
+            "max": 4.467589477933261,
+            "sink": 1
+          },
+          "constrain.bounded": {
+            "case": "constrain.bounded",
+            "ns": 4.8828125,
+            "min": 4.2724609375,
+            "max": 4.8828125,
+            "sink": 1
+          },
+          "constrain.unbounded": {
+            "case": "constrain.unbounded",
+            "ns": 4.742033383915023,
+            "min": 4.149279210925645,
+            "max": 5.3347875569044,
+            "sink": 1
+          },
+          "rescaleX.linear": {
+            "case": "rescaleX.linear",
+            "ns": 178.09650455927053,
+            "min": 166.22340425531914,
+            "max": 178.09650455927053,
+            "sink": 1
+          },
+          "rescaleX.into": {
+            "case": "rescaleX.into",
+            "ns": 70.70135746606334,
+            "min": 66.28252262443439,
+            "max": 75.1201923076923,
+            "sink": 1
+          },
+          "gesture.wheel": {
+            "case": "gesture.wheel",
+            "ns": 19.19847640891219,
+            "min": 19.19847640891219,
+            "max": 20.478374836173,
+            "sink": 1
+          },
+          "gesture.pinch": {
+            "case": "gesture.pinch",
+            "ns": 11.68661181750187,
+            "min": 10.956198578908003,
+            "max": 11.68661181750187,
+            "sink": 1
+          }
+        }
+      }
+    },
+    "android-chrome": {
+      "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+      "upstream": {
+        "apply.batch.1024": {
+          "case": "apply.batch.1024",
+          "ns": 9.707380715705765,
+          "min": 9.254369584780564,
+          "max": 9.836812489440774,
+          "sink": 1
+        },
+        "invert.batch.1024": {
+          "case": "invert.batch.1024",
+          "ns": 10.146988303149886,
+          "min": 9.874585948396096,
+          "max": 10.555591875871688,
+          "sink": 1
+        },
+        "apply.scalar": {
+          "case": "apply.scalar",
+          "ns": 1.8678534400345381,
+          "min": 1.759572072072072,
+          "max": 1.89492376992377,
+          "sink": 1
+        },
+        "invert.scalar": {
+          "case": "invert.scalar",
+          "ns": 4.051303673235141,
+          "min": 1.827336267292854,
+          "max": 4.136296061294768,
+          "sink": 1
+        },
+        "scale.translate": {
+          "case": "scale.translate",
+          "ns": 54.793551930845865,
+          "min": 21.652290882011748,
+          "max": 60.317095746265146,
+          "sink": 1
+        },
+        "constrain.bounded": {
+          "case": "constrain.bounded",
+          "ns": 28.005702936158166,
+          "min": 27.46013738041539,
+          "max": 28.733123749411305,
+          "sink": 1
+        },
+        "constrain.unbounded": {
+          "case": "constrain.unbounded",
+          "ns": 28.678323070727817,
+          "min": 26.803922878789237,
+          "max": 29.990403071017276,
+          "sink": 1
+        },
+        "rescaleX.linear": {
+          "case": "rescaleX.linear",
+          "ns": 162.9759921439436,
+          "min": 157.8021529346507,
+          "max": 377.6903979677633,
+          "sink": 1
+        },
+        "rescaleX.into": {
+          "case": "rescaleX.into",
+          "ns": 167.41071376396494,
+          "min": 165.22233789207556,
+          "max": 169.59908963585434,
+          "sink": 1
+        },
+        "gesture.wheel": {
+          "case": "gesture.wheel",
+          "ns": 66.76962176814328,
+          "min": 62.68168582992498,
+          "max": 67.2238375341823,
+          "sink": 1
+        },
+        "gesture.pinch": {
+          "case": "gesture.pinch",
+          "ns": 59.700784507218884,
+          "min": 58.51467639615058,
+          "max": 60.49152356214248,
+          "sink": 1
+        }
+      },
+      "js": {
+        "base": {
+          "apply.batch.1024": {
+            "case": "apply.batch.1024",
+            "ns": 2.7398547094188377,
+            "min": 2.4789161656646628,
+            "max": 4.1750167000668,
+            "sink": 1
+          },
+          "invert.batch.1024": {
+            "case": "invert.batch.1024",
+            "ns": 23.125,
+            "min": 22.1875,
+            "max": 24.53125,
+            "sink": 1
+          },
+          "apply.scalar": {
+            "case": "apply.scalar",
+            "ns": 1.8532227912529848,
+            "min": 1.7795847995475682,
+            "max": 1.8900417871056931,
+            "sink": 1
+          },
+          "invert.scalar": {
+            "case": "invert.scalar",
+            "ns": 1.9580525494622227,
+            "min": 1.867281901473908,
+            "max": 4.201384278316293,
+            "sink": 1
+          },
+          "scale.translate": {
+            "case": "scale.translate",
+            "ns": 20.4078278401122,
+            "min": 19.99693197755961,
+            "max": 24.242855890603085,
+            "sink": 1
+          },
+          "constrain.bounded": {
+            "case": "constrain.bounded",
+            "ns": 30.400453091684437,
+            "min": 29.56756396588486,
+            "max": 35.81423240938166,
+            "sink": 1
+          },
+          "constrain.unbounded": {
+            "case": "constrain.unbounded",
+            "ns": 29.696637426900583,
+            "min": 28.935185185185187,
+            "max": 31.219541910331383,
+            "sink": 1
+          },
+          "rescaleX.linear": {
+            "case": "rescaleX.linear",
+            "ns": 890.2616279069767,
+            "min": 853.9244186046511,
+            "max": 899.3459302325581,
+            "sink": 1
+          },
+          "rescaleX.into": {
+            "case": "rescaleX.into",
+            "ns": 888.8134057971015,
+            "min": 877.4909420289855,
+            "max": 900.1358695652174,
+            "sink": 1
+          },
+          "gesture.wheel": {
+            "case": "gesture.wheel",
+            "ns": 67.95434907834101,
+            "min": 66.60426267281106,
+            "max": 70.65452188940093,
+            "sink": 1
+          },
+          "gesture.pinch": {
+            "case": "gesture.pinch",
+            "ns": 50.511853448275865,
+            "min": 49.50161637931034,
+            "max": 51.185344827586206,
+            "sink": 1
+          }
+        },
+        "opt": {
+          "apply.batch.1024": {
+            "case": "apply.batch.1024",
+            "ns": 2.1632713607594938,
+            "min": 2.1087351079672376,
+            "max": 2.199628862620998,
+            "sink": 1
+          },
+          "invert.batch.1024": {
+            "case": "invert.batch.1024",
+            "ns": 2.2122775080906147,
+            "min": 2.128000269687163,
+            "max": 2.4019012944983817,
+            "sink": 1
+          },
+          "apply.scalar": {
+            "case": "apply.scalar",
+            "ns": 1.8932968204730516,
+            "min": 1.8428089052604368,
+            "max": 1.8932968204730516,
+            "sink": 1
+          },
+          "invert.scalar": {
+            "case": "invert.scalar",
+            "ns": 2.0261739011739013,
+            "min": 1.8528827122577123,
+            "max": 4.265629265629266,
+            "sink": 1
+          },
+          "scale.translate": {
+            "case": "scale.translate",
+            "ns": 8.733485772357724,
+            "min": 8.620063879210221,
+            "max": 10.831790795586528,
+            "sink": 1
+          },
+          "constrain.bounded": {
+            "case": "constrain.bounded",
+            "ns": 29.39551767676768,
+            "min": 28.606376262626263,
+            "max": 30.18465909090909,
+            "sink": 1
+          },
+          "constrain.unbounded": {
+            "case": "constrain.unbounded",
+            "ns": 9.649059184350133,
+            "min": 9.32526525198939,
+            "max": 9.843335543766578,
+            "sink": 1
+          },
+          "rescaleX.linear": {
+            "case": "rescaleX.linear",
+            "ns": 553.7014563106796,
+            "min": 515.7766990291262,
+            "max": 618.1735436893204,
+            "sink": 1
+          },
+          "rescaleX.into": {
+            "case": "rescaleX.into",
+            "ns": 212.93998194945848,
+            "min": 207.29918772563178,
+            "max": 219.99097472924188,
+            "sink": 1
+          },
+          "gesture.wheel": {
+            "case": "gesture.wheel",
+            "ns": 52.69222122302158,
+            "min": 50.58453237410072,
+            "max": 55.85375449640288,
+            "sink": 1
+          },
+          "gesture.pinch": {
+            "case": "gesture.pinch",
+            "ns": 49.331507731958766,
+            "min": 48.66033075601374,
+            "max": 53.022981099656356,
+            "sink": 1
+          }
+        }
+      },
+      "wasm": {
+        "base": {
+          "apply.batch.1024": {
+            "case": "apply.batch.1024",
+            "ns": 5.1563759572752925,
+            "min": 5.117014308746473,
+            "max": 5.274067286376461,
+            "sink": 1
+          },
+          "invert.batch.1024": {
+            "case": "invert.batch.1024",
+            "ns": 15.174112097669257,
+            "min": 14.95625520255272,
+            "max": 15.283582477802442,
+            "sink": 1
+          },
+          "apply.scalar": {
+            "case": "apply.scalar",
+            "ns": 1.6156789175135902,
+            "min": 0.9001639683290003,
+            "max": 3.0120871247931933,
+            "sink": 1
+          },
+          "invert.scalar": {
+            "case": "invert.scalar",
+            "ns": 1.7945779402364972,
+            "min": 1.7635239393576223,
+            "max": 1.8101829658037711,
+            "sink": 1
+          },
+          "scale.translate": {
+            "case": "scale.translate",
+            "ns": 2.814734598459846,
+            "min": 2.793248074807481,
+            "max": 2.9006806930693068,
+            "sink": 1
+          },
+          "constrain.bounded": {
+            "case": "constrain.bounded",
+            "ns": 8.33166299970167,
+            "min": 8.09917586515513,
+            "max": 8.798967966885442,
+            "sink": 1
+          },
+          "constrain.unbounded": {
+            "case": "constrain.unbounded",
+            "ns": 8.489336930810172,
+            "min": 8.026754693968066,
+            "max": 8.604260607628623,
+            "sink": 1
+          },
+          "rescaleX.linear": {
+            "case": "rescaleX.linear",
+            "ns": 347.5215517241379,
+            "min": 331.35775862068965,
+            "max": 457.9741379310345,
+            "sink": 1
+          },
+          "rescaleX.into": {
+            "case": "rescaleX.into",
+            "ns": 344.2138671875,
+            "min": 319.8486328125,
+            "max": 366.2109375,
+            "sink": 1
+          },
+          "gesture.wheel": {
+            "case": "gesture.wheel",
+            "ns": 36.99100378787879,
+            "min": 35.26722301136363,
+            "max": 37.73328993055556,
+            "sink": 1
+          },
+          "gesture.pinch": {
+            "case": "gesture.pinch",
+            "ns": 19.955842391304348,
+            "min": 19.67278079710145,
+            "max": 22.078804347826086,
+            "sink": 1
+          }
+        },
+        "opt": {
+          "apply.batch.1024": {
+            "case": "apply.batch.1024",
+            "ns": 1.4261191305324645,
+            "min": 1.4151489833745226,
+            "max": 1.4370892776904067,
+            "sink": 1
+          },
+          "invert.batch.1024": {
+            "case": "invert.batch.1024",
+            "ns": 1.4297498890860691,
+            "min": 1.3430983806566106,
+            "max": 3.1085145505212957,
+            "sink": 1
+          },
+          "apply.scalar": {
+            "case": "apply.scalar",
+            "ns": 0.9257887720337727,
+            "min": 0.8967132184120871,
+            "max": 3.3993806473115096,
+            "sink": 1
+          },
+          "invert.scalar": {
+            "case": "invert.scalar",
+            "ns": 1.7780394541556728,
+            "min": 1.7648983756596306,
+            "max": 1.7909228644459103,
+            "sink": 1
+          },
+          "scale.translate": {
+            "case": "scale.translate",
+            "ns": 2.8938483018007752,
+            "min": 2.8493275586961477,
+            "max": 2.9161086733530888,
+            "sink": 1
+          },
+          "constrain.bounded": {
+            "case": "constrain.bounded",
+            "ns": 16.89530240488155,
+            "min": 5.958924084709261,
+            "max": 17.806667264895907,
+            "sink": 1
+          },
+          "constrain.unbounded": {
+            "case": "constrain.unbounded",
+            "ns": 4.398069519927536,
+            "min": 4.296470626293996,
+            "max": 13.546013684006212,
+            "sink": 1
+          },
+          "rescaleX.linear": {
+            "case": "rescaleX.linear",
+            "ns": 220.78804347826087,
+            "min": 215.1268115942029,
+            "max": 228.33635265700482,
+            "sink": 1
+          },
+          "rescaleX.into": {
+            "case": "rescaleX.into",
+            "ns": 95.60229445506693,
+            "min": 90.37404397705545,
+            "max": 127.71869024856596,
+            "sink": 1
+          },
+          "gesture.wheel": {
+            "case": "gesture.wheel",
+            "ns": 29.177782012195124,
+            "min": 28.58231707317073,
+            "max": 29.378255208333332,
+            "sink": 1
+          },
+          "gesture.pinch": {
+            "case": "gesture.pinch",
+            "ns": 26.667396586799278,
+            "min": 25.429475587703436,
+            "max": 27.54859855334539,
+            "sink": 1
+          }
+        }
+      }
+    },
+    "android-firefox": {
+      "userAgent": "Mozilla/5.0 (Android 17; Mobile; rv:160.0) Gecko/160.0 Firefox/160.0",
+      "upstream": {
+        "apply.batch.1024": {
+          "case": "apply.batch.1024",
+          "ns": 2.042305681422098,
+          "min": 1.7019214011850818,
+          "max": 2.2124978215406066,
+          "sink": 1
+        },
+        "invert.batch.1024": {
+          "case": "invert.batch.1024",
+          "ns": 2.63650782937365,
+          "min": 2.46074064074874,
+          "max": 2.81227501799856,
+          "sink": 1
+        },
+        "apply.scalar": {
+          "case": "apply.scalar",
+          "ns": 1.4680419843229893,
+          "min": 1.4680419843229893,
+          "max": 1.5729021260603457,
+          "sink": 1
+        },
+        "invert.scalar": {
+          "case": "invert.scalar",
+          "ns": 2.3131618364219033,
+          "min": 2.177093493102968,
+          "max": 2.4492301797408387,
+          "sink": 1
+        },
+        "scale.translate": {
+          "case": "scale.translate",
+          "ns": 17.37655693950178,
+          "min": 13.901245551601424,
+          "max": 46.9167037366548,
+          "sink": 1
+        },
+        "constrain.bounded": {
+          "case": "constrain.bounded",
+          "ns": 33.538510101010104,
+          "min": 27.619949494949495,
+          "max": 33.538510101010104,
+          "sink": 1
+        },
+        "constrain.unbounded": {
+          "case": "constrain.unbounded",
+          "ns": 30.390949170124482,
+          "min": 28.36488589211618,
+          "max": 32.41701244813278,
+          "sink": 1
+        },
+        "rescaleX.linear": {
+          "case": "rescaleX.linear",
+          "ns": 169.34609826589596,
+          "min": 158.0563583815029,
+          "max": 395.14089595375725,
+          "sink": 1
+        },
+        "rescaleX.into": {
+          "case": "rescaleX.into",
+          "ns": 169.83695652173913,
+          "min": 138.95750988142294,
+          "max": 571.2697628458498,
+          "sink": 1
+        },
+        "gesture.wheel": {
+          "case": "gesture.wheel",
+          "ns": 73.01401869158879,
+          "min": 68.45064252336448,
+          "max": 77.57739485981308,
+          "sink": 1
+        },
+        "gesture.pinch": {
+          "case": "gesture.pinch",
+          "ns": 58.82906626506024,
+          "min": 54.907128514056225,
+          "max": 66.67294176706827,
+          "sink": 1
+        }
+      },
+      "js": {
+        "base": {
+          "apply.batch.1024": {
+            "case": "apply.batch.1024",
+            "ns": 2.125529020556227,
+            "min": 2.125529020556227,
+            "max": 2.8340386940749696,
+            "sink": 1
+          },
+          "invert.batch.1024": {
+            "case": "invert.batch.1024",
+            "ns": 25.36525974025974,
+            "min": 23.779931006493506,
+            "max": 25.36525974025974,
+            "sink": 1
+          },
+          "apply.scalar": {
+            "case": "apply.scalar",
+            "ns": 1.62969351732991,
+            "min": 1.3789714377406932,
+            "max": 2.632581835686778,
+            "sink": 1
+          },
+          "invert.scalar": {
+            "case": "invert.scalar",
+            "ns": 1.926665461002236,
+            "min": 1.926665461002236,
+            "max": 2.0551098250690516,
+            "sink": 1
+          },
+          "scale.translate": {
+            "case": "scale.translate",
+            "ns": 25.602762172284645,
+            "min": 23.773993445692884,
+            "max": 56.69183052434457,
+            "sink": 1
+          },
+          "constrain.bounded": {
+            "case": "constrain.bounded",
+            "ns": 32.620041753653446,
+            "min": 30.581289144050103,
+            "max": 32.620041753653446,
+            "sink": 1
+          },
+          "constrain.unbounded": {
+            "case": "constrain.unbounded",
+            "ns": 32.28305785123967,
+            "min": 28.24767561983471,
+            "max": 34.30074896694215,
+            "sink": 1
+          },
+          "rescaleX.linear": {
+            "case": "rescaleX.linear",
+            "ns": 1395.0892857142858,
+            "min": 1302.0833333333333,
+            "max": 1395.0892857142858,
+            "sink": 1
+          },
+          "rescaleX.into": {
+            "case": "rescaleX.into",
+            "ns": 1388.888888888889,
+            "min": 1302.0833333333333,
+            "max": 1475.6944444444443,
+            "sink": 1
+          },
+          "gesture.wheel": {
+            "case": "gesture.wheel",
+            "ns": 89.28571428571429,
+            "min": 83.70535714285714,
+            "max": 94.86607142857143,
+            "sink": 1
+          },
+          "gesture.pinch": {
+            "case": "gesture.pinch",
+            "ns": 54.05327490774908,
+            "min": 50.44972324723247,
+            "max": 57.656826568265686,
+            "sink": 1
+          }
+        },
+        "opt": {
+          "apply.batch.1024": {
+            "case": "apply.batch.1024",
+            "ns": 2.2191239963641873,
+            "min": 2.0711823966065745,
+            "max": 2.3670655961217997,
+            "sink": 1
+          },
+          "invert.batch.1024": {
+            "case": "invert.batch.1024",
+            "ns": 2.0529289294954722,
+            "min": 1.895011319534282,
+            "max": 2.2108465394566625,
+            "sink": 1
+          },
+          "apply.scalar": {
+            "case": "apply.scalar",
+            "ns": 1.5560269279796048,
+            "min": 1.4522917994476312,
+            "max": 1.6597620565115785,
+            "sink": 1
+          },
+          "invert.scalar": {
+            "case": "invert.scalar",
+            "ns": 1.9565162949111794,
+            "min": 1.8260818752504342,
+            "max": 2.0869507145719246,
+            "sink": 1
+          },
+          "scale.translate": {
+            "case": "scale.translate",
+            "ns": 9.566927279577996,
+            "min": 8.831009796533534,
+            "max": 24.28527694046722,
+            "sink": 1
+          },
+          "constrain.bounded": {
+            "case": "constrain.bounded",
+            "ns": 27.380257009345794,
+            "min": 27.380257009345794,
+            "max": 29.205607476635514,
+            "sink": 1
+          },
+          "constrain.unbounded": {
+            "case": "constrain.unbounded",
+            "ns": 24.912308673469386,
+            "min": 23.251488095238095,
+            "max": 26.57312925170068,
+            "sink": 1
+          },
+          "rescaleX.linear": {
+            "case": "rescaleX.linear",
+            "ns": 825.2640845070423,
+            "min": 770.2464788732394,
+            "max": 880.2816901408451,
+            "sink": 1
+          },
+          "rescaleX.into": {
+            "case": "rescaleX.into",
+            "ns": 270.56277056277054,
+            "min": 253.6525974025974,
+            "max": 287.47294372294374,
+            "sink": 1
+          },
+          "gesture.wheel": {
+            "case": "gesture.wheel",
+            "ns": 57.44485294117647,
+            "min": 53.615196078431374,
+            "max": 61.27450980392157,
+            "sink": 1
+          },
+          "gesture.pinch": {
+            "case": "gesture.pinch",
+            "ns": 48.34467821782178,
+            "min": 45.12169966996699,
+            "max": 51.56765676567657,
+            "sink": 1
+          }
+        }
+      },
+      "wasm": {
+        "base": {
+          "apply.batch.1024": {
+            "case": "apply.batch.1024",
+            "ns": 2.274248952026083,
+            "min": 2.122632355224344,
+            "max": 2.425865548827822,
+            "sink": 1
+          },
+          "invert.batch.1024": {
+            "case": "invert.batch.1024",
+            "ns": 21.67305809399478,
+            "min": 19.123286553524803,
+            "max": 21.67305809399478,
+            "sink": 1
+          },
+          "apply.scalar": {
+            "case": "apply.scalar",
+            "ns": 2.3998700378071836,
+            "min": 2.3998700378071836,
+            "max": 5.9073724007561434,
+            "sink": 1
+          },
+          "invert.scalar": {
+            "case": "invert.scalar",
+            "ns": 2.554388832997988,
+            "min": 2.554388832997988,
+            "max": 2.750880281690141,
+            "sink": 1
+          },
+          "scale.translate": {
+            "case": "scale.translate",
+            "ns": 11.495732783990583,
+            "min": 10.920946144791053,
+            "max": 12.070519423190111,
+            "sink": 1
+          },
+          "constrain.bounded": {
+            "case": "constrain.bounded",
+            "ns": 10.509364652317881,
+            "min": 10.509364652317881,
+            "max": 12.126189983443709,
+            "sink": 1
+          },
+          "constrain.unbounded": {
+            "case": "constrain.unbounded",
+            "ns": 11.216798277099784,
+            "min": 10.515748384781048,
+            "max": 23.835696338837042,
+            "sink": 1
+          },
+          "rescaleX.linear": {
+            "case": "rescaleX.linear",
+            "ns": 616.7763157894736,
+            "min": 565.3782894736842,
+            "max": 668.1743421052631,
+            "sink": 1
+          },
+          "rescaleX.into": {
+            "case": "rescaleX.into",
+            "ns": 664.8936170212766,
+            "min": 623.3377659574468,
+            "max": 664.8936170212766,
+            "sink": 1
+          },
+          "gesture.wheel": {
+            "case": "gesture.wheel",
+            "ns": 45.821114369501466,
+            "min": 40.09347507331378,
+            "max": 48.68493401759531,
+            "sink": 1
+          },
+          "gesture.pinch": {
+            "case": "gesture.pinch",
+            "ns": 22.88818359375,
+            "min": 21.3623046875,
+            "max": 24.4140625,
+            "sink": 1
+          }
+        },
+        "opt": {
+          "apply.batch.1024": {
+            "case": "apply.batch.1024",
+            "ns": 2.5521513907037523,
+            "min": 2.5521513907037523,
+            "max": 2.9167444465185737,
+            "sink": 1
+          },
+          "invert.batch.1024": {
+            "case": "invert.batch.1024",
+            "ns": 2.690748989713446,
+            "min": 2.5113657237325495,
+            "max": 2.8701322556943425,
+            "sink": 1
+          },
+          "apply.scalar": {
+            "case": "apply.scalar",
+            "ns": 2.3637949814426333,
+            "min": 2.206208649346458,
+            "max": 2.521381313538809,
+            "sink": 1
+          },
+          "invert.scalar": {
+            "case": "invert.scalar",
+            "ns": 2.5844102858151023,
+            "min": 2.412116266760762,
+            "max": 2.7567043048694426,
+            "sink": 1
+          },
+          "scale.translate": {
+            "case": "scale.translate",
+            "ns": 7.311651848385587,
+            "min": 7.311651848385587,
+            "max": 8.225608329433786,
+            "sink": 1
+          },
+          "constrain.bounded": {
+            "case": "constrain.bounded",
+            "ns": 8.70376559714795,
+            "min": 8.123514557338087,
+            "max": 23.210041592394532,
+            "sink": 1
+          },
+          "constrain.unbounded": {
+            "case": "constrain.unbounded",
+            "ns": 7.609577922077922,
+            "min": 7.609577922077922,
+            "max": 8.116883116883116,
+            "sink": 1
+          },
+          "rescaleX.linear": {
+            "case": "rescaleX.linear",
+            "ns": 457.48873873873873,
+            "min": 387.10585585585585,
+            "max": 492.6801801801802,
+            "sink": 1
+          },
+          "rescaleX.into": {
+            "case": "rescaleX.into",
+            "ns": 191.4828431372549,
+            "min": 178.71732026143792,
+            "max": 217.01388888888889,
+            "sink": 1
+          },
+          "gesture.wheel": {
+            "case": "gesture.wheel",
+            "ns": 29.473717303822937,
+            "min": 25.54388832997988,
+            "max": 33.403546277665995,
+            "sink": 1
+          },
+          "gesture.pinch": {
+            "case": "gesture.pinch",
+            "ns": 21.896020179372197,
+            "min": 18.976550822122572,
+            "max": 23.35575485799701,
+            "sink": 1
+          }
+        }
+      }
+    }
+  }
+}

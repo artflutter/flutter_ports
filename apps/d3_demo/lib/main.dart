@@ -25,6 +25,7 @@ import 'package:d3_demo/pages/shape_page.dart';
 import 'package:d3_demo/pages/time_format_page.dart';
 import 'package:d3_demo/pages/time_page.dart';
 import 'package:d3_demo/pages/timer_page.dart';
+import 'package:d3_demo/pages/zoom_page.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -52,6 +53,7 @@ void main() {
     'force' => 21,
     'polygon' => 22,
     'axis' => 23,
+    'zoom' => 24,
     _ => 0,
   };
   runApp(D3DemoApp(initialTab: tab));
@@ -64,11 +66,11 @@ class const D3DemoApp({
   /// `7` = Contour, `8` = Quadtree, `9` = Hierarchy, `10` = Chord,
   /// `11` = Delaunay, `12` = Time, `13` = Time Format, `14` = Random,
   /// `15` = Geo, `16` = DSV, `17` = Scale, `18` = Dispatch, `19` = Timer,
-  /// `20` = Ease, `21` = Force, `22` = Polygon, `23` = Axis).
+  /// `20` = Ease, `21` = Force, `22` = Polygon, `23` = Axis, `24` = Zoom).
   final int initialTab = 0,
   super.key,
 }) extends StatefulWidget {
-  /// Creates the demo app starting on [initialTab] (`0..23`).
+  /// Creates the demo app starting on [initialTab] (`0..24`).
   this;
 
   @override
@@ -77,7 +79,7 @@ class const D3DemoApp({
 
 class _D3DemoAppState() extends State<D3DemoApp> {
   final GlobalKey _bodyKey = GlobalKey();
-  late int _index = widget.initialTab.clamp(0, 23);
+  late int _index = widget.initialTab.clamp(0, 24);
 
   // The pages that were shown once. The stack builds a page at its first
   // visit and keeps it after that.
@@ -124,6 +126,7 @@ class _D3DemoAppState() extends State<D3DemoApp> {
     ('Force', 'd3-force', Icons.scatter_plot_outlined, Icons.scatter_plot),
     ('Polygon', 'd3-polygon', Icons.polyline_outlined, Icons.polyline),
     ('Axis', 'd3-axis', Icons.straighten_outlined, Icons.straighten),
+    ('Zoom', 'd3-zoom', Icons.zoom_in_outlined, Icons.zoom_in),
   ];
 
   static const _pages = <Widget>[
@@ -151,6 +154,7 @@ class _D3DemoAppState() extends State<D3DemoApp> {
     ForceDemoPage(),
     PolygonDemoPage(),
     AxisDemoPage(),
+    ZoomDemoPage(),
   ];
 
   @override

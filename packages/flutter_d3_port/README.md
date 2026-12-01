@@ -50,3 +50,8 @@ The bundle also exports [flutter_d3_axis_port](../flutter_d3_axis_port): pure-Da
 typed axis layout (`axisTop`, `axisRight`, `axisBottom`, `axisLeft`, `Axis<D>`,
 `AxisLayout<D>`, `AxisTick<D>`) and native Flutter `Canvas` rendering (`paintAxis`,
 `AxisStyle`, `D3AxisPainter`) (D3 ADR 0032).
+
+The bundle also exports [flutter_d3_zoom_port](../flutter_d3_zoom_port): immutable
+`ZoomTransform`, typed `ZoomBehavior` / `ZoomController` with `interpolateZoom`
+flights, `rescaleX`/`rescaleY` scale helpers, `Matrix4` conversion,
+`D3ZoomController`, and `D3ZoomView` (D3 ADR 0035).

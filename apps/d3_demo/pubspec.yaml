@@ -36,6 +36,7 @@ dependencies:
   flutter_d3_time_format_port: ^0.1.0
   flutter_d3_time_port: ^0.1.0
   flutter_d3_timer_port: ^0.1.0
+  flutter_d3_zoom_port: ^0.1.0
   material_ui: ^1.10.0
 
 dev_dependencies:

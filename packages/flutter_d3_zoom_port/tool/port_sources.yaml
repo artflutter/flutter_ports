@@ -1,0 +1,35 @@
+marker: d3-zoom
+
+sources:
+  - header: d3-zoom
+    version: "v3.0.0"
+    version_source: d3ZoomVersion in packages/flutter_d3_zoom_port/lib/src/upstream.dart
+    url: https://github.com/d3/d3-zoom
+    language: js
+    spdx: ISC
+    holder: Mike Bostock
+    pin:
+      kind: submodule
+      path: third_party/d3-zoom
+      ref: "v3.0.0"
+      commit: debbe3d76d86ea96965ed4cc61beb6bdf7238156
+    targets:
+      - source: test/zoom-events-test.js
+        dart: packages/flutter_d3_zoom_port/test/zoom_events_test.dart
+      - source: test/zoom-callback-test.js
+        dart: packages/flutter_d3_zoom_port/test/zoom_callback_test.dart
+      - source: src/
+        dart: packages/flutter_d3_zoom_port/lib/src/
+      - source: test/
+        dart: packages/flutter_d3_zoom_port/test/
+    files:
+      - src/constant.js
+      - src/event.js
+      - src/index.js
+      - src/noevent.js
+      - src/transform.js
+      - src/zoom.js
+      - test/transform-test.js
+      - test/zoom-callback-test.js
+      - test/zoom-events-test.js
+      - test/zoom-test.js
