@@ -131,16 +131,16 @@ Canonical source: `https://observablehq.com/@d3/gallery@1120` (14 categories, 17
 
 ## Dots (11)
 - [x] Scatterplot — `@d3/scatterplot/2`
-- [ ] Scatterplot with shapes — `@d3/scatterplot-with-shapes`
-- [ ] Scatterplot matrix — `@d3/splom/2`
-- [ ] Dot plot — `@d3/dot-plot/2`
-- [ ] Global temperature trends — `@d3/global-temperature-trends`
-- [ ] Bubble map — `@d3/bubble-map/2`
-- [ ] Spike map — `@d3/spike-map/2`
-- [ ] Bubble chart — `@d3/bubble-chart/2`
-- [ ] Beeswarm — `@d3/beeswarm/2`
-- [ ] Mirrored beeswarm — `@d3/beeswarm-mirrored/2`
-- [ ] Hertzsprung–Russell diagram — `@d3/hertzsprung-russell-diagram`
+- [x] Scatterplot with shapes — `@d3/scatterplot-with-shapes`
+- [x] Scatterplot matrix — `@d3/splom/2`
+- [x] Dot plot — `@d3/dot-plot/2`
+- [x] Global temperature trends — `@d3/global-temperature-trends`
+- [x] Bubble map — `@d3/bubble-map/2`
+- [x] Spike map — `@d3/spike-map/2`
+- [x] Bubble chart — `@d3/bubble-chart/2`
+- [x] Beeswarm — `@d3/beeswarm/2`
+- [x] Mirrored beeswarm — `@d3/beeswarm-mirrored/2`
+- [x] Hertzsprung–Russell diagram — `@d3/hertzsprung-russell-diagram`
 
 ## Radial (5)
 - [x] Pie chart — `@d3/pie-chart/2`
@@ -151,13 +151,13 @@ Canonical source: `https://observablehq.com/@d3/gallery@1120` (14 categories, 17
 
 ## Annotation (8)
 - [x] Inline labels — `@d3/inline-labels/2`
-- [ ] Directly labelling lines — `@harrystevens/directly-labelling-lines`
-- [ ] Line chart with tooltip — `@d3/line-with-tooltip/2`
-- [ ] Voronoi labels — `@d3/voronoi-labels`
-- [ ] Occlusion — `@fil/occlusion`
-- [ ] Graticule labels — `@d3/graticule-labels-stereographic`
-- [ ] Styled axes — `@d3/styled-axes`
-- [ ] Color legend — `@d3/color-legend`
+- [x] Directly labelling lines — `@harrystevens/directly-labelling-lines`
+- [x] Line chart with tooltip — `@d3/line-with-tooltip/2`
+- [x] Voronoi labels — `@d3/voronoi-labels`
+- [x] Occlusion — `@fil/occlusion`
+- [x] Graticule labels — `@d3/graticule-labels-stereographic`
+- [x] Styled axes — `@d3/styled-axes`
+- [x] Color legend — `@d3/color-legend`
 
 ## Maps (22)
 - [ ] Choropleth — `@d3/choropleth/2`
@@ -185,9 +185,9 @@ Canonical source: `https://observablehq.com/@d3/gallery@1120` (14 categories, 17
 
 ## Essays (4)
 - [x] d3.packEnclose — `@d3/d3-packenclose`
-- [ ] Centerline labeling — `@veltman/centerline-labeling`
-- [ ] Methods of comparison, compared — `@mbostock/methods-of-comparison-compared`
-- [ ] Predator and prey — `@mbostock/predator-and-prey`
+- [x] Centerline labeling — `@veltman/centerline-labeling`
+- [x] Methods of comparison, compared — `@mbostock/methods-of-comparison-compared`
+- [x] Predator and prey — `@mbostock/predator-and-prey`
 
 ## Just for fun (13)
 - [ ] Collision detection — `@d3/collision-detection/2`

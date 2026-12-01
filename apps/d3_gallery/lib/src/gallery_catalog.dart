@@ -1,14 +1,14 @@
 // Original code, not ported from D3: central catalog of D3 Gallery examples.
 
+import 'package:d3_gallery/src/catalog/annotation_catalog.dart';
 import 'package:d3_gallery/src/catalog/areas_catalog.dart';
 import 'package:d3_gallery/src/catalog/bars_catalog.dart';
+import 'package:d3_gallery/src/catalog/dots_catalog.dart';
+import 'package:d3_gallery/src/catalog/essays_catalog.dart';
 import 'package:d3_gallery/src/catalog/lines_catalog.dart';
 import 'package:d3_gallery/src/catalog/radial_catalog.dart';
 import 'package:d3_gallery/src/charts/bar_chart_race_chart.dart';
-import 'package:d3_gallery/src/charts/dots/scatterplot_chart.dart';
-import 'package:d3_gallery/src/charts/essays/d3_pack_enclose_chart.dart';
 import 'package:d3_gallery/src/charts/force_graph_chart.dart';
-import 'package:d3_gallery/src/charts/inline_labels_chart.dart';
 import 'package:d3_gallery/src/charts/treemap_chart.dart';
 import 'package:d3_gallery/src/charts/volcano_contours_chart.dart';
 import 'package:d3_gallery/src/charts/voronoi_chart.dart';
@@ -36,10 +36,7 @@ List<GalleryChartEntry> _buildCatalog() {
   late final GalleryChartEntry volcanoContours;
   late final GalleryChartEntry treemap;
   late final GalleryChartEntry forceGraph;
-  late final GalleryChartEntry scatterplot;
-  late final GalleryChartEntry inlineLabels;
   late final GalleryChartEntry worldMap;
-  late final GalleryChartEntry packEnclose;
   late final GalleryChartEntry voronoi;
 
   barChartRace = GalleryChartEntry(
@@ -106,31 +103,6 @@ List<GalleryChartEntry> _buildCatalog() {
     pageBuilder: (_) => ForceGraphPage(entry: forceGraph),
   );
 
-  scatterplot = GalleryChartEntry(
-    slug: 'scatterplot',
-    title: 'Scatterplot',
-    subtitle: 'Car fuel economy vs. horsepower with labeled points and hover.',
-    category: GalleryCategory.dots,
-    observablePath: '@d3/scatterplot/2',
-    sourceFile: 'lib/src/charts/dots/scatterplot_chart.dart',
-    modules: const ['d3-scale', 'd3-axis', 'd3-format'],
-    thumbnailBuilder: (_) => const ScatterplotThumbnail(),
-    pageBuilder: (_) => ScatterplotPage(entry: scatterplot),
-  );
-
-  inlineLabels = GalleryChartEntry(
-    slug: 'inline-labels',
-    title: 'Inline labels',
-    subtitle:
-        'Multi-series line chart with direct inline value pills and tags.',
-    category: GalleryCategory.annotation,
-    observablePath: '@d3/inline-labels/2',
-    sourceFile: 'lib/src/charts/inline_labels_chart.dart',
-    modules: const ['d3-shape', 'd3-scale', 'd3-axis', 'd3-format'],
-    thumbnailBuilder: (_) => const InlineLabelsThumbnail(),
-    pageBuilder: (_) => InlineLabelsPage(entry: inlineLabels),
-  );
-
   worldMap = GalleryChartEntry(
     slug: 'world-map',
     title: 'World map',
@@ -142,18 +114,6 @@ List<GalleryChartEntry> _buildCatalog() {
     modules: const ['d3-geo', 'd3-path'],
     thumbnailBuilder: (_) => const WorldMapThumbnail(),
     pageBuilder: (_) => WorldMapPage(entry: worldMap),
-  );
-
-  packEnclose = GalleryChartEntry(
-    slug: 'd3-packenclose',
-    title: 'd3.packEnclose',
-    subtitle: 'Interactive smallest enclosing circle via Welzl algorithm.',
-    category: GalleryCategory.essays,
-    observablePath: '@d3/d3-packenclose',
-    sourceFile: 'lib/src/charts/essays/d3_pack_enclose_chart.dart',
-    modules: const ['d3-hierarchy', 'd3-random'],
-    thumbnailBuilder: (_) => const PackEncloseThumbnail(),
-    pageBuilder: (_) => PackEnclosePage(entry: packEnclose),
   );
 
   voronoi = GalleryChartEntry(
@@ -178,11 +138,11 @@ List<GalleryChartEntry> _buildCatalog() {
     ...buildBarsCatalog(),
     ...buildLinesCatalog(),
     ...buildAreasCatalog(),
-    scatterplot,
+    ...buildDotsCatalog(),
     ...buildRadialCatalog(),
-    inlineLabels,
+    ...buildAnnotationCatalog(),
     worldMap,
-    packEnclose,
+    ...buildEssaysCatalog(),
     voronoi,
   ]);
 }
