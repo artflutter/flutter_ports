@@ -386,6 +386,15 @@ void main() {
       ..scaleBy(2);
     expect(z.currentTransform.k, 2);
   });
+  test('the bundle exports d3-transition', () {
+    expect(d3TransitionVersion, '3.0.1');
+    final target = Object();
+    final t = transition([target], name: 'bundle').delay(10).duration(40);
+    expect(t.scheduleOf(target)!.state, TransitionState.created);
+    expect(t.durationGet(), 40);
+    interrupt(target, 'bundle');
+    expect(transitionsOf(target), isNull);
+  });
   test('the bundle exports d3-fetch', () {
     expect(d3FetchVersion, '3.0.1');
     expect(text, isA<Function>());
@@ -401,13 +410,16 @@ void main() {
     expect(html, isA<Function>());
     expect(svg, isA<Function>());
   });
-  test('the bundle exports d3-transition', () {
-    expect(d3TransitionVersion, '3.0.1');
-    final target = Object();
-    final t = transition([target], name: 'bundle').delay(10).duration(40);
-    expect(t.scheduleOf(target)!.state, TransitionState.created);
-    expect(t.durationGet(), 40);
-    interrupt(target, 'bundle');
-    expect(transitionsOf(target), isNull);
+  test('the bundle exports d3-selection', () {
+    expect(d3SelectionVersion, '3.0.0');
+    final root = D3Node.svg();
+    final joined = select(root)
+        .selectAll('rect')
+        .data<String>(const ['A', 'B', 'C'], key: (d, _) => d)
+        .join(enter: (e) => e.append('rect').attrBy('id', (_, d, _, _) => d));
+    expect(joined.size(), 3);
+    expect(joined.dataValues(), const ['A', 'B', 'C']);
+    final loc = local<int>()..set(root, 42);
+    expect(loc.get(joined.node()!), 42);
   });
 }

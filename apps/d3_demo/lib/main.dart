@@ -24,6 +24,7 @@ import 'package:d3_demo/pages/polygon_page.dart';
 import 'package:d3_demo/pages/quadtree_page.dart';
 import 'package:d3_demo/pages/random_page.dart';
 import 'package:d3_demo/pages/scale_page.dart';
+import 'package:d3_demo/pages/selection_page.dart';
 import 'package:d3_demo/pages/shape_page.dart';
 import 'package:d3_demo/pages/time_format_page.dart';
 import 'package:d3_demo/pages/time_page.dart';
@@ -58,10 +59,11 @@ void main() {
     'polygon' => 22,
     'axis' => 23,
     'zoom' => 24,
-    'fetch' => 25,
-    'brush' => 26,
-    'drag' => 27,
+    'drag' => 26,
+    'brush' => 25,
+    'fetch' => 27,
     'transition' => 28,
+    'selection' => 29,
     _ => 0,
   };
   runApp(D3DemoApp(initialTab: tab));
@@ -75,12 +77,12 @@ class const D3DemoApp({
   /// `11` = Delaunay, `12` = Time, `13` = Time Format, `14` = Random,
   /// `15` = Geo, `16` = DSV, `17` = Scale, `18` = Dispatch, `19` = Timer,
   /// `20` = Ease, `21` = Force, `22` = Polygon, `23` = Axis, `24` = Zoom,
-  /// `25` = Fetch, `26` = Brush,
-  /// `27` = Drag, `28` = Transition).
+  /// `25` = Brush, `26` = Drag, `27` = Fetch, `28` = Transition,
+  /// `29` = Selection).
   final int initialTab = 0,
   super.key,
 }) extends StatefulWidget {
-  /// Creates the demo app starting on [initialTab] (`0..28`).
+  /// Creates the demo app starting on [initialTab] (`0..29`).
   this;
 
   @override
@@ -89,7 +91,7 @@ class const D3DemoApp({
 
 class _D3DemoAppState() extends State<D3DemoApp> {
   final GlobalKey _bodyKey = GlobalKey();
-  late int _index = widget.initialTab.clamp(0, 28);
+  late int _index = widget.initialTab.clamp(0, 29);
 
   // The pages that were shown once. The stack builds a page at its first
   // visit and keeps it after that.
@@ -137,15 +139,16 @@ class _D3DemoAppState() extends State<D3DemoApp> {
     ('Polygon', 'd3-polygon', Icons.polyline_outlined, Icons.polyline),
     ('Axis', 'd3-axis', Icons.straighten_outlined, Icons.straighten),
     ('Zoom', 'd3-zoom', Icons.zoom_in_outlined, Icons.zoom_in),
-    ('Fetch', 'd3-fetch', Icons.cloud_download_outlined, Icons.cloud_download),
     ('Brush', 'd3-brush', Icons.crop_free_outlined, Icons.crop_free),
     ('Drag', 'd3-drag', Icons.touch_app_outlined, Icons.touch_app),
+    ('Fetch', 'd3-fetch', Icons.cloud_download_outlined, Icons.cloud_download),
     (
       'Transition',
       'd3-transition',
       Icons.play_circle_outline,
       Icons.play_circle,
     ),
+    ('Selection', 'd3-selection', Icons.select_all_outlined, Icons.select_all),
   ];
 
   static const _pages = <Widget>[
@@ -174,10 +177,11 @@ class _D3DemoAppState() extends State<D3DemoApp> {
     PolygonDemoPage(),
     AxisDemoPage(),
     ZoomDemoPage(),
-    FetchDemoPage(),
     BrushDemoPage(),
     DragDemoPage(),
+    FetchDemoPage(),
     TransitionDemoPage(),
+    SelectionDemoPage(),
   ];
 
   @override

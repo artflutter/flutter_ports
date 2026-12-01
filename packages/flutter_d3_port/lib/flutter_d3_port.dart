@@ -30,6 +30,7 @@ export 'package:flutter_d3_quadtree_port/flutter_d3_quadtree_port.dart';
 export 'package:flutter_d3_random_port/flutter_d3_random_port.dart';
 export 'package:flutter_d3_scale_chromatic_port/flutter_d3_scale_chromatic_port.dart';
 export 'package:flutter_d3_scale_port/flutter_d3_scale_port.dart';
+export 'package:flutter_d3_selection_port/flutter_d3_selection_port.dart';
 export 'package:flutter_d3_shape_port/flutter_d3_shape_port.dart';
 export 'package:flutter_d3_time_format_port/flutter_d3_time_format_port.dart';
 export 'package:flutter_d3_time_port/flutter_d3_time_port.dart';

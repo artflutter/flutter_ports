@@ -42,4 +42,5 @@ The list below comes from the header of each ADR (`dart run tool/adr_index.dart`
 - [0037](0037-brush-native-forms.md) Native forms of d3-brush: accepted.
 - [0038](0038-drag-native-forms.md) Native forms of d3-drag: accepted.
 - [0039](0039-transition-native-forms.md) Native forms of d3-transition: accepted.
+- [0040](0040-selection-native-forms.md) Native forms of d3-selection: accepted.
 <!-- adr-index:end -->

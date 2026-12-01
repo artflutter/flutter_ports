@@ -453,13 +453,23 @@ void main() {
     await tester.pump();
     expect(find.text('Transition · a choreography studio'), findsOneWidget);
 
-    // Tab 25: Fetch demo.
+    // Fetch demo tab.
     await tester.ensureVisible(find.text('Fetch'));
     await tester.pump();
     await tester.tap(find.text('Fetch'));
     await tester.pumpAndSettle();
     expect(
       find.text('Typed HTTP Data Loader & Mock Playground'),
+      findsOneWidget,
+    );
+
+    // Selection demo tab.
+    await tester.ensureVisible(find.text('Selection'));
+    await tester.pump();
+    await tester.tap(find.text('Selection'));
+    await tester.pump();
+    expect(
+      find.text('General Update Pattern (D3Node + D3ScenePainter)'),
       findsOneWidget,
     );
   });

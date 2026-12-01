@@ -1174,6 +1174,39 @@ if [ "$d3zoom_seen" = 0 ]; then
   failed=1
 fi
 
+# d3-transition (D3 ADRs 0008 and 0039). A release pin: the gitlink is the
+# commit of the tag "v<d3TransitionVersion>" and the "commit" of the entry.
+d3transition_upstream=packages/flutter_d3_transition_port/lib/src/upstream.dart
+d3transition_sources=packages/flutter_d3_transition_port/tool/port_sources.yaml
+d3transition_path=third_party/d3-transition
+d3transition_version=$(sed -n "s/^const String d3TransitionVersion = '\(.*\)';\$/\1/p" "$d3transition_upstream")
+if [ -z "$d3transition_version" ]; then
+  echo "d3TransitionVersion not found in $d3transition_upstream" >&2
+  exit 1
+fi
+if [ ! -f "$d3transition_sources" ]; then
+  echo "$d3transition_sources not found" >&2
+  exit 1
+fi
+d3transition_seen=0
+while read -r path ref recorded <&3; do
+  if [ "$path" != "$d3transition_path" ]; then
+    echo "$d3transition_sources pins $path. It must pin only $d3transition_path." >&2
+    failed=1
+    continue
+  fi
+  d3transition_seen=1
+  if [ "$ref" != "v$d3transition_version" ]; then
+    echo "$d3transition_sources gives ref $ref for $path, but d3TransitionVersion is $d3transition_version." >&2
+    failed=1
+  fi
+  check_pin "$path" "v$d3transition_version" "$recorded" "$d3transition_sources"
+done 3< <(read_pins "$d3transition_sources")
+if [ "$d3transition_seen" = 0 ]; then
+  echo "$d3transition_sources has no entry for $d3transition_path" >&2
+  failed=1
+fi
+
 # d3-fetch (D3 ADRs 0008 and 0036). A release pin: the gitlink is the commit
 # of the tag "v<d3FetchVersion>" and the "commit" of the entry.
 d3fetch_upstream=packages/flutter_d3_fetch_port/lib/src/upstream.dart
@@ -1207,36 +1240,36 @@ if [ "$d3fetch_seen" = 0 ]; then
   failed=1
 fi
 
-# d3-transition (D3 ADRs 0008 and 0039). A release pin: the gitlink is the
-# commit of the tag "v<d3TransitionVersion>" and the "commit" of the entry.
-d3transition_upstream=packages/flutter_d3_transition_port/lib/src/upstream.dart
-d3transition_sources=packages/flutter_d3_transition_port/tool/port_sources.yaml
-d3transition_path=third_party/d3-transition
-d3transition_version=$(sed -n "s/^const String d3TransitionVersion = '\(.*\)';\$/\1/p" "$d3transition_upstream")
-if [ -z "$d3transition_version" ]; then
-  echo "d3TransitionVersion not found in $d3transition_upstream" >&2
+# d3-selection (D3 ADRs 0008 and 0040). A release pin: the gitlink is the
+# commit of the tag "v<d3SelectionVersion>" and the "commit" of the entry.
+d3selection_upstream=packages/flutter_d3_selection_port/lib/src/upstream.dart
+d3selection_sources=packages/flutter_d3_selection_port/tool/port_sources.yaml
+d3selection_path=third_party/d3-selection
+d3selection_version=$(sed -n "s/^const String d3SelectionVersion = '\(.*\)';\$/\1/p" "$d3selection_upstream")
+if [ -z "$d3selection_version" ]; then
+  echo "d3SelectionVersion not found in $d3selection_upstream" >&2
   exit 1
 fi
-if [ ! -f "$d3transition_sources" ]; then
-  echo "$d3transition_sources not found" >&2
+if [ ! -f "$d3selection_sources" ]; then
+  echo "$d3selection_sources not found" >&2
   exit 1
 fi
-d3transition_seen=0
+d3selection_seen=0
 while read -r path ref recorded <&3; do
-  if [ "$path" != "$d3transition_path" ]; then
-    echo "$d3transition_sources pins $path. It must pin only $d3transition_path." >&2
+  if [ "$path" != "$d3selection_path" ]; then
+    echo "$d3selection_sources pins $path. It must pin only $d3selection_path." >&2
     failed=1
     continue
   fi
-  d3transition_seen=1
-  if [ "$ref" != "v$d3transition_version" ]; then
-    echo "$d3transition_sources gives ref $ref for $path, but d3TransitionVersion is $d3transition_version." >&2
+  d3selection_seen=1
+  if [ "$ref" != "v$d3selection_version" ]; then
+    echo "$d3selection_sources gives ref $ref for $path, but d3SelectionVersion is $d3selection_version." >&2
     failed=1
   fi
-  check_pin "$path" "v$d3transition_version" "$recorded" "$d3transition_sources"
-done 3< <(read_pins "$d3transition_sources")
-if [ "$d3transition_seen" = 0 ]; then
-  echo "$d3transition_sources has no entry for $d3transition_path" >&2
+  check_pin "$path" "v$d3selection_version" "$recorded" "$d3selection_sources"
+done 3< <(read_pins "$d3selection_sources")
+if [ "$d3selection_seen" = 0 ]; then
+  echo "$d3selection_sources has no entry for $d3selection_path" >&2
   failed=1
 fi
 

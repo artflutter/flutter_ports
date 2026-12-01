@@ -89,24 +89,6 @@ sources:
       - source: test/
         dart: packages/flutter_d3_port/test/specs/d3/
 
-  - header: d3-selection
-    version: "v3.0.0"
-    version_source: the newest release tag in the range "3" of the d3 v7.9.0 package.json:61 on 2026-10-20. The d3 v7.9.0 yarn.lock:1086-1087 also locks 3.0.0.
-    url: https://github.com/d3/d3-selection
-    language: js
-    spdx: ISC
-    holder: Mike Bostock
-    pin:
-      kind: submodule
-      path: third_party/d3-selection
-      ref: "v3.0.0"
-      commit: 91245ee124ec4dd491e498ecbdc9679d75332b49
-    targets:
-      - source: src/
-        dart: packages/flutter_d3_port/lib/src/d3-selection/
-      - source: test/
-        dart: packages/flutter_d3_port/test/specs/d3-selection/
-
   - header: internmap
     version: "v2.0.3"
     version_source: the newest release tag in the range "1 - 2" of the d3-array v3.2.4 package.json:41 on 2026-10-20. The d3 v7.9.0 yarn.lock:1559-1560 also locks 2.0.3.

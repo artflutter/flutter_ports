@@ -1,0 +1,115 @@
+marker: d3-selection
+
+sources:
+  - header: d3-selection
+    version: "v3.0.0"
+    version_source: d3SelectionVersion in packages/flutter_d3_selection_port/lib/src/upstream.dart
+    url: https://github.com/d3/d3-selection
+    language: js
+    spdx: ISC
+    holder: Mike Bostock
+    pin:
+      kind: submodule
+      path: third_party/d3-selection
+      ref: "v3.0.0"
+      commit: 91245ee124ec4dd491e498ecbdc9679d75332b49
+    targets:
+      - source: src/
+        dart: packages/flutter_d3_selection_port/lib/src/
+      - source: test/
+        dart: packages/flutter_d3_selection_port/test/
+    files:
+      - src/array.js
+      - src/constant.js
+      - src/create.js
+      - src/creator.js
+      - src/index.js
+      - src/local.js
+      - src/matcher.js
+      - src/namespace.js
+      - src/namespaces.js
+      - src/pointer.js
+      - src/pointers.js
+      - src/select.js
+      - src/selectAll.js
+      - src/selection/append.js
+      - src/selection/attr.js
+      - src/selection/call.js
+      - src/selection/classed.js
+      - src/selection/clone.js
+      - src/selection/data.js
+      - src/selection/datum.js
+      - src/selection/dispatch.js
+      - src/selection/each.js
+      - src/selection/empty.js
+      - src/selection/enter.js
+      - src/selection/exit.js
+      - src/selection/filter.js
+      - src/selection/index.js
+      - src/selection/insert.js
+      - src/selection/iterator.js
+      - src/selection/join.js
+      - src/selection/lower.js
+      - src/selection/merge.js
+      - src/selection/node.js
+      - src/selection/nodes.js
+      - src/selection/on.js
+      - src/selection/order.js
+      - src/selection/property.js
+      - src/selection/raise.js
+      - src/selection/remove.js
+      - src/selection/select.js
+      - src/selection/selectAll.js
+      - src/selection/selectChild.js
+      - src/selection/selectChildren.js
+      - src/selection/size.js
+      - src/selection/sort.js
+      - src/selection/sparse.js
+      - src/selection/style.js
+      - src/selection/text.js
+      - src/selector.js
+      - src/selectorAll.js
+      - src/sourceEvent.js
+      - test/asserts.js
+      - test/create-test.js
+      - test/creator-test.js
+      - test/matcher-test.js
+      - test/namespace-test.js
+      - test/namespaces-test.js
+      - test/pointer-test.js
+      - test/select-test.js
+      - test/selectAll-test.js
+      - test/selection/append-test.js
+      - test/selection/attr-test.js
+      - test/selection/call-test.js
+      - test/selection/classed-test.js
+      - test/selection/data-test.js
+      - test/selection/datum-test.js
+      - test/selection/dispatch-test.js
+      - test/selection/each-test.js
+      - test/selection/empty-test.js
+      - test/selection/enter-test.js
+      - test/selection/exit-test.js
+      - test/selection/filter-test.js
+      - test/selection/html-test.js
+      - test/selection/index-test.js
+      - test/selection/insert-test.js
+      - test/selection/iterator-test.js
+      - test/selection/join-test.js
+      - test/selection/merge-test.js
+      - test/selection/node-test.js
+      - test/selection/nodes-test.js
+      - test/selection/on-test.js
+      - test/selection/order-test.js
+      - test/selection/property-test.js
+      - test/selection/remove-test.js
+      - test/selection/select-test.js
+      - test/selection/selectAll-test.js
+      - test/selection/selectChildren-test.js
+      - test/selection/size-test.js
+      - test/selection/sort-test.js
+      - test/selection/style-test.js
+      - test/selection/text-test.js
+      - test/selector-test.js
+      - test/selectorAll-test.js
+      - test/window-test.js
