@@ -16,23 +16,33 @@ dependencies:
     sdk: flutter
   flutter_d3_array_port: ^0.1.0
   flutter_d3_axis_port: ^0.1.0
+  flutter_d3_brush_port: ^0.1.0
+  flutter_d3_chord_port: ^0.1.0
   flutter_d3_color_port: ^0.3.0
   flutter_d3_contour_port: ^0.1.0
   flutter_d3_delaunay_port: ^0.1.0
+  flutter_d3_dispatch_port: ^0.1.0
+  flutter_d3_drag_port: ^0.1.0
+  flutter_d3_dsv_port: ^0.1.0
   flutter_d3_ease_port: ^0.1.0
+  flutter_d3_fetch_port: ^0.1.0
   flutter_d3_force_port: ^0.1.0
   flutter_d3_format_port: ^0.1.0
   flutter_d3_geo_port: ^0.1.0
   flutter_d3_hierarchy_port: ^0.1.0
   flutter_d3_interpolate_port: ^0.3.0
   flutter_d3_path_port: ^0.1.0
+  flutter_d3_polygon_port: ^0.1.0
+  flutter_d3_quadtree_port: ^0.1.0
   flutter_d3_random_port: ^0.1.0
   flutter_d3_scale_chromatic_port: ^0.3.0
   flutter_d3_scale_port: ^0.1.0
+  flutter_d3_selection_port: ^0.1.0
   flutter_d3_shape_port: ^0.1.0
   flutter_d3_time_format_port: ^0.1.0
   flutter_d3_time_port: ^0.1.0
   flutter_d3_timer_port: ^0.1.0
+  flutter_d3_transition_port: ^0.1.0
   flutter_d3_zoom_port: ^0.1.0
   material_ui: ^1.10.0
   url_launcher: ^6.3.1
@@ -44,5 +54,9 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    # Each detail page loads its live Dart source from these files.
+    # Each detail page loads its live Dart source from these folders.
     - lib/src/charts/
+    - lib/src/charts/bars/
+    - lib/src/charts/dots/
+    - lib/src/charts/essays/
+    - lib/src/charts/radial/

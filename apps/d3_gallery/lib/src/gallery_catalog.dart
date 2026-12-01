@@ -1,8 +1,10 @@
 // Original code, not ported from D3: central catalog of D3 Gallery examples.
 
-import 'package:d3_gallery/src/charts/bar_chart.dart';
+import 'package:d3_gallery/src/catalog/bars_catalog.dart';
+import 'package:d3_gallery/src/catalog/radial_catalog.dart';
 import 'package:d3_gallery/src/charts/bar_chart_race_chart.dart';
-import 'package:d3_gallery/src/charts/donut_chart.dart';
+import 'package:d3_gallery/src/charts/dots/scatterplot_chart.dart';
+import 'package:d3_gallery/src/charts/essays/d3_pack_enclose_chart.dart';
 import 'package:d3_gallery/src/charts/force_graph_chart.dart';
 import 'package:d3_gallery/src/charts/inline_labels_chart.dart';
 import 'package:d3_gallery/src/charts/line_chart.dart';
@@ -14,12 +16,8 @@ import 'package:d3_gallery/src/charts/world_map_chart.dart';
 import 'package:d3_gallery/src/charts/zoomable_scatterplot_chart.dart';
 import 'package:d3_gallery/src/gallery_model.dart';
 
-/// Ordered registry of visualizations in the D3 Gallery, covering all 12
+/// Ordered registry of visualizations in the D3 Gallery, covering all 14
 /// categories of `https://observablehq.com/@d3/gallery`.
-///
-/// To add a new visualization:
-/// 1. Create `lib/src/charts/<slug>_chart.dart` with a thumbnail and page.
-/// 2. Append a [GalleryChartEntry] to [galleryCatalog].
 final List<GalleryChartEntry> galleryCatalog = _buildCatalog();
 
 /// Looks up a [GalleryChartEntry] by its URL [slug], or returns `null`.
@@ -38,12 +36,12 @@ List<GalleryChartEntry> _buildCatalog() {
   late final GalleryChartEntry volcanoContours;
   late final GalleryChartEntry treemap;
   late final GalleryChartEntry forceGraph;
-  late final GalleryChartEntry barChart;
   late final GalleryChartEntry lineChart;
   late final GalleryChartEntry streamgraph;
-  late final GalleryChartEntry donutChart;
+  late final GalleryChartEntry scatterplot;
   late final GalleryChartEntry inlineLabels;
   late final GalleryChartEntry worldMap;
+  late final GalleryChartEntry packEnclose;
   late final GalleryChartEntry voronoi;
 
   barChartRace = GalleryChartEntry(
@@ -110,18 +108,6 @@ List<GalleryChartEntry> _buildCatalog() {
     pageBuilder: (_) => ForceGraphPage(entry: forceGraph),
   );
 
-  barChart = GalleryChartEntry(
-    slug: 'bar-chart',
-    title: 'Bar chart',
-    subtitle: 'Relative frequency of English letters with sortable band scale.',
-    category: GalleryCategory.bars,
-    observablePath: '@d3/bar-chart/2',
-    sourceFile: 'lib/src/charts/bar_chart.dart',
-    modules: const ['d3-scale', 'd3-axis', 'd3-format'],
-    thumbnailBuilder: (_) => const BarChartThumbnail(),
-    pageBuilder: (_) => BarChartPage(entry: barChart),
-  );
-
   lineChart = GalleryChartEntry(
     slug: 'line-chart',
     title: 'Line chart',
@@ -154,17 +140,16 @@ List<GalleryChartEntry> _buildCatalog() {
     pageBuilder: (_) => StreamgraphPage(entry: streamgraph),
   );
 
-  donutChart = GalleryChartEntry(
-    slug: 'donut-chart',
-    title: 'Donut chart',
-    subtitle:
-        'Population by age bracket with live inner-radius and pad tuning.',
-    category: GalleryCategory.radial,
-    observablePath: '@d3/donut-chart/2',
-    sourceFile: 'lib/src/charts/donut_chart.dart',
-    modules: const ['d3-shape', 'd3-scale-chromatic', 'd3-format'],
-    thumbnailBuilder: (_) => const DonutChartThumbnail(),
-    pageBuilder: (_) => DonutChartPage(entry: donutChart),
+  scatterplot = GalleryChartEntry(
+    slug: 'scatterplot',
+    title: 'Scatterplot',
+    subtitle: 'Car fuel economy vs. horsepower with labeled points and hover.',
+    category: GalleryCategory.dots,
+    observablePath: '@d3/scatterplot/2',
+    sourceFile: 'lib/src/charts/dots/scatterplot_chart.dart',
+    modules: const ['d3-scale', 'd3-axis', 'd3-format'],
+    thumbnailBuilder: (_) => const ScatterplotThumbnail(),
+    pageBuilder: (_) => ScatterplotPage(entry: scatterplot),
   );
 
   inlineLabels = GalleryChartEntry(
@@ -173,7 +158,7 @@ List<GalleryChartEntry> _buildCatalog() {
     subtitle:
         'Multi-series line chart with direct inline value pills and tags.',
     category: GalleryCategory.annotation,
-    observablePath: '@d3/inline-labels',
+    observablePath: '@d3/inline-labels/2',
     sourceFile: 'lib/src/charts/inline_labels_chart.dart',
     modules: const ['d3-shape', 'd3-scale', 'd3-axis', 'd3-format'],
     thumbnailBuilder: (_) => const InlineLabelsThumbnail(),
@@ -191,6 +176,18 @@ List<GalleryChartEntry> _buildCatalog() {
     modules: const ['d3-geo', 'd3-path'],
     thumbnailBuilder: (_) => const WorldMapThumbnail(),
     pageBuilder: (_) => WorldMapPage(entry: worldMap),
+  );
+
+  packEnclose = GalleryChartEntry(
+    slug: 'd3-packenclose',
+    title: 'd3.packEnclose',
+    subtitle: 'Interactive smallest enclosing circle via Welzl algorithm.',
+    category: GalleryCategory.essays,
+    observablePath: '@d3/d3-packenclose',
+    sourceFile: 'lib/src/charts/essays/d3_pack_enclose_chart.dart',
+    modules: const ['d3-hierarchy', 'd3-random'],
+    thumbnailBuilder: (_) => const PackEncloseThumbnail(),
+    pageBuilder: (_) => PackEnclosePage(entry: packEnclose),
   );
 
   voronoi = GalleryChartEntry(
@@ -212,12 +209,14 @@ List<GalleryChartEntry> _buildCatalog() {
     volcanoContours,
     treemap,
     forceGraph,
-    barChart,
+    ...buildBarsCatalog(),
     lineChart,
     streamgraph,
-    donutChart,
+    scatterplot,
+    ...buildRadialCatalog(),
     inlineLabels,
     worldMap,
+    packEnclose,
     voronoi,
   ]);
 }

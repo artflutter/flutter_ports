@@ -92,6 +92,15 @@ enum GalleryCategory(
     Icons.area_chart,
   ),
 
+  /// Scatterplots, dot plots, bubble charts, beeswarms, and spike maps.
+  dots(
+    'dots',
+    'Dots',
+    'Scatterplots, dot plots, beeswarms, and proportional bubble charts.',
+    Icons.scatter_plot_outlined,
+    Icons.scatter_plot,
+  ),
+
   /// Pie and donut charts, radial areas, and polar layouts.
   radial(
     'radial',
@@ -117,6 +126,15 @@ enum GalleryCategory(
     'Geographic projections, spherical geometry, and graticules.',
     Icons.public_outlined,
     Icons.public,
+  ),
+
+  /// Visual essays and geometric algorithm explorations.
+  essays(
+    'essays',
+    'Essays',
+    'Interactive explanations of algorithms, perception, and comparison.',
+    Icons.menu_book_outlined,
+    Icons.menu_book,
   ),
 
   /// Creative coding, tessellations, simulations, and generative geometry.

@@ -38,7 +38,7 @@ Future<void> main(List<String> args) async {
         relPath.length - '.dart'.length,
       );
       final raw = File('${appDir.path}/$relPath').readAsStringSync();
-      final bundled = bundleStandaloneChart(raw, relPath);
+      final bundled = bundleStandaloneChart(raw, relPath, appDir: appDir);
       final spec = buildPubspec(bundled, versions);
 
       final projectDir = Directory('${work.path}/$relNoExt');
@@ -71,14 +71,14 @@ Future<void> main(List<String> args) async {
   }
 }
 
-/// Returns sorted relative paths (`lib/src/charts/<name>.dart`) for every
+/// Returns sorted relative paths (`lib/src/charts/.../*.dart`) for every
 /// chart file in [appDir].
 List<String> chartPaths(Directory appDir) {
   final dir = Directory('${appDir.path}/lib/src/charts');
   if (!dir.existsSync()) return const [];
   final files =
       dir
-          .listSync()
+          .listSync(recursive: true)
           .whereType<File>()
           .where((f) => f.path.endsWith('.dart'))
           .toList()
@@ -157,8 +157,10 @@ String buildPubspec(String source, Map<String, String> versions) {
 }
 
 /// Converts a gallery chart source file [raw] into a standalone runnable
-/// DartPad `lib/main.dart`.
-String bundleStandaloneChart(String raw, String relPath) {
+/// DartPad `lib/main.dart`, optionally inlining any
+/// `package:d3_gallery/src/data/` files imported by the chart when [appDir]
+/// is supplied.
+String bundleStandaloneChart(String raw, String relPath, {Directory? appDir}) {
   final pageMatch = RegExp(r'class const (\w+Page)\(\{').firstMatch(raw);
   if (pageMatch == null) {
     throw StateError('$relPath: could not locate public `*Page` widget class.');
@@ -166,16 +168,56 @@ String bundleStandaloneChart(String raw, String relPath) {
   final pageClass = pageMatch[1]!;
   final title = _titleFromFile(relPath);
 
-  // Drop gallery-internal package imports (`package:d3_gallery/...`).
-  final filteredLines = raw
-      .split('\n')
-      .where((line) => !line.startsWith("import 'package:d3_gallery/"))
-      .toList();
+  final inlinedData = StringBuffer();
+  final extraImports = <String>{};
+  final rawLines = raw.split('\n');
+  final filteredLines = <String>[];
+
+  for (final line in rawLines) {
+    final dataMatch = RegExp(r"^import 'package:d3_gallery/(src/data/[^']+)';$")
+        .firstMatch(line);
+    if (dataMatch != null && appDir != null) {
+      final dataFile = File('${appDir.path}/lib/${dataMatch[1]!}');
+      if (dataFile.existsSync()) {
+        final dataLines = dataFile.readAsStringSync().split('\n');
+        inlinedData.writeln();
+        for (final dl in dataLines) {
+          if (dl.startsWith('import ')) {
+            if (!dl.startsWith("import 'package:d3_gallery/")) {
+              extraImports.add(dl);
+            }
+          } else if (!dl.startsWith('// Original code')) {
+            inlinedData.writeln(dl);
+          }
+        }
+      }
+      continue;
+    }
+    if (line.startsWith("import 'package:d3_gallery/")) {
+      continue;
+    }
+    filteredLines.add(line);
+  }
+
+  final existingImports = filteredLines
+      .where((l) => l.startsWith('import '))
+      .toSet();
+  final missingImports = extraImports.difference(existingImports).toList()
+    ..sort();
+  if (missingImports.isNotEmpty) {
+    final insertAt = filteredLines.indexWhere((l) => l.startsWith('import '));
+    filteredLines.insertAll(insertAt < 0 ? 0 : insertAt, missingImports);
+  }
 
   // Keep original imports and code, then append a minimal standalone
   // entrypoint and scaffold shim so the chart runs cleanly in DartPad.
-  final buffer = StringBuffer()
-    ..writeln(filteredLines.join('\n').trimRight())
+  final buffer = StringBuffer()..writeln(filteredLines.join('\n').trimRight());
+  if (inlinedData.isNotEmpty) {
+    buffer
+      ..writeln()
+      ..writeln(inlinedData.toString().trimRight());
+  }
+  buffer
     ..writeln()
     ..writeln()
     ..writeln('void main() {')

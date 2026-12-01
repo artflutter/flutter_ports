@@ -11,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 void main() {
   test(
-    'catalog covers all 12 Observable D3 Gallery categories with unique slugs',
+    'catalog covers all 14 Observable D3 Gallery categories with unique slugs',
     () {
       final slugs = <String>{};
       final covered = <GalleryCategory>{};
@@ -28,10 +28,7 @@ void main() {
           dartPadUri(entry.sourceFile).toString(),
           startsWith('https://dartpad.dev/?url='),
         );
-        expect(
-          entry.observableUrl,
-          startsWith('https://observablehq.com/@d3/'),
-        );
+        expect(entry.observableUrl, startsWith('https://observablehq.com/@'));
         covered.add(entry.category);
       }
       expect(covered, equals(GalleryCategory.values.toSet()));
@@ -154,15 +151,13 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
 
-    // Navigate to next chart via AppBar chevron.
+    // Navigate to next chart via AppBar chevron (horizontal-bar-chart).
     await tester.tap(find.byIcon(Icons.chevron_right));
     await tester.pumpAndSettle();
     expect(
-      find.byKey(const ValueKey('gallery.detail.line-chart')),
+      find.byKey(const ValueKey('gallery.detail.horizontal-bar-chart')),
       findsOneWidget,
     );
-    await tester.tap(find.text('Step after'));
-    await tester.pump();
     expect(tester.takeException(), isNull);
   });
 
