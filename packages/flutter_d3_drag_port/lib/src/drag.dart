@@ -238,6 +238,9 @@ final class DragBehavior<T>({
   /// Whether an active pointer has ever crossed the click threshold.
   bool clickSuppressed(int identifier) => _find(identifier)?.moved ?? false;
 
+  /// Whether this identifier still has an active gesture.
+  bool hasPointer(int identifier) => _find(identifier) != null;
+
   void _update(
     _Gesture<T> gesture,
     DragEventType type,

@@ -6,6 +6,40 @@ import 'package:flutter_d3_drag_port/flutter_d3_drag_port.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('programmatic cancellation never produces an associated click', (
+    tester,
+  ) async {
+    final behavior = drag<int>(subjectPosition: (_) => (0, 0));
+    final controller = D3DragController(behavior);
+    addTearDown(controller.dispose);
+    var clicks = 0;
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: D3DragGestureDetector(
+          controller: controller,
+          datum: 1,
+          onClick: (_) => clicks++,
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    final a = await tester.startGesture(const Offset(20, 20), pointer: 1);
+    expect(behavior.hasPointer(1), isTrue);
+    behavior.handlePointerCancel(identifier: 1);
+    await a.up();
+    expect(clicks, 0);
+    // The controller observes start before this cancellation listener.
+    behavior.on(
+      'start.cancel',
+      (e) => behavior.handlePointerCancel(identifier: e.identifier),
+    );
+    final b = await tester.startGesture(const Offset(20, 20), pointer: 2);
+    expect(behavior.hasPointer(2), isFalse);
+    await b.up();
+    expect(clicks, 0);
+  });
+
   testWidgets('multi-touch preserves IDs and emits immediate start', (
     tester,
   ) async {

@@ -140,7 +140,7 @@ final class _DragRecognizer<T>() extends OneSequenceGestureRecognizer {
       ctrlKey: HardwareKeyboard.instance.isControlPressed,
       sourceEvent: event,
     );
-    if (!accepted) return;
+    if (!accepted || !controller.behavior.hasPointer(event.pointer)) return;
     _pointers.add(event.pointer);
     startTrackingPointer(event.pointer, event.transform);
     resolvePointer(event.pointer, GestureDisposition.accepted);
@@ -160,6 +160,8 @@ final class _DragRecognizer<T>() extends OneSequenceGestureRecognizer {
     } else if (event is PointerUpEvent) {
       _pointers.remove(event.pointer);
       stopTrackingPointer(event.pointer);
+      // An application may have cancelled through the pure Dart behavior.
+      if (!behavior.hasPointer(event.pointer)) return;
       final suppressed = behavior.handlePointerUp(
         identifier: event.pointer,
         x: event.localPosition.dx,
