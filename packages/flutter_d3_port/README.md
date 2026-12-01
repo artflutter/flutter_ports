@@ -45,3 +45,8 @@ The bundle also exports [flutter_d3_force_port](../flutter_d3_force_port): the f
 The bundle exports `flutter_d3_polygon_port`: the five d3-polygon 3.0.1 geometry
 operations with `PolygonPoint` double records and zero runtime dependencies
 (D3 ADR 0033). The demo includes a Polygon tab with draggable vertices.
+
+The bundle also exports [flutter_d3_axis_port](../flutter_d3_axis_port): pure-Dart
+typed axis layout (`axisTop`, `axisRight`, `axisBottom`, `axisLeft`, `Axis<D>`,
+`AxisLayout<D>`, `AxisTick<D>`) and native Flutter `Canvas` rendering (`paintAxis`,
+`AxisStyle`, `D3AxisPainter`) (D3 ADR 0032).

@@ -2,6 +2,7 @@
 
 import 'package:d3_demo/device_pixel_scroll.dart';
 import 'package:d3_demo/pages/array_page.dart';
+import 'package:d3_demo/pages/axis_page.dart';
 import 'package:d3_demo/pages/chord_page.dart';
 import 'package:d3_demo/pages/chromatic_page.dart';
 import 'package:d3_demo/pages/color_page.dart';
@@ -50,6 +51,7 @@ void main() {
     'ease' => 20,
     'force' => 21,
     'polygon' => 22,
+    'axis' => 23,
     _ => 0,
   };
   runApp(D3DemoApp(initialTab: tab));
@@ -62,11 +64,11 @@ class const D3DemoApp({
   /// `7` = Contour, `8` = Quadtree, `9` = Hierarchy, `10` = Chord,
   /// `11` = Delaunay, `12` = Time, `13` = Time Format, `14` = Random,
   /// `15` = Geo, `16` = DSV, `17` = Scale, `18` = Dispatch, `19` = Timer,
-  /// `20` = Ease, `21` = Force, `22` = Polygon).
+  /// `20` = Ease, `21` = Force, `22` = Polygon, `23` = Axis).
   final int initialTab = 0,
   super.key,
 }) extends StatefulWidget {
-  /// Creates the demo app starting on [initialTab] (`0..22`).
+  /// Creates the demo app starting on [initialTab] (`0..23`).
   this;
 
   @override
@@ -75,7 +77,7 @@ class const D3DemoApp({
 
 class _D3DemoAppState() extends State<D3DemoApp> {
   final GlobalKey _bodyKey = GlobalKey();
-  late int _index = widget.initialTab.clamp(0, 22);
+  late int _index = widget.initialTab.clamp(0, 23);
 
   // The pages that were shown once. The stack builds a page at its first
   // visit and keeps it after that.
@@ -121,6 +123,7 @@ class _D3DemoAppState() extends State<D3DemoApp> {
     ('Ease', 'd3-ease', Icons.show_chart_outlined, Icons.show_chart),
     ('Force', 'd3-force', Icons.scatter_plot_outlined, Icons.scatter_plot),
     ('Polygon', 'd3-polygon', Icons.polyline_outlined, Icons.polyline),
+    ('Axis', 'd3-axis', Icons.straighten_outlined, Icons.straighten),
   ];
 
   static const _pages = <Widget>[
@@ -147,6 +150,7 @@ class _D3DemoAppState() extends State<D3DemoApp> {
     EaseDemoPage(),
     ForceDemoPage(),
     PolygonDemoPage(),
+    AxisDemoPage(),
   ];
 
   @override

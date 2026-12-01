@@ -8,6 +8,7 @@
 library;
 
 export 'package:flutter_d3_array_port/d3_array.dart';
+export 'package:flutter_d3_axis_port/d3_axis.dart';
 export 'package:flutter_d3_chord_port/d3_chord.dart';
 export 'package:flutter_d3_color_port/d3_color.dart';
 export 'package:flutter_d3_contour_port/d3_contour.dart';

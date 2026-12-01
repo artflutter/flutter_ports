@@ -89,24 +89,6 @@ sources:
       - source: test/
         dart: packages/flutter_d3_port/test/specs/d3/
 
-  - header: d3-axis
-    version: "v3.0.0"
-    version_source: the newest release tag in the range "3" of the d3 v7.9.0 package.json:39 on 2026-10-20. The d3 v7.9.0 yarn.lock:933-934 also locks 3.0.0.
-    url: https://github.com/d3/d3-axis
-    language: js
-    spdx: ISC
-    holder: Mike Bostock
-    pin:
-      kind: submodule
-      path: third_party/d3-axis
-      ref: "v3.0.0"
-      commit: 64372b12c9ba5c8a816277b3ad04ff813db5af97
-    targets:
-      - source: src/
-        dart: packages/flutter_d3_port/lib/src/d3-axis/
-      - source: test/
-        dart: packages/flutter_d3_port/test/specs/d3-axis/
-
   - header: d3-brush
     version: "v3.0.0"
     version_source: the newest release tag in the range "3" of the d3 v7.9.0 package.json:40 on 2026-10-20. The d3 v7.9.0 yarn.lock:938-939 also locks 3.0.0.

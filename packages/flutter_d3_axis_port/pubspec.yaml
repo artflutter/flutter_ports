@@ -1,0 +1,35 @@
+name: flutter_d3_axis_port
+description: >-
+  A native, fully statically typed port of d3-axis 3.0.0 for Dart and Flutter:
+  pure-Dart axis layout, tick positioning, band centering, SVG/CanvasPath
+  domain geometry, and direct Flutter Canvas painting.
+version: 0.1.0
+repository: https://github.com/artflutter/flutter_ports/tree/main/packages/flutter_d3_axis_port
+issue_tracker: https://github.com/artflutter/flutter_ports/issues
+topics:
+  - d3
+  - axis
+  - charts
+  - canvas
+  - visualization
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+resolution: workspace
+
+dependencies:
+  # The Flutter layer (lib/src/ui/axis_painter.dart) paints axes directly onto
+  # Flutter Canvas. lib/d3_axis.dart imports no Flutter library.
+  flutter:
+    sdk: flutter
+  flutter_d3_path_port: ^0.1.2
+  flutter_d3_scale_port: ^0.1.0
+  flutter_d3_time_port: ^0.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  test: ^1.32.0
+  very_good_analysis: ^11.0.0

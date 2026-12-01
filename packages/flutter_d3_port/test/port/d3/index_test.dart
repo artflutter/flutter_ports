@@ -357,4 +357,11 @@ void main() {
     expect(d3ForceVersion, '3.0.0');
     simulation.force('charge', null);
   });
+  test('the bundle exports d3-axis', () {
+    final s = scaleLinear(domain: [0, 100], range: [0, 400]);
+    final layout = axisBottom(s.toAxisScale()).ticksCount(5).layout();
+    expect(layout.domainPath(), 'M0.5,6V0.5H400.5V6');
+    expect(layout.ticks, hasLength(6));
+    expect(d3AxisVersion, '3.0.0');
+  });
 }

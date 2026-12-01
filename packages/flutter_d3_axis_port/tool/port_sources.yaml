@@ -1,0 +1,27 @@
+marker: d3-axis
+
+sources:
+  - header: d3-axis
+    version: "v3.0.0"
+    version_source: d3AxisVersion in packages/flutter_d3_axis_port/lib/src/upstream.dart
+    url: https://github.com/d3/d3-axis
+    language: js
+    spdx: ISC
+    holder: Mike Bostock
+    pin:
+      kind: submodule
+      path: third_party/d3-axis
+      ref: "v3.0.0"
+      commit: 64372b12c9ba5c8a816277b3ad04ff813db5af97
+    targets:
+      - source: src/
+        dart: packages/flutter_d3_axis_port/lib/src/
+      - source: test/
+        dart: packages/flutter_d3_axis_port/test/
+    files:
+      - src/axis.js
+      - src/identity.js
+      - src/index.js
+      - test/axis-test.js
+      - test/snapshot-test.js
+      - test/snapshots.js

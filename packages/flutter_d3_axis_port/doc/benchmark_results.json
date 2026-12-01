@@ -1,0 +1,2508 @@
+{
+  "node": [
+    {
+      "case": "linear.layout",
+      "ns": 2805.9895833333335,
+      "min": 2689.6910000000007,
+      "max": 3843.152750000002,
+      "sink": 1
+    },
+    {
+      "case": "log.layout",
+      "ns": 9353.801999999974,
+      "min": 9078.718750000007,
+      "max": 15154.281250000025,
+      "sink": 1
+    },
+    {
+      "case": "band.layout",
+      "ns": 4275.802099999998,
+      "min": 3975.866700000006,
+      "max": 8346.054200000002,
+      "sink": 1
+    },
+    {
+      "case": "time.layout",
+      "ns": 25793.54166666659,
+      "min": 20449.944333333253,
+      "max": 53359.45833333335,
+      "sink": 1
+    },
+    {
+      "case": "explicit50.layout",
+      "ns": 5964.144466666707,
+      "min": 4750.686133333329,
+      "max": 8556.741666666645,
+      "sink": 1
+    },
+    {
+      "case": "linear.positions",
+      "ns": 3148.508333333363,
+      "min": 2987.966666666701,
+      "max": 5375.405533333348,
+      "sink": 1
+    },
+    {
+      "case": "band.positions",
+      "ns": 6055.731250000008,
+      "min": 4347.97295000003,
+      "max": 7827.3104500000045,
+      "sink": 1
+    },
+    {
+      "case": "linear.drawPath",
+      "ns": 4889.4500000000335,
+      "min": 3634.29166666671,
+      "max": 5854.791666666642,
+      "sink": 1
+    },
+    {
+      "case": "band.drawPath",
+      "ns": 6088.149999999996,
+      "min": 4553.366700000015,
+      "max": 7110.4041999999945,
+      "sink": 1
+    },
+    {
+      "case": "four.axes.frame",
+      "ns": 21430.999999999585,
+      "min": 14032.34375000011,
+      "max": 24558.916749999753,
+      "sink": 1
+    }
+  ],
+  "aot-base": [
+    {
+      "case": "linear.layout",
+      "ns": 1940.25,
+      "min": 1378.25,
+      "max": 2749.4166666666665,
+      "sink": 1
+    },
+    {
+      "case": "log.layout",
+      "ns": 5885.25,
+      "min": 5314.25,
+      "max": 16449.25,
+      "sink": 1
+    },
+    {
+      "case": "band.layout",
+      "ns": 2635.2,
+      "min": 1577.6,
+      "max": 3111.0,
+      "sink": 1
+    },
+    {
+      "case": "time.layout",
+      "ns": 3348.6666666666665,
+      "min": 3218.3333333333335,
+      "max": 3499.3333333333335,
+      "sink": 1
+    },
+    {
+      "case": "explicit50.layout",
+      "ns": 3831.3333333333335,
+      "min": 2641.3333333333335,
+      "max": 4866.6,
+      "sink": 1
+    },
+    {
+      "case": "linear.positions",
+      "ns": 1344.8,
+      "min": 1245.0666666666666,
+      "max": 1438.6,
+      "sink": 1
+    },
+    {
+      "case": "band.positions",
+      "ns": 3424.25,
+      "min": 2261.6,
+      "max": 3782.6,
+      "sink": 1
+    },
+    {
+      "case": "linear.drawPath",
+      "ns": 1596.7333333333333,
+      "min": 1496.8666666666666,
+      "max": 1863.8,
+      "sink": 1
+    },
+    {
+      "case": "band.drawPath",
+      "ns": 2965.85,
+      "min": 2497.45,
+      "max": 3467.3,
+      "sink": 1
+    },
+    {
+      "case": "four.axes.frame",
+      "ns": 6244.75,
+      "min": 5269.25,
+      "max": 7094.75,
+      "sink": 1
+    }
+  ],
+  "aot-opt": [
+    {
+      "case": "linear.layout",
+      "ns": 1116.6666666666667,
+      "min": 1062.9166666666667,
+      "max": 1196.0,
+      "sink": 1
+    },
+    {
+      "case": "log.layout",
+      "ns": 5137.5,
+      "min": 4864.0,
+      "max": 5373.75,
+      "sink": 1
+    },
+    {
+      "case": "band.layout",
+      "ns": 764.6,
+      "min": 622.5,
+      "max": 896.95,
+      "sink": 1
+    },
+    {
+      "case": "time.layout",
+      "ns": 3858.6666666666665,
+      "min": 2828.0,
+      "max": 5176.333333333333,
+      "sink": 1
+    },
+    {
+      "case": "explicit50.layout",
+      "ns": 1564.9333333333334,
+      "min": 1440.2,
+      "max": 2135.6,
+      "sink": 1
+    },
+    {
+      "case": "linear.positions",
+      "ns": 122.66666666666667,
+      "min": 121.2,
+      "max": 233.86666666666667,
+      "sink": 1
+    },
+    {
+      "case": "band.positions",
+      "ns": 360.35,
+      "min": 334.65,
+      "max": 471.6,
+      "sink": 1
+    },
+    {
+      "case": "linear.drawPath",
+      "ns": 193.8,
+      "min": 154.6,
+      "max": 271.4,
+      "sink": 1
+    },
+    {
+      "case": "band.drawPath",
+      "ns": 379.4,
+      "min": 348.4,
+      "max": 461.0,
+      "sink": 1
+    },
+    {
+      "case": "four.axes.frame",
+      "ns": 5384.75,
+      "min": 3640.75,
+      "max": 8314.5,
+      "sink": 1
+    }
+  ],
+  "js-base": [
+    {
+      "case": "linear.layout",
+      "ns": 1805.5,
+      "min": 1694.3333333333333,
+      "max": 2075.5,
+      "sink": 1
+    },
+    {
+      "case": "log.layout",
+      "ns": 10867,
+      "min": 9254.25,
+      "max": 14536.25,
+      "sink": 1
+    },
+    {
+      "case": "band.layout",
+      "ns": 2352.8,
+      "min": 2110.6,
+      "max": 4171,
+      "sink": 1
+    },
+    {
+      "case": "time.layout",
+      "ns": 10310.333333333334,
+      "min": 7630.333333333333,
+      "max": 11392.333333333334,
+      "sink": 1
+    },
+    {
+      "case": "explicit50.layout",
+      "ns": 2144.266666666667,
+      "min": 2002.4666666666667,
+      "max": 4395.333333333333,
+      "sink": 1
+    },
+    {
+      "case": "linear.positions",
+      "ns": 4548.066666666667,
+      "min": 3055.3333333333335,
+      "max": 5920.733333333334,
+      "sink": 1
+    },
+    {
+      "case": "band.positions",
+      "ns": 2640.05,
+      "min": 2122.8,
+      "max": 3886.45,
+      "sink": 1
+    },
+    {
+      "case": "linear.drawPath",
+      "ns": 3689.266666666667,
+      "min": 2597.6666666666665,
+      "max": 4627.933333333333,
+      "sink": 1
+    },
+    {
+      "case": "band.drawPath",
+      "ns": 3627.5,
+      "min": 2318.45,
+      "max": 4601.2,
+      "sink": 1
+    },
+    {
+      "case": "four.axes.frame",
+      "ns": 11603.25,
+      "min": 8259.5,
+      "max": 16482.75,
+      "sink": 1
+    }
+  ],
+  "js-opt": [
+    {
+      "case": "linear.layout",
+      "ns": 1317.75,
+      "min": 1293.4166666666667,
+      "max": 1426.25,
+      "sink": 1
+    },
+    {
+      "case": "log.layout",
+      "ns": 4761.5,
+      "min": 4604,
+      "max": 5199.75,
+      "sink": 1
+    },
+    {
+      "case": "band.layout",
+      "ns": 676,
+      "min": 664.1,
+      "max": 706.2,
+      "sink": 1
+    },
+    {
+      "case": "time.layout",
+      "ns": 5244.666666666667,
+      "min": 5196.333333333333,
+      "max": 5336.333333333333,
+      "sink": 1
+    },
+    {
+      "case": "explicit50.layout",
+      "ns": 1093.4,
+      "min": 1081,
+      "max": 1122.8,
+      "sink": 1
+    },
+    {
+      "case": "linear.positions",
+      "ns": 359,
+      "min": 333.4,
+      "max": 402.6,
+      "sink": 1
+    },
+    {
+      "case": "band.positions",
+      "ns": 476.85,
+      "min": 455.1,
+      "max": 488.75,
+      "sink": 1
+    },
+    {
+      "case": "linear.drawPath",
+      "ns": 279.73333333333335,
+      "min": 263.8666666666667,
+      "max": 311.3333333333333,
+      "sink": 1
+    },
+    {
+      "case": "band.drawPath",
+      "ns": 394.45,
+      "min": 376.4,
+      "max": 419.8,
+      "sink": 1
+    },
+    {
+      "case": "four.axes.frame",
+      "ns": 6567.75,
+      "min": 6463.75,
+      "max": 6773.5,
+      "sink": 1
+    }
+  ],
+  "wasm-base": [
+    {
+      "case": "linear.layout",
+      "ns": 1492.3333333333333,
+      "min": 1371.0833333333333,
+      "max": 4484.666666666667,
+      "sink": 1
+    },
+    {
+      "case": "log.layout",
+      "ns": 5004.0,
+      "min": 4954.0,
+      "max": 5296.75,
+      "sink": 1
+    },
+    {
+      "case": "band.layout",
+      "ns": 1684.55,
+      "min": 1672.6,
+      "max": 1752.2,
+      "sink": 1
+    },
+    {
+      "case": "time.layout",
+      "ns": 3833.0,
+      "min": 3670.0,
+      "max": 3980.0,
+      "sink": 1
+    },
+    {
+      "case": "explicit50.layout",
+      "ns": 2362.4666666666667,
+      "min": 2342.9333333333334,
+      "max": 2432.9333333333334,
+      "sink": 1
+    },
+    {
+      "case": "linear.positions",
+      "ns": 1442.9333333333334,
+      "min": 1409.8666666666666,
+      "max": 1482.4666666666667,
+      "sink": 1
+    },
+    {
+      "case": "band.positions",
+      "ns": 1913.95,
+      "min": 1876.25,
+      "max": 1973.75,
+      "sink": 1
+    },
+    {
+      "case": "linear.drawPath",
+      "ns": 1442.3333333333333,
+      "min": 1414.9333333333334,
+      "max": 1462.4,
+      "sink": 1
+    },
+    {
+      "case": "band.drawPath",
+      "ns": 1966.4,
+      "min": 1840.85,
+      "max": 2164.35,
+      "sink": 1
+    },
+    {
+      "case": "four.axes.frame",
+      "ns": 5849.0,
+      "min": 5505.5,
+      "max": 8281.25,
+      "sink": 1
+    }
+  ],
+  "wasm-opt": [
+    {
+      "case": "linear.layout",
+      "ns": 959.5833333333334,
+      "min": 942.5833333333334,
+      "max": 973.3333333333334,
+      "sink": 1
+    },
+    {
+      "case": "log.layout",
+      "ns": 4415.25,
+      "min": 4332.5,
+      "max": 4521.0,
+      "sink": 1
+    },
+    {
+      "case": "band.layout",
+      "ns": 934.3,
+      "min": 925.25,
+      "max": 948.25,
+      "sink": 1
+    },
+    {
+      "case": "time.layout",
+      "ns": 3378.0,
+      "min": 3259.0,
+      "max": 3489.6666666666665,
+      "sink": 1
+    },
+    {
+      "case": "explicit50.layout",
+      "ns": 1699.7333333333333,
+      "min": 1659.4666666666667,
+      "max": 1723.0666666666666,
+      "sink": 1
+    },
+    {
+      "case": "linear.positions",
+      "ns": 201.26666666666668,
+      "min": 192.26666666666668,
+      "max": 216.0,
+      "sink": 1
+    },
+    {
+      "case": "band.positions",
+      "ns": 520.9,
+      "min": 499.05,
+      "max": 524.5,
+      "sink": 1
+    },
+    {
+      "case": "linear.drawPath",
+      "ns": 223.8,
+      "min": 211.8,
+      "max": 241.06666666666666,
+      "sink": 1
+    },
+    {
+      "case": "band.drawPath",
+      "ns": 570.2,
+      "min": 561.75,
+      "max": 587.45,
+      "sink": 1
+    },
+    {
+      "case": "four.axes.frame",
+      "ns": 3764.0,
+      "min": 3710.0,
+      "max": 3995.75,
+      "sink": 1
+    }
+  ],
+  "mobile-chrome-wasm-base": {
+    "label": "mobile-chrome",
+    "mode": "wasm-base",
+    "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+    "lines": [
+      {
+        "case": "linear.layout",
+        "ns": 1758.3333333333333,
+        "min": 1641.6666666666667,
+        "max": 1891.6666666666667,
+        "sink": 1
+      },
+      {
+        "case": "log.layout",
+        "ns": 5925,
+        "min": 5650,
+        "max": 6075,
+        "sink": 1
+      },
+      {
+        "case": "band.layout",
+        "ns": 2130,
+        "min": 2080,
+        "max": 2170,
+        "sink": 1
+      },
+      {
+        "case": "time.layout",
+        "ns": 5133.333333333333,
+        "min": 5000,
+        "max": 6033.333333333333,
+        "sink": 1
+      },
+      {
+        "case": "explicit50.layout",
+        "ns": 2773.3333333333335,
+        "min": 2706.6666666666665,
+        "max": 2806.6666666666665,
+        "sink": 1
+      },
+      {
+        "case": "linear.positions",
+        "ns": 1880,
+        "min": 1826.6666666666667,
+        "max": 1906.6666666666667,
+        "sink": 1
+      },
+      {
+        "case": "band.positions",
+        "ns": 2045,
+        "min": 2000,
+        "max": 2140,
+        "sink": 1
+      },
+      {
+        "case": "linear.drawPath",
+        "ns": 1933.3333333333333,
+        "min": 1880,
+        "max": 1986.6666666666667,
+        "sink": 1
+      },
+      {
+        "case": "band.drawPath",
+        "ns": 2055,
+        "min": 2020,
+        "max": 2075,
+        "sink": 1
+      },
+      {
+        "case": "four.axes.frame",
+        "ns": 7125,
+        "min": 6900,
+        "max": 7350,
+        "sink": 1
+      }
+    ]
+  },
+  "desktop-firefox-wasm-opt": {
+    "label": "desktop-firefox",
+    "mode": "wasm-opt",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:161.0) Gecko/20100101 Firefox/161.0",
+    "lines": [
+      {
+        "case": "linear.layout",
+        "ns": 4583.333333333333,
+        "min": 4416.666666666667,
+        "max": 7750,
+        "sink": 1
+      },
+      {
+        "case": "log.layout",
+        "ns": 27500,
+        "min": 18250,
+        "max": 38250,
+        "sink": 1
+      },
+      {
+        "case": "band.layout",
+        "ns": 4200,
+        "min": 3450,
+        "max": 5750,
+        "sink": 1
+      },
+      {
+        "case": "time.layout",
+        "ns": 14333.333333333334,
+        "min": 12333.333333333334,
+        "max": 22666.666666666668,
+        "sink": 1
+      },
+      {
+        "case": "explicit50.layout",
+        "ns": 12733.333333333334,
+        "min": 11333.333333333334,
+        "max": 22333.333333333332,
+        "sink": 1
+      },
+      {
+        "case": "linear.positions",
+        "ns": 1400,
+        "min": 666.6666666666666,
+        "max": 4466.666666666667,
+        "sink": 1
+      },
+      {
+        "case": "band.positions",
+        "ns": 2300,
+        "min": 1950,
+        "max": 3450,
+        "sink": 1
+      },
+      {
+        "case": "linear.drawPath",
+        "ns": 800,
+        "min": 666.6666666666666,
+        "max": 1000,
+        "sink": 1
+      },
+      {
+        "case": "band.drawPath",
+        "ns": 2300,
+        "min": 1950,
+        "max": 2600,
+        "sink": 1
+      },
+      {
+        "case": "four.axes.frame",
+        "ns": 23000,
+        "min": 18500,
+        "max": 30500,
+        "sink": 1
+      }
+    ]
+  },
+  "mobile-chrome-js-opt": {
+    "label": "mobile-chrome",
+    "mode": "js-opt",
+    "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+    "lines": [
+      {
+        "case": "linear.layout",
+        "ns": 3591.6666666666665,
+        "min": 3383.3333333333335,
+        "max": 4191.583333333333,
+        "sink": 1
+      },
+      {
+        "case": "log.layout",
+        "ns": 8875,
+        "min": 8350,
+        "max": 9824.75,
+        "sink": 1
+      },
+      {
+        "case": "band.layout",
+        "ns": 1670,
+        "min": 1500,
+        "max": 1900,
+        "sink": 1
+      },
+      {
+        "case": "time.layout",
+        "ns": 8899.666666666666,
+        "min": 8766.333333333334,
+        "max": 10000,
+        "sink": 1
+      },
+      {
+        "case": "explicit50.layout",
+        "ns": 4286.733333333334,
+        "min": 3873.4,
+        "max": 5319.933333333333,
+        "sink": 1
+      },
+      {
+        "case": "linear.positions",
+        "ns": 1280.0666666666666,
+        "min": 1066.6666666666667,
+        "max": 1439.9333333333334,
+        "sink": 1
+      },
+      {
+        "case": "band.positions",
+        "ns": 1070,
+        "min": 975,
+        "max": 1150,
+        "sink": 1
+      },
+      {
+        "case": "linear.drawPath",
+        "ns": 860,
+        "min": 760,
+        "max": 946.6666666666666,
+        "sink": 1
+      },
+      {
+        "case": "band.drawPath",
+        "ns": 640.05,
+        "min": 570,
+        "max": 1450,
+        "sink": 1
+      },
+      {
+        "case": "four.axes.frame",
+        "ns": 17074.75,
+        "min": 16450.25,
+        "max": 18875,
+        "sink": 1
+      }
+    ]
+  },
+  "desktop-safari-js-base": {
+    "label": "desktop-safari",
+    "mode": "js-base",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Safari/605.1.15",
+    "lines": [
+      {
+        "case": "linear.layout",
+        "ns": 1416.6666666666667,
+        "min": 1250,
+        "max": 2166.6666666666665,
+        "sink": 1
+      },
+      {
+        "case": "log.layout",
+        "ns": 4750,
+        "min": 4750,
+        "max": 5250,
+        "sink": 1
+      },
+      {
+        "case": "band.layout",
+        "ns": 1000,
+        "min": 1000,
+        "max": 1100,
+        "sink": 1
+      },
+      {
+        "case": "time.layout",
+        "ns": 4333.333333333333,
+        "min": 4000,
+        "max": 4666.666666666667,
+        "sink": 1
+      },
+      {
+        "case": "explicit50.layout",
+        "ns": 1733.3333333333333,
+        "min": 1666.6666666666667,
+        "max": 1800,
+        "sink": 1
+      },
+      {
+        "case": "linear.positions",
+        "ns": 1933.3333333333333,
+        "min": 1666.6666666666667,
+        "max": 2133.3333333333335,
+        "sink": 1
+      },
+      {
+        "case": "band.positions",
+        "ns": 1300,
+        "min": 1250,
+        "max": 1450,
+        "sink": 1
+      },
+      {
+        "case": "linear.drawPath",
+        "ns": 1733.3333333333333,
+        "min": 1666.6666666666667,
+        "max": 1800,
+        "sink": 1
+      },
+      {
+        "case": "band.drawPath",
+        "ns": 1250,
+        "min": 1200,
+        "max": 1300,
+        "sink": 1
+      },
+      {
+        "case": "four.axes.frame",
+        "ns": 7000,
+        "min": 6750,
+        "max": 7250,
+        "sink": 1
+      }
+    ]
+  },
+  "desktop-chrome-wasm-base": {
+    "label": "desktop-chrome",
+    "mode": "wasm-base",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "lines": [
+      {
+        "case": "linear.layout",
+        "ns": 891.6666666666666,
+        "min": 866.6666666666666,
+        "max": 900,
+        "sink": 1
+      },
+      {
+        "case": "log.layout",
+        "ns": 3525,
+        "min": 3450,
+        "max": 3550,
+        "sink": 1
+      },
+      {
+        "case": "band.layout",
+        "ns": 1085,
+        "min": 1075,
+        "max": 1095,
+        "sink": 1
+      },
+      {
+        "case": "time.layout",
+        "ns": 2800,
+        "min": 2733.3333333333335,
+        "max": 2900,
+        "sink": 1
+      },
+      {
+        "case": "explicit50.layout",
+        "ns": 1520,
+        "min": 1500,
+        "max": 1540,
+        "sink": 1
+      },
+      {
+        "case": "linear.positions",
+        "ns": 993.3333333333334,
+        "min": 980,
+        "max": 1000,
+        "sink": 1
+      },
+      {
+        "case": "band.positions",
+        "ns": 1170,
+        "min": 1155,
+        "max": 1195,
+        "sink": 1
+      },
+      {
+        "case": "linear.drawPath",
+        "ns": 1066.6666666666667,
+        "min": 1046.6666666666667,
+        "max": 1093.3333333333333,
+        "sink": 1
+      },
+      {
+        "case": "band.drawPath",
+        "ns": 1205,
+        "min": 1195,
+        "max": 1215,
+        "sink": 1
+      },
+      {
+        "case": "four.axes.frame",
+        "ns": 3825,
+        "min": 3750,
+        "max": 3900,
+        "sink": 1
+      }
+    ]
+  },
+  "desktop-firefox-wasm-base": {
+    "label": "desktop-firefox",
+    "mode": "wasm-base",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:161.0) Gecko/20100101 Firefox/161.0",
+    "lines": [
+      {
+        "case": "linear.layout",
+        "ns": 7250,
+        "min": 5750,
+        "max": 36500,
+        "sink": 1
+      },
+      {
+        "case": "log.layout",
+        "ns": 38000,
+        "min": 20500,
+        "max": 118250,
+        "sink": 1
+      },
+      {
+        "case": "band.layout",
+        "ns": 13100,
+        "min": 5800,
+        "max": 22200,
+        "sink": 1
+      },
+      {
+        "case": "time.layout",
+        "ns": 11333.333333333334,
+        "min": 10333.333333333334,
+        "max": 78666.66666666667,
+        "sink": 1
+      },
+      {
+        "case": "explicit50.layout",
+        "ns": 26666.666666666668,
+        "min": 12400,
+        "max": 45933.333333333336,
+        "sink": 1
+      },
+      {
+        "case": "linear.positions",
+        "ns": 7800,
+        "min": 6200,
+        "max": 39866.666666666664,
+        "sink": 1
+      },
+      {
+        "case": "band.positions",
+        "ns": 17350,
+        "min": 6250,
+        "max": 40300,
+        "sink": 1
+      },
+      {
+        "case": "linear.drawPath",
+        "ns": 17466.666666666668,
+        "min": 7000,
+        "max": 49400,
+        "sink": 1
+      },
+      {
+        "case": "band.drawPath",
+        "ns": 7200,
+        "min": 6600,
+        "max": 41750,
+        "sink": 1
+      },
+      {
+        "case": "four.axes.frame",
+        "ns": 25500,
+        "min": 22000,
+        "max": 33500,
+        "sink": 1
+      }
+    ]
+  },
+  "mobile-firefox-wasm-opt": {
+    "label": "mobile-firefox",
+    "mode": "wasm-opt",
+    "userAgent": "Mozilla/5.0 (Android 17; Mobile; rv:160.0) Gecko/160.0 Firefox/160.0",
+    "lines": [
+      {
+        "case": "linear.layout",
+        "ns": 3083.3333333333335,
+        "min": 3000,
+        "max": 3166.6666666666665,
+        "sink": 1
+      },
+      {
+        "case": "log.layout",
+        "ns": 13000,
+        "min": 12750,
+        "max": 14500,
+        "sink": 1
+      },
+      {
+        "case": "band.layout",
+        "ns": 2050,
+        "min": 2000,
+        "max": 2100,
+        "sink": 1
+      },
+      {
+        "case": "time.layout",
+        "ns": 7333.333333333333,
+        "min": 7333.333333333333,
+        "max": 7666.666666666667,
+        "sink": 1
+      },
+      {
+        "case": "explicit50.layout",
+        "ns": 7733.333333333333,
+        "min": 7600,
+        "max": 7800,
+        "sink": 1
+      },
+      {
+        "case": "linear.positions",
+        "ns": 400,
+        "min": 333.3333333333333,
+        "max": 800,
+        "sink": 1
+      },
+      {
+        "case": "band.positions",
+        "ns": 1250,
+        "min": 1200,
+        "max": 1300,
+        "sink": 1
+      },
+      {
+        "case": "linear.drawPath",
+        "ns": 466.6666666666667,
+        "min": 400,
+        "max": 533.3333333333334,
+        "sink": 1
+      },
+      {
+        "case": "band.drawPath",
+        "ns": 1300,
+        "min": 1250,
+        "max": 1400,
+        "sink": 1
+      },
+      {
+        "case": "four.axes.frame",
+        "ns": 12750,
+        "min": 12500,
+        "max": 13000,
+        "sink": 1
+      }
+    ]
+  },
+  "android-native-opt": {
+    "label": "android",
+    "mode": "native-opt",
+    "userAgent": "3.14.0 (stable) (Wed Nov 4 16:28:39 2026 -0800) on \"android_arm64\"",
+    "lines": [
+      {
+        "case": "linear.layout",
+        "ns": 1336.5833333333333,
+        "min": 1333.4166666666667,
+        "max": 1338.6666666666667,
+        "sink": 1
+      },
+      {
+        "case": "log.layout",
+        "ns": 6587.5,
+        "min": 6436.25,
+        "max": 6710.0,
+        "sink": 1
+      },
+      {
+        "case": "band.layout",
+        "ns": 857.25,
+        "min": 825.85,
+        "max": 888.8,
+        "sink": 1
+      },
+      {
+        "case": "time.layout",
+        "ns": 6174.0,
+        "min": 6140.333333333333,
+        "max": 6437.666666666667,
+        "sink": 1
+      },
+      {
+        "case": "explicit50.layout",
+        "ns": 3497.0,
+        "min": 2974.0666666666666,
+        "max": 4068.0666666666666,
+        "sink": 1
+      },
+      {
+        "case": "linear.positions",
+        "ns": 199.93333333333334,
+        "min": 194.46666666666667,
+        "max": 1325.1333333333334,
+        "sink": 1
+      },
+      {
+        "case": "band.positions",
+        "ns": 412.9,
+        "min": 402.25,
+        "max": 428.15,
+        "sink": 1
+      },
+      {
+        "case": "linear.drawPath",
+        "ns": 237.6,
+        "min": 229.26666666666668,
+        "max": 255.4,
+        "sink": 1
+      },
+      {
+        "case": "band.drawPath",
+        "ns": 466.3,
+        "min": 444.0,
+        "max": 491.6,
+        "sink": 1
+      },
+      {
+        "case": "four.axes.frame",
+        "ns": 5432.5,
+        "min": 5412.25,
+        "max": 5919.25,
+        "sink": 1
+      }
+    ]
+  },
+  "desktop-safari-js-opt": {
+    "label": "desktop-safari",
+    "mode": "js-opt",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Safari/605.1.15",
+    "lines": [
+      {
+        "case": "linear.layout",
+        "ns": 1000,
+        "min": 916.6666666666666,
+        "max": 1083.3333333333333,
+        "sink": 1
+      },
+      {
+        "case": "log.layout",
+        "ns": 4250,
+        "min": 4000,
+        "max": 4500,
+        "sink": 1
+      },
+      {
+        "case": "band.layout",
+        "ns": 550,
+        "min": 500,
+        "max": 550,
+        "sink": 1
+      },
+      {
+        "case": "time.layout",
+        "ns": 3666.6666666666665,
+        "min": 3333.3333333333335,
+        "max": 3666.6666666666665,
+        "sink": 1
+      },
+      {
+        "case": "explicit50.layout",
+        "ns": 1000,
+        "min": 1000,
+        "max": 1466.6666666666667,
+        "sink": 1
+      },
+      {
+        "case": "linear.positions",
+        "ns": 133.33333333333334,
+        "min": 66.66666666666667,
+        "max": 133.33333333333334,
+        "sink": 1
+      },
+      {
+        "case": "band.positions",
+        "ns": 250,
+        "min": 200,
+        "max": 300,
+        "sink": 1
+      },
+      {
+        "case": "linear.drawPath",
+        "ns": 200,
+        "min": 133.33333333333334,
+        "max": 200,
+        "sink": 1
+      },
+      {
+        "case": "band.drawPath",
+        "ns": 250,
+        "min": 250,
+        "max": 300,
+        "sink": 1
+      },
+      {
+        "case": "four.axes.frame",
+        "ns": 5500,
+        "min": 5250,
+        "max": 6500,
+        "sink": 1
+      }
+    ]
+  },
+  "desktop-chrome-wasm-opt": {
+    "label": "desktop-chrome",
+    "mode": "wasm-opt",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "lines": [
+      {
+        "case": "linear.layout",
+        "ns": 700,
+        "min": 675,
+        "max": 716.6666666666666,
+        "sink": 1
+      },
+      {
+        "case": "log.layout",
+        "ns": 3200.25,
+        "min": 3150.25,
+        "max": 3250,
+        "sink": 1
+      },
+      {
+        "case": "band.layout",
+        "ns": 584.95,
+        "min": 575,
+        "max": 595,
+        "sink": 1
+      },
+      {
+        "case": "time.layout",
+        "ns": 2566.6666666666665,
+        "min": 2533,
+        "max": 2633.6666666666665,
+        "sink": 1
+      },
+      {
+        "case": "explicit50.layout",
+        "ns": 1053.2666666666667,
+        "min": 1040,
+        "max": 1066.6666666666667,
+        "sink": 1
+      },
+      {
+        "case": "linear.positions",
+        "ns": 140,
+        "min": 133.33333333333334,
+        "max": 146.6,
+        "sink": 1
+      },
+      {
+        "case": "band.positions",
+        "ns": 330,
+        "min": 325,
+        "max": 339.95,
+        "sink": 1
+      },
+      {
+        "case": "linear.drawPath",
+        "ns": 146.66666666666666,
+        "min": 139.93333333333334,
+        "max": 160.06666666666666,
+        "sink": 1
+      },
+      {
+        "case": "band.drawPath",
+        "ns": 385.05,
+        "min": 379.95,
+        "max": 400,
+        "sink": 1
+      },
+      {
+        "case": "four.axes.frame",
+        "ns": 3100.25,
+        "min": 3074.75,
+        "max": 3150,
+        "sink": 1
+      }
+    ]
+  },
+  "desktop-safari-wasm-opt": {
+    "label": "desktop-safari",
+    "mode": "wasm-opt",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Safari/605.1.15",
+    "lines": [
+      {
+        "case": "linear.layout",
+        "ns": 1166.6666666666667,
+        "min": 1166.6666666666667,
+        "max": 1666.6666666666667,
+        "sink": 1
+      },
+      {
+        "case": "log.layout",
+        "ns": 5250,
+        "min": 5000,
+        "max": 5250,
+        "sink": 1
+      },
+      {
+        "case": "band.layout",
+        "ns": 800,
+        "min": 750,
+        "max": 900,
+        "sink": 1
+      },
+      {
+        "case": "time.layout",
+        "ns": 3666.6666666666665,
+        "min": 3333.3333333333335,
+        "max": 3666.6666666666665,
+        "sink": 1
+      },
+      {
+        "case": "explicit50.layout",
+        "ns": 2600,
+        "min": 2533.3333333333335,
+        "max": 2866.6666666666665,
+        "sink": 1
+      },
+      {
+        "case": "linear.positions",
+        "ns": 133.33333333333334,
+        "min": 133.33333333333334,
+        "max": 200,
+        "sink": 1
+      },
+      {
+        "case": "band.positions",
+        "ns": 450,
+        "min": 450,
+        "max": 500,
+        "sink": 1
+      },
+      {
+        "case": "linear.drawPath",
+        "ns": 133.33333333333334,
+        "min": 133.33333333333334,
+        "max": 200,
+        "sink": 1
+      },
+      {
+        "case": "band.drawPath",
+        "ns": 500,
+        "min": 500,
+        "max": 550,
+        "sink": 1
+      },
+      {
+        "case": "four.axes.frame",
+        "ns": 5000,
+        "min": 4750,
+        "max": 5250,
+        "sink": 1
+      }
+    ]
+  },
+  "mobile-chrome-js-base": {
+    "label": "mobile-chrome",
+    "mode": "js-base",
+    "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+    "lines": [
+      {
+        "case": "linear.layout",
+        "ns": 3833.3333333333335,
+        "min": 3625,
+        "max": 4108.333333333333,
+        "sink": 1
+      },
+      {
+        "case": "log.layout",
+        "ns": 10075,
+        "min": 9450,
+        "max": 10725,
+        "sink": 1
+      },
+      {
+        "case": "band.layout",
+        "ns": 4020,
+        "min": 3860,
+        "max": 4280,
+        "sink": 1
+      },
+      {
+        "case": "time.layout",
+        "ns": 10066.666666666666,
+        "min": 9533.333333333334,
+        "max": 11866.666666666666,
+        "sink": 1
+      },
+      {
+        "case": "explicit50.layout",
+        "ns": 5800,
+        "min": 4880,
+        "max": 6460,
+        "sink": 1
+      },
+      {
+        "case": "linear.positions",
+        "ns": 5433.333333333333,
+        "min": 5240,
+        "max": 5626.666666666667,
+        "sink": 1
+      },
+      {
+        "case": "band.positions",
+        "ns": 4295,
+        "min": 4035,
+        "max": 4700,
+        "sink": 1
+      },
+      {
+        "case": "linear.drawPath",
+        "ns": 5466.666666666667,
+        "min": 5260,
+        "max": 5900,
+        "sink": 1
+      },
+      {
+        "case": "band.drawPath",
+        "ns": 4130,
+        "min": 3980,
+        "max": 4510,
+        "sink": 1
+      },
+      {
+        "case": "four.axes.frame",
+        "ns": 21025,
+        "min": 20675,
+        "max": 21675,
+        "sink": 1
+      }
+    ]
+  },
+  "mobile-firefox-js-base": {
+    "label": "mobile-firefox",
+    "mode": "js-base",
+    "userAgent": "Mozilla/5.0 (Android 17; Mobile; rv:160.0) Gecko/160.0 Firefox/160.0",
+    "lines": [
+      {
+        "case": "linear.layout",
+        "ns": 3083.3333333333335,
+        "min": 3083.3333333333335,
+        "max": 3333.3333333333335,
+        "sink": 1
+      },
+      {
+        "case": "log.layout",
+        "ns": 10500,
+        "min": 10000,
+        "max": 10750,
+        "sink": 1
+      },
+      {
+        "case": "band.layout",
+        "ns": 3950,
+        "min": 3900,
+        "max": 4050,
+        "sink": 1
+      },
+      {
+        "case": "time.layout",
+        "ns": 9666.666666666666,
+        "min": 9666.666666666666,
+        "max": 10000,
+        "sink": 1
+      },
+      {
+        "case": "explicit50.layout",
+        "ns": 4133.333333333333,
+        "min": 4066.6666666666665,
+        "max": 4266.666666666667,
+        "sink": 1
+      },
+      {
+        "case": "linear.positions",
+        "ns": 4200,
+        "min": 4200,
+        "max": 4333.333333333333,
+        "sink": 1
+      },
+      {
+        "case": "band.positions",
+        "ns": 5050,
+        "min": 5000,
+        "max": 5150,
+        "sink": 1
+      },
+      {
+        "case": "linear.drawPath",
+        "ns": 4266.666666666667,
+        "min": 4200,
+        "max": 4400,
+        "sink": 1
+      },
+      {
+        "case": "band.drawPath",
+        "ns": 4750,
+        "min": 4700,
+        "max": 4800,
+        "sink": 1
+      },
+      {
+        "case": "four.axes.frame",
+        "ns": 16250,
+        "min": 16000,
+        "max": 16750,
+        "sink": 1
+      }
+    ]
+  },
+  "desktop-chrome-js-base": {
+    "label": "desktop-chrome",
+    "mode": "js-base",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "lines": [
+      {
+        "case": "linear.layout",
+        "ns": 1825,
+        "min": 1700,
+        "max": 1866.6666666666667,
+        "sink": 1
+      },
+      {
+        "case": "log.layout",
+        "ns": 4425,
+        "min": 4325,
+        "max": 4525,
+        "sink": 1
+      },
+      {
+        "case": "band.layout",
+        "ns": 1660,
+        "min": 1580,
+        "max": 1710,
+        "sink": 1
+      },
+      {
+        "case": "time.layout",
+        "ns": 4166.666666666667,
+        "min": 4033.3333333333335,
+        "max": 4200,
+        "sink": 1
+      },
+      {
+        "case": "explicit50.layout",
+        "ns": 1800,
+        "min": 1666.6666666666667,
+        "max": 1853.3333333333333,
+        "sink": 1
+      },
+      {
+        "case": "linear.positions",
+        "ns": 2186.6666666666665,
+        "min": 2113.3333333333335,
+        "max": 2286.6666666666665,
+        "sink": 1
+      },
+      {
+        "case": "band.positions",
+        "ns": 1915,
+        "min": 1775,
+        "max": 1940,
+        "sink": 1
+      },
+      {
+        "case": "linear.drawPath",
+        "ns": 2320,
+        "min": 2240,
+        "max": 2406.6666666666665,
+        "sink": 1
+      },
+      {
+        "case": "band.drawPath",
+        "ns": 1890,
+        "min": 1800,
+        "max": 2025,
+        "sink": 1
+      },
+      {
+        "case": "four.axes.frame",
+        "ns": 8775,
+        "min": 7850,
+        "max": 9125,
+        "sink": 1
+      }
+    ]
+  },
+  "macos-native-base": {
+    "label": "macos",
+    "mode": "native-base",
+    "userAgent": "3.14.0 (stable) (Wed Nov 4 16:28:39 2026 -0800) on \"macos_arm64\"",
+    "lines": [
+      {
+        "case": "linear.layout",
+        "ns": 1063.1666666666667,
+        "min": 1020.25,
+        "max": 1091.0,
+        "sink": 1
+      },
+      {
+        "case": "log.layout",
+        "ns": 5059.75,
+        "min": 4933.25,
+        "max": 5477.75,
+        "sink": 1
+      },
+      {
+        "case": "band.layout",
+        "ns": 1412.55,
+        "min": 1393.25,
+        "max": 1460.35,
+        "sink": 1
+      },
+      {
+        "case": "time.layout",
+        "ns": 3188.6666666666665,
+        "min": 3132.3333333333335,
+        "max": 3255.3333333333335,
+        "sink": 1
+      },
+      {
+        "case": "explicit50.layout",
+        "ns": 1738.4,
+        "min": 1693.6,
+        "max": 1877.2,
+        "sink": 1
+      },
+      {
+        "case": "linear.positions",
+        "ns": 1209.6666666666667,
+        "min": 1162.0,
+        "max": 1236.1333333333334,
+        "sink": 1
+      },
+      {
+        "case": "band.positions",
+        "ns": 1627.3,
+        "min": 1603.45,
+        "max": 1685.0,
+        "sink": 1
+      },
+      {
+        "case": "linear.drawPath",
+        "ns": 1375.4666666666667,
+        "min": 1320.3333333333333,
+        "max": 1418.5333333333333,
+        "sink": 1
+      },
+      {
+        "case": "band.drawPath",
+        "ns": 1756.45,
+        "min": 1670.75,
+        "max": 1795.1,
+        "sink": 1
+      },
+      {
+        "case": "four.axes.frame",
+        "ns": 4304.75,
+        "min": 4278.5,
+        "max": 4469.5,
+        "sink": 1
+      }
+    ]
+  },
+  "desktop-firefox-js-base": {
+    "label": "desktop-firefox",
+    "mode": "js-base",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:161.0) Gecko/20100101 Firefox/161.0",
+    "lines": [
+      {
+        "case": "linear.layout",
+        "ns": 8000,
+        "min": 4166.666666666667,
+        "max": 46500,
+        "sink": 1
+      },
+      {
+        "case": "log.layout",
+        "ns": 55250,
+        "min": 20750,
+        "max": 130250,
+        "sink": 1
+      },
+      {
+        "case": "band.layout",
+        "ns": 6700,
+        "min": 5900,
+        "max": 9750,
+        "sink": 1
+      },
+      {
+        "case": "time.layout",
+        "ns": 15333.333333333334,
+        "min": 14000,
+        "max": 26333.333333333332,
+        "sink": 1
+      },
+      {
+        "case": "explicit50.layout",
+        "ns": 6466.666666666667,
+        "min": 6066.666666666667,
+        "max": 8400,
+        "sink": 1
+      },
+      {
+        "case": "linear.positions",
+        "ns": 6266.666666666667,
+        "min": 5800,
+        "max": 7533.333333333333,
+        "sink": 1
+      },
+      {
+        "case": "band.positions",
+        "ns": 8350,
+        "min": 7100,
+        "max": 28150,
+        "sink": 1
+      },
+      {
+        "case": "linear.drawPath",
+        "ns": 6400,
+        "min": 5666.666666666667,
+        "max": 7933.333333333333,
+        "sink": 1
+      },
+      {
+        "case": "band.drawPath",
+        "ns": 16900,
+        "min": 6650,
+        "max": 33800,
+        "sink": 1
+      },
+      {
+        "case": "four.axes.frame",
+        "ns": 23750,
+        "min": 20000,
+        "max": 29250,
+        "sink": 1
+      }
+    ]
+  },
+  "mobile-firefox-js-opt": {
+    "label": "mobile-firefox",
+    "mode": "js-opt",
+    "userAgent": "Mozilla/5.0 (Android 17; Mobile; rv:160.0) Gecko/160.0 Firefox/160.0",
+    "lines": [
+      {
+        "case": "linear.layout",
+        "ns": 2666.6666666666665,
+        "min": 2500,
+        "max": 2750,
+        "sink": 1
+      },
+      {
+        "case": "log.layout",
+        "ns": 9750,
+        "min": 9500,
+        "max": 10250,
+        "sink": 1
+      },
+      {
+        "case": "band.layout",
+        "ns": 2000,
+        "min": 1900,
+        "max": 2100,
+        "sink": 1
+      },
+      {
+        "case": "time.layout",
+        "ns": 9000,
+        "min": 8666.666666666666,
+        "max": 9333.333333333334,
+        "sink": 1
+      },
+      {
+        "case": "explicit50.layout",
+        "ns": 3200,
+        "min": 3066.6666666666665,
+        "max": 3400,
+        "sink": 1
+      },
+      {
+        "case": "linear.positions",
+        "ns": 266.6666666666667,
+        "min": 266.6666666666667,
+        "max": 400,
+        "sink": 1
+      },
+      {
+        "case": "band.positions",
+        "ns": 1400,
+        "min": 1350,
+        "max": 1450,
+        "sink": 1
+      },
+      {
+        "case": "linear.drawPath",
+        "ns": 400,
+        "min": 333.3333333333333,
+        "max": 466.6666666666667,
+        "sink": 1
+      },
+      {
+        "case": "band.drawPath",
+        "ns": 1500,
+        "min": 1450,
+        "max": 1550,
+        "sink": 1
+      },
+      {
+        "case": "four.axes.frame",
+        "ns": 12750,
+        "min": 12500,
+        "max": 13000,
+        "sink": 1
+      }
+    ]
+  },
+  "macos-native-opt": {
+    "label": "macos",
+    "mode": "native-opt",
+    "userAgent": "3.14.0 (stable) (Wed Nov 4 16:28:39 2026 -0800) on \"macos_arm64\"",
+    "lines": [
+      {
+        "case": "linear.layout",
+        "ns": 886.9166666666666,
+        "min": 868.8333333333334,
+        "max": 903.5,
+        "sink": 1
+      },
+      {
+        "case": "log.layout",
+        "ns": 4586.75,
+        "min": 4432.75,
+        "max": 4622.0,
+        "sink": 1
+      },
+      {
+        "case": "band.layout",
+        "ns": 632.95,
+        "min": 609.4,
+        "max": 655.75,
+        "sink": 1
+      },
+      {
+        "case": "time.layout",
+        "ns": 2941.0,
+        "min": 2855.6666666666665,
+        "max": 3002.6666666666665,
+        "sink": 1
+      },
+      {
+        "case": "explicit50.layout",
+        "ns": 1374.0666666666666,
+        "min": 1339.6,
+        "max": 1397.0,
+        "sink": 1
+      },
+      {
+        "case": "linear.positions",
+        "ns": 115.53333333333333,
+        "min": 112.26666666666667,
+        "max": 124.4,
+        "sink": 1
+      },
+      {
+        "case": "band.positions",
+        "ns": 279.7,
+        "min": 267.8,
+        "max": 288.25,
+        "sink": 1
+      },
+      {
+        "case": "linear.drawPath",
+        "ns": 139.0,
+        "min": 136.33333333333334,
+        "max": 149.0,
+        "sink": 1
+      },
+      {
+        "case": "band.drawPath",
+        "ns": 299.35,
+        "min": 292.25,
+        "max": 307.85,
+        "sink": 1
+      },
+      {
+        "case": "four.axes.frame",
+        "ns": 3580.5,
+        "min": 3503.5,
+        "max": 3659.75,
+        "sink": 1
+      }
+    ]
+  },
+  "desktop-firefox-js-opt": {
+    "label": "desktop-firefox",
+    "mode": "js-opt",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:161.0) Gecko/20100101 Firefox/161.0",
+    "lines": [
+      {
+        "case": "linear.layout",
+        "ns": 3750,
+        "min": 3416.6666666666665,
+        "max": 4500,
+        "sink": 1
+      },
+      {
+        "case": "log.layout",
+        "ns": 17250,
+        "min": 15750,
+        "max": 29500,
+        "sink": 1
+      },
+      {
+        "case": "band.layout",
+        "ns": 4600,
+        "min": 2950,
+        "max": 21900,
+        "sink": 1
+      },
+      {
+        "case": "time.layout",
+        "ns": 16666.666666666668,
+        "min": 15333.333333333334,
+        "max": 111666.66666666667,
+        "sink": 1
+      },
+      {
+        "case": "explicit50.layout",
+        "ns": 8866.666666666666,
+        "min": 5466.666666666667,
+        "max": 45333.333333333336,
+        "sink": 1
+      },
+      {
+        "case": "linear.positions",
+        "ns": 3000,
+        "min": 400,
+        "max": 8333.333333333334,
+        "sink": 1
+      },
+      {
+        "case": "band.positions",
+        "ns": 2500,
+        "min": 2200,
+        "max": 17600,
+        "sink": 1
+      },
+      {
+        "case": "linear.drawPath",
+        "ns": 666.6666666666666,
+        "min": 466.6666666666667,
+        "max": 733.3333333333334,
+        "sink": 1
+      },
+      {
+        "case": "band.drawPath",
+        "ns": 2650,
+        "min": 2250,
+        "max": 21950,
+        "sink": 1
+      },
+      {
+        "case": "four.axes.frame",
+        "ns": 19250,
+        "min": 16750,
+        "max": 108000,
+        "sink": 1
+      }
+    ]
+  },
+  "desktop-safari-wasm-base": {
+    "label": "desktop-safari",
+    "mode": "wasm-base",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Safari/605.1.15",
+    "lines": [
+      {
+        "case": "linear.layout",
+        "ns": 1500,
+        "min": 1416.6666666666667,
+        "max": 1583.3333333333333,
+        "sink": 1
+      },
+      {
+        "case": "log.layout",
+        "ns": 5750,
+        "min": 5750,
+        "max": 7250,
+        "sink": 1
+      },
+      {
+        "case": "band.layout",
+        "ns": 1550,
+        "min": 1450,
+        "max": 1700,
+        "sink": 1
+      },
+      {
+        "case": "time.layout",
+        "ns": 4000,
+        "min": 4000,
+        "max": 4333.333333333333,
+        "sink": 1
+      },
+      {
+        "case": "explicit50.layout",
+        "ns": 3266.6666666666665,
+        "min": 3200,
+        "max": 3466.6666666666665,
+        "sink": 1
+      },
+      {
+        "case": "linear.positions",
+        "ns": 1600,
+        "min": 1533.3333333333333,
+        "max": 1733.3333333333333,
+        "sink": 1
+      },
+      {
+        "case": "band.positions",
+        "ns": 1700,
+        "min": 1650,
+        "max": 2050,
+        "sink": 1
+      },
+      {
+        "case": "linear.drawPath",
+        "ns": 1666.6666666666667,
+        "min": 1600,
+        "max": 1733.3333333333333,
+        "sink": 1
+      },
+      {
+        "case": "band.drawPath",
+        "ns": 1750,
+        "min": 1700,
+        "max": 1800,
+        "sink": 1
+      },
+      {
+        "case": "four.axes.frame",
+        "ns": 6250,
+        "min": 6000,
+        "max": 6500,
+        "sink": 1
+      }
+    ]
+  },
+  "mobile-chrome-wasm-opt": {
+    "label": "mobile-chrome",
+    "mode": "wasm-opt",
+    "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+    "lines": [
+      {
+        "case": "linear.layout",
+        "ns": 1308.3333333333333,
+        "min": 1274.9166666666667,
+        "max": 1341.6666666666667,
+        "sink": 1
+      },
+      {
+        "case": "log.layout",
+        "ns": 5250,
+        "min": 4950,
+        "max": 5325,
+        "sink": 1
+      },
+      {
+        "case": "band.layout",
+        "ns": 1080,
+        "min": 1035,
+        "max": 1100,
+        "sink": 1
+      },
+      {
+        "case": "time.layout",
+        "ns": 4500,
+        "min": 4366.333333333333,
+        "max": 4766.666666666667,
+        "sink": 1
+      },
+      {
+        "case": "explicit50.layout",
+        "ns": 3086.6666666666665,
+        "min": 1906.7333333333333,
+        "max": 4113.333333333333,
+        "sink": 1
+      },
+      {
+        "case": "linear.positions",
+        "ns": 233.33333333333334,
+        "min": 226.66666666666666,
+        "max": 246.73333333333332,
+        "sink": 1
+      },
+      {
+        "case": "band.positions",
+        "ns": 665,
+        "min": 655.05,
+        "max": 685,
+        "sink": 1
+      },
+      {
+        "case": "linear.drawPath",
+        "ns": 253.33333333333334,
+        "min": 239.93333333333334,
+        "max": 260.06666666666666,
+        "sink": 1
+      },
+      {
+        "case": "band.drawPath",
+        "ns": 685,
+        "min": 675,
+        "max": 690,
+        "sink": 1
+      },
+      {
+        "case": "four.axes.frame",
+        "ns": 5850,
+        "min": 5500,
+        "max": 6175,
+        "sink": 1
+      }
+    ]
+  },
+  "ios-native-base": {
+    "label": "ios",
+    "mode": "native-base",
+    "userAgent": "3.14.0 (stable) (Wed Nov 4 16:28:39 2026 -0800) on \"ios_arm64\"",
+    "lines": [
+      {
+        "case": "linear.layout",
+        "ns": 692.3333333333334,
+        "min": 689.3333333333334,
+        "max": 695.8333333333334,
+        "sink": 1
+      },
+      {
+        "case": "log.layout",
+        "ns": 3477.25,
+        "min": 3456.25,
+        "max": 3493.25,
+        "sink": 1
+      },
+      {
+        "case": "band.layout",
+        "ns": 1004.65,
+        "min": 986.45,
+        "max": 1012.85,
+        "sink": 1
+      },
+      {
+        "case": "time.layout",
+        "ns": 2178.0,
+        "min": 2152.0,
+        "max": 2230.6666666666665,
+        "sink": 1
+      },
+      {
+        "case": "explicit50.layout",
+        "ns": 1375.4666666666667,
+        "min": 1348.5333333333333,
+        "max": 1412.6,
+        "sink": 1
+      },
+      {
+        "case": "linear.positions",
+        "ns": 808.4666666666667,
+        "min": 805.3333333333334,
+        "max": 810.0666666666667,
+        "sink": 1
+      },
+      {
+        "case": "band.positions",
+        "ns": 1212.95,
+        "min": 1170.8,
+        "max": 1268.9,
+        "sink": 1
+      },
+      {
+        "case": "linear.drawPath",
+        "ns": 914.8666666666667,
+        "min": 908.6,
+        "max": 952.0666666666667,
+        "sink": 1
+      },
+      {
+        "case": "band.drawPath",
+        "ns": 1231.5,
+        "min": 1216.05,
+        "max": 1353.35,
+        "sink": 1
+      },
+      {
+        "case": "four.axes.frame",
+        "ns": 3307.0,
+        "min": 3020.75,
+        "max": 3362.5,
+        "sink": 1
+      }
+    ]
+  },
+  "ios-native-opt": {
+    "label": "ios",
+    "mode": "native-opt",
+    "userAgent": "3.14.0 (stable) (Wed Nov 4 16:28:39 2026 -0800) on \"ios_arm64\"",
+    "lines": [
+      {
+        "case": "linear.layout",
+        "ns": 557.0833333333334,
+        "min": 555.8333333333334,
+        "max": 558.1666666666666,
+        "sink": 1
+      },
+      {
+        "case": "log.layout",
+        "ns": 3148.25,
+        "min": 3130.0,
+        "max": 3184.0,
+        "sink": 1
+      },
+      {
+        "case": "band.layout",
+        "ns": 430.25,
+        "min": 428.35,
+        "max": 438.0,
+        "sink": 1
+      },
+      {
+        "case": "time.layout",
+        "ns": 2006.0,
+        "min": 1993.0,
+        "max": 2030.0,
+        "sink": 1
+      },
+      {
+        "case": "explicit50.layout",
+        "ns": 1061.5333333333333,
+        "min": 1049.6666666666667,
+        "max": 1106.7333333333333,
+        "sink": 1
+      },
+      {
+        "case": "linear.positions",
+        "ns": 108.33333333333333,
+        "min": 107.6,
+        "max": 110.46666666666667,
+        "sink": 1
+      },
+      {
+        "case": "band.positions",
+        "ns": 204.25,
+        "min": 193.9,
+        "max": 212.55,
+        "sink": 1
+      },
+      {
+        "case": "linear.drawPath",
+        "ns": 117.93333333333334,
+        "min": 116.0,
+        "max": 119.8,
+        "sink": 1
+      },
+      {
+        "case": "band.drawPath",
+        "ns": 228.6,
+        "min": 226.2,
+        "max": 232.55,
+        "sink": 1
+      },
+      {
+        "case": "four.axes.frame",
+        "ns": 2493.5,
+        "min": 2432.0,
+        "max": 2705.75,
+        "sink": 1
+      }
+    ]
+  },
+  "mobile-firefox-wasm-base": {
+    "label": "mobile-firefox",
+    "mode": "wasm-base",
+    "userAgent": "Mozilla/5.0 (Android 17; Mobile; rv:160.0) Gecko/160.0 Firefox/160.0",
+    "lines": [
+      {
+        "case": "linear.layout",
+        "ns": 4000,
+        "min": 3750,
+        "max": 4000,
+        "sink": 1
+      },
+      {
+        "case": "log.layout",
+        "ns": 13750,
+        "min": 13500,
+        "max": 15250,
+        "sink": 1
+      },
+      {
+        "case": "band.layout",
+        "ns": 3850,
+        "min": 3750,
+        "max": 3850,
+        "sink": 1
+      },
+      {
+        "case": "time.layout",
+        "ns": 8333.333333333334,
+        "min": 8000,
+        "max": 10333.333333333334,
+        "sink": 1
+      },
+      {
+        "case": "explicit50.layout",
+        "ns": 9400,
+        "min": 9200,
+        "max": 13600,
+        "sink": 1
+      },
+      {
+        "case": "linear.positions",
+        "ns": 4400,
+        "min": 4266.666666666667,
+        "max": 4466.666666666667,
+        "sink": 1
+      },
+      {
+        "case": "band.positions",
+        "ns": 4600,
+        "min": 4550,
+        "max": 4700,
+        "sink": 1
+      },
+      {
+        "case": "linear.drawPath",
+        "ns": 4800,
+        "min": 4800,
+        "max": 4866.666666666667,
+        "sink": 1
+      },
+      {
+        "case": "band.drawPath",
+        "ns": 4650,
+        "min": 4550,
+        "max": 4900,
+        "sink": 1
+      },
+      {
+        "case": "four.axes.frame",
+        "ns": 17250,
+        "min": 17000,
+        "max": 17500,
+        "sink": 1
+      }
+    ]
+  },
+  "android-native-base": {
+    "label": "android",
+    "mode": "native-base",
+    "userAgent": "3.14.0 (stable) (Wed Nov 4 16:28:39 2026 -0800) on \"android_arm64\"",
+    "lines": [
+      {
+        "case": "linear.layout",
+        "ns": 1624.9166666666667,
+        "min": 1619.3333333333333,
+        "max": 1684.6666666666667,
+        "sink": 1
+      },
+      {
+        "case": "log.layout",
+        "ns": 7357.5,
+        "min": 7255.5,
+        "max": 7594.5,
+        "sink": 1
+      },
+      {
+        "case": "band.layout",
+        "ns": 2325.4,
+        "min": 2318.2,
+        "max": 2399.9,
+        "sink": 1
+      },
+      {
+        "case": "time.layout",
+        "ns": 6933.0,
+        "min": 6901.333333333333,
+        "max": 7646.0,
+        "sink": 1
+      },
+      {
+        "case": "explicit50.layout",
+        "ns": 3055.0,
+        "min": 3025.866666666667,
+        "max": 3106.4666666666667,
+        "sink": 1
+      },
+      {
+        "case": "linear.positions",
+        "ns": 1916.0666666666666,
+        "min": 1880.7333333333333,
+        "max": 1930.2666666666667,
+        "sink": 1
+      },
+      {
+        "case": "band.positions",
+        "ns": 2669.1,
+        "min": 2641.45,
+        "max": 2694.25,
+        "sink": 1
+      },
+      {
+        "case": "linear.drawPath",
+        "ns": 2094.2,
+        "min": 2043.3333333333333,
+        "max": 2102.3333333333335,
+        "sink": 1
+      },
+      {
+        "case": "band.drawPath",
+        "ns": 2750.05,
+        "min": 2707.4,
+        "max": 2793.9,
+        "sink": 1
+      },
+      {
+        "case": "four.axes.frame",
+        "ns": 7061.75,
+        "min": 6829.25,
+        "max": 7179.0,
+        "sink": 1
+      }
+    ]
+  },
+  "desktop-chrome-js-opt": {
+    "label": "desktop-chrome",
+    "mode": "js-opt",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "lines": [
+      {
+        "case": "linear.layout",
+        "ns": 1641.5833333333333,
+        "min": 1466.6666666666667,
+        "max": 1858.25,
+        "sink": 1
+      },
+      {
+        "case": "log.layout",
+        "ns": 3774.75,
+        "min": 3650,
+        "max": 3875,
+        "sink": 1
+      },
+      {
+        "case": "band.layout",
+        "ns": 810,
+        "min": 664.95,
+        "max": 850,
+        "sink": 1
+      },
+      {
+        "case": "time.layout",
+        "ns": 3700,
+        "min": 3600.3333333333335,
+        "max": 3866.3333333333335,
+        "sink": 1
+      },
+      {
+        "case": "explicit50.layout",
+        "ns": 1166.6666666666667,
+        "min": 1113.4,
+        "max": 1220,
+        "sink": 1
+      },
+      {
+        "case": "linear.positions",
+        "ns": 940.0666666666667,
+        "min": 526.6,
+        "max": 1326.6,
+        "sink": 1
+      },
+      {
+        "case": "band.positions",
+        "ns": 520.05,
+        "min": 494.95,
+        "max": 605,
+        "sink": 1
+      },
+      {
+        "case": "linear.drawPath",
+        "ns": 420.06666666666666,
+        "min": 353.26666666666665,
+        "max": 726.6,
+        "sink": 1
+      },
+      {
+        "case": "band.drawPath",
+        "ns": 314.95,
+        "min": 300,
+        "max": 320.05,
+        "sink": 1
+      },
+      {
+        "case": "four.axes.frame",
+        "ns": 6725.25,
+        "min": 6650,
+        "max": 6900.25,
+        "sink": 1
+      }
+    ]
+  }
+}

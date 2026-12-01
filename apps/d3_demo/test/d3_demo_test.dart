@@ -425,6 +425,18 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('ease.family.bounce')));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('easeBounceInOut'), findsOneWidget);
+
+    // Tab 23: Axis demo.
+    await tester.ensureVisible(find.text('Axis'));
+    await tester.pump();
+    await tester.tap(find.text('Axis'));
+    await tester.pump();
+    expect(
+      find.text('4-Orientation Chart Axis Studio & Canvas Renderer'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('axis.scale.band')));
+    await tester.pump();
   });
 
   testWidgets('preserves active page button state across width breakpoint', (
