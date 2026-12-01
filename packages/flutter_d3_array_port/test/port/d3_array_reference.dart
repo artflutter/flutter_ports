@@ -1364,3 +1364,28 @@ const List<int> refBlurImageExpected = <int>[
   109,
   113,
 ];
+
+const bool refInternMapDeletedBeta = true;
+const bool refInternMapDeletedMissing = false;
+const bool refInternMapHasAlpha = true;
+const int refInternMapGetGamma = 7;
+const List<(String, int)> refInternMapStrEntries = <(String, int)>[
+  ('Alpha', 3),
+  ('Gamma', 7),
+  ('bEtA', 6),
+];
+const bool refInternMapDateDeleted = true;
+const List<(int, int)> refInternMapDateEntries = <(int, int)>[
+  (978307200000, 3),
+  (1072828800000, 4),
+  (1024099200000, 99),
+];
+const bool refInternSetDeletedBeta = true;
+const bool refInternSetDeletedMissing = false;
+const List<String> refInternSetStrValues = <String>['Alpha', 'Gamma', 'bEtA'];
+const bool refInternSetDateDeleted = true;
+const List<int> refInternSetDateValues = <int>[
+  978307200000,
+  1072828800000,
+  1024099200000,
+];

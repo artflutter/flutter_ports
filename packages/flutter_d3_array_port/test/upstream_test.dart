@@ -5,7 +5,8 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter_d3_array_port/d3_array.dart' show d3ArrayVersion;
+import 'package:flutter_d3_array_port/d3_array.dart'
+    show d3ArrayVersion, internmapVersion;
 import 'package:test/test.dart';
 
 final RegExp _versionPattern = RegExp(r'^\d+\.\d+\.\d+$');
@@ -106,32 +107,50 @@ List<File> _sourceFiles(Directory root) {
 }
 
 void main() {
-  test('d3ArrayVersion is a release version', () {
+  test('upstream version constants are release versions', () {
     expect(d3ArrayVersion, matches(_versionPattern));
+    expect(internmapVersion, matches(_versionPattern));
     expect(_versionPattern.hasMatch('3.2.4'), isTrue);
     expect(_versionPattern.hasMatch('3.2.4+94d45416'), isFalse);
     expect(_versionPattern.hasMatch('v3.2.4'), isFalse);
   });
 
   final root = _repositoryRoot();
-  final manifest = root == null
-      ? null
-      : File('${root.path}/third_party/d3-array/package.json');
+  final manifests = <(String, String, String, File?)>[
+    (
+      'd3-array',
+      d3ArrayVersion,
+      'third_party/d3-array',
+      root == null
+          ? null
+          : File('${root.path}/third_party/d3-array/package.json'),
+    ),
+    (
+      'internmap',
+      internmapVersion,
+      'third_party/internmap',
+      root == null
+          ? null
+          : File('${root.path}/third_party/internmap/package.json'),
+    ),
+  ];
 
-  test(
-    'the checked-out submodule is d3-array at d3ArrayVersion',
-    () {
-      final upstream =
-          jsonDecode(manifest!.readAsStringSync()) as Map<String, Object?>;
-      expect(upstream['name'], 'd3-array');
-      expect(upstream['version'], d3ArrayVersion);
-    },
-    skip: manifest == null
-        ? 'not inside the flutter_ports repository'
-        : manifest.existsSync()
-        ? false
-        : '${manifest.path} is missing. Run `dart run melos run upstream`.',
-  );
+  for (final (name, version, _, manifest) in manifests) {
+    test(
+      'the checked-out submodule is $name at $version',
+      () {
+        final upstream =
+            jsonDecode(manifest!.readAsStringSync()) as Map<String, Object?>;
+        expect(upstream['name'], name);
+        expect(upstream['version'], version);
+      },
+      skip: manifest == null
+          ? 'not inside the flutter_ports repository'
+          : manifest.existsSync()
+          ? false
+          : '${manifest.path} is missing. Run `dart run melos run upstream`.',
+    );
+  }
 
   final sourcesFile = root == null
       ? null
@@ -150,17 +169,28 @@ void main() {
         expect(text, contains(RegExp(r'^marker: d3-array$', multiLine: true)));
       });
 
-      test('has one entry, d3-array at the version', () {
-        expect(sources, hasLength(1));
-        final entry = sources.single;
-        expect(entry['header'], 'd3-array');
-        expect(entry['version'], 'v$d3ArrayVersion');
-        expect(entry['spdx'], 'ISC');
-        expect(entry['holder'], 'Mike Bostock');
-        expect(entry['pin.kind'], 'submodule');
-        expect(entry['pin.path'], 'third_party/d3-array');
-        expect(entry['pin.commit'], matches(RegExp(r'^[0-9a-f]{40}$')));
-        expect(entry['pin.ref'], 'v$d3ArrayVersion');
+      test('has two entries: d3-array and internmap', () {
+        expect(sources, hasLength(2));
+
+        final array = sources[0];
+        expect(array['header'], 'd3-array');
+        expect(array['version'], 'v$d3ArrayVersion');
+        expect(array['spdx'], 'ISC');
+        expect(array['holder'], 'Mike Bostock');
+        expect(array['pin.kind'], 'submodule');
+        expect(array['pin.path'], 'third_party/d3-array');
+        expect(array['pin.commit'], matches(RegExp(r'^[0-9a-f]{40}$')));
+        expect(array['pin.ref'], 'v$d3ArrayVersion');
+
+        final intern = sources[1];
+        expect(intern['header'], 'internmap');
+        expect(intern['version'], 'v$internmapVersion');
+        expect(intern['spdx'], 'ISC');
+        expect(intern['holder'], 'Mike Bostock');
+        expect(intern['pin.kind'], 'submodule');
+        expect(intern['pin.path'], 'third_party/internmap');
+        expect(intern['pin.commit'], matches(RegExp(r'^[0-9a-f]{40}$')));
+        expect(intern['pin.ref'], 'v$internmapVersion');
       });
 
       test('each submodule of .gitmodules is the pin of an entry', () {
@@ -175,18 +205,19 @@ void main() {
         );
       });
 
-      final gitlink = root == null
-          ? null
-          : _gitlink(root, 'third_party/d3-array');
-      test(
-        'the gitlink of third_party/d3-array is the commit of the entry',
-        () {
-          expect(gitlink, sources.single['pin.commit']);
-        },
-        skip: gitlink == null
-            ? 'git or the third_party/d3-array gitlink is not available'
-            : false,
-      );
+      for (var i = 0; i < manifests.length; i++) {
+        final (_, _, path, _) = manifests[i];
+        final gitlink = root == null ? null : _gitlink(root, path);
+        test(
+          'the gitlink of $path is the commit of entry $i',
+          () {
+            expect(gitlink, sources[i]['pin.commit']);
+          },
+          skip: gitlink == null
+              ? 'git or the $path gitlink is not available'
+              : false,
+        );
+      }
     },
     skip: sourcesFile == null
         ? 'not inside the flutter_ports repository'

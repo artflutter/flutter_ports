@@ -13,7 +13,7 @@ d3-interpolate 3.0.1 → `packages/flutter_d3_interpolate_port` (D3 ADRs 0011 an
 `packages/flutter_d3_shape_port` (D3 ADR 0015, version 0.1.1, on pub.dev), d3-dsv 3.0.1 →
 `packages/flutter_d3_dsv_port` (D3 ADR 0028, version 0.1.0), d3-format 3.1.2 →
 `packages/flutter_d3_format_port` (D3 ADR 0016, version 0.1.1, on pub.dev), d3-array 3.2.4 →
-`packages/flutter_d3_array_port` (D3 ADR 0017, version 0.1.1, on pub.dev), d3-contour 4.0.2 →
+`packages/flutter_d3_array_port` (bundling internmap 2.0.3, D3 ADR 0017, version 0.1.2, on pub.dev), d3-contour 4.0.2 →
 `packages/flutter_d3_contour_port` (D3 ADR 0020, version 0.1.0, on pub.dev), d3-hierarchy 3.1.2 →
 `packages/flutter_d3_hierarchy_port` (D3 ADR 0018, version 0.1.0, on pub.dev), d3-quadtree 3.0.1 →
 `packages/flutter_d3_quadtree_port` (D3 ADR 0019, version 0.1.0, on pub.dev), d3-chord 3.0.1 →
@@ -73,7 +73,7 @@ longer supported. No global color installer exists. Paint options carry `ChartPa
   them. Delete these folders before `format:check`. package:test puts a part of the tests of each
   file in each shard, in the order of the file ([Tests](#tests)). A shard with no tests fails. On
   ubuntu, CI also fetches the three Chart.js submodules, `third_party/d3`, `third_party/d3-color`,
-  `third_party/d3-interpolate`, `third_party/d3-scale-chromatic`, `third_party/d3-path`, `third_party/d3-shape`, `third_party/d3-dsv`, `third_party/d3-ease`, `third_party/d3-format`, `third_party/d3-geo`, `third_party/d3-array`, `third_party/d3-axis`, `third_party/d3-chord`, `third_party/d3-contour`, `third_party/d3-delaunay`, `third_party/delaunator`, `third_party/robust-predicates`, `third_party/d3-hierarchy`, `third_party/d3-quadtree`, `third_party/d3-random`, `third_party/d3-scale`, `third_party/d3-selection`, `third_party/d3-time`, `third_party/d3-time-format`, `third_party/d3-zoom`, the two ECharts submodules, `third_party/chartjs-plugin-zoom` and
+  `third_party/d3-interpolate`, `third_party/d3-scale-chromatic`, `third_party/d3-path`, `third_party/d3-shape`, `third_party/d3-dsv`, `third_party/d3-ease`, `third_party/d3-format`, `third_party/d3-geo`, `third_party/d3-array`, `third_party/internmap`, `third_party/d3-axis`, `third_party/d3-chord`, `third_party/d3-contour`, `third_party/d3-delaunay`, `third_party/delaunator`, `third_party/robust-predicates`, `third_party/d3-hierarchy`, `third_party/d3-quadtree`, `third_party/d3-random`, `third_party/d3-scale`, `third_party/d3-selection`, `third_party/d3-time`, `third_party/d3-time-format`, `third_party/d3-zoom`, the two ECharts submodules, `third_party/chartjs-plugin-zoom` and
   `third_party/chartjs-chart-sankey` by path in each shard, for the `test/upstream_test.dart` of
   `flutter_chartjs_port`, `flutter_d3_port`, `flutter_d3_color_port`,
   `flutter_d3_interpolate_port`, `flutter_d3_scale_chromatic_port`, `flutter_d3_path_port`, `flutter_d3_shape_port`, `flutter_d3_dispatch_port`, `flutter_d3_dsv_port`, `flutter_d3_ease_port`, `flutter_d3_format_port`, `flutter_d3_geo_port`, `flutter_d3_array_port`, `flutter_d3_axis_port`, `flutter_d3_chord_port`, `flutter_d3_contour_port`, `flutter_d3_delaunay_port`, `flutter_d3_hierarchy_port`, `flutter_d3_quadtree_port`, `flutter_d3_random_port`, `flutter_d3_scale_port`, `flutter_d3_selection_port`, `flutter_d3_time_port`, `flutter_d3_time_format_port`, `flutter_d3_zoom_port`, `flutter_echarts_port`, `flutter_chartjs_plugin_zoom_port` and

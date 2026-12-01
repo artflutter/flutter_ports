@@ -1,7 +1,7 @@
 # The projects that packages/flutter_d3_array_port ports code from (D3 ADR
-# 0008). Each "// Ported from" header must name a project of this file, with
-# the same license and holder. The only entry is d3-array. flutter_d3_port
-# depends on it.
+# 0008, D3 ADR 0017). Each "// Ported from" header must name a project of this
+# file, with the same license and holder. The package ports d3-array and its
+# dependency internmap. flutter_d3_port depends on it.
 #
 # tool/check_upstream_pin.sh and the test/upstream_test.dart of this package
 # and of flutter_d3_port read this file. The pin readers skip the top-level
@@ -158,3 +158,25 @@ sources:
       - test/union-test.js
       - test/variance-test.js
       - test/zip-test.js
+
+  - header: internmap
+    version: "v2.0.3"
+    version_source: internmapVersion in packages/flutter_d3_array_port/lib/src/upstream.dart
+    url: https://github.com/mbostock/internmap
+    language: js
+    spdx: ISC
+    holder: Mike Bostock
+    pin:
+      kind: submodule
+      path: third_party/internmap
+      ref: "v2.0.3"
+      commit: 78db0b387b951c036f7a8d6580d98afd8f416a5e
+    targets:
+      - source: src/index.js
+        dart: packages/flutter_d3_array_port/lib/src/internmap.dart
+      - source: test/
+        dart: packages/flutter_d3_array_port/test/
+    files:
+      - src/index.js
+      - test/InternMap-test.js
+      - test/InternSet-test.js

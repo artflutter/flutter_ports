@@ -6,7 +6,7 @@
 # packages/flutter_d3_scale_chromatic_port, d3-path in
 # packages/flutter_d3_path_port, d3-shape in packages/flutter_d3_shape_port,
 # d3-dsv in packages/flutter_d3_dsv_port, d3-format in packages/flutter_d3_format_port, d3-geo in
-# packages/flutter_d3_geo_port, d3-array in
+# packages/flutter_d3_geo_port, d3-array (with internmap) in
 # packages/flutter_d3_array_port, d3-chord in packages/flutter_d3_chord_port,
 # d3-contour in packages/flutter_d3_contour_port, d3-delaunay (with delaunator
 # and robust-predicates) in packages/flutter_d3_delaunay_port, d3-hierarchy in
@@ -88,21 +88,3 @@ sources:
         dart: packages/flutter_d3_port/lib/src/d3/
       - source: test/
         dart: packages/flutter_d3_port/test/specs/d3/
-
-  - header: internmap
-    version: "v2.0.3"
-    version_source: the newest release tag in the range "1 - 2" of the d3-array v3.2.4 package.json:41 on 2026-10-20. The d3 v7.9.0 yarn.lock:1559-1560 also locks 2.0.3.
-    url: https://github.com/mbostock/internmap
-    language: js
-    spdx: ISC
-    holder: Mike Bostock
-    pin:
-      kind: submodule
-      path: third_party/internmap
-      ref: "v2.0.3"
-      commit: 78db0b387b951c036f7a8d6580d98afd8f416a5e
-    targets:
-      - source: src/
-        dart: packages/flutter_d3_port/lib/src/internmap/
-      - source: test/
-        dart: packages/flutter_d3_port/test/specs/internmap/

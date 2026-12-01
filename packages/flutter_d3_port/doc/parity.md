@@ -16,7 +16,7 @@ package `flutter_d3_path_port`, in the native forms of
 package `flutter_d3_shape_port`, in the native forms of
 [D3 ADR 0015](adr/0015-shape-native-forms.md). d3-format is the sixth (2026-11-26), as the
 package `flutter_d3_format_port`, in the native forms of
-[D3 ADR 0016](adr/0016-format-native-forms.md). d3-array is the seventh (2026-11-27), as the
+[D3 ADR 0016](adr/0016-format-native-forms.md). d3-array (bundling internmap) is the seventh (2026-11-27), as the
 package `flutter_d3_array_port`, in the native forms of
 [D3 ADR 0017](adr/0017-array-native-forms.md). d3-contour is ported as the
 package `flutter_d3_contour_port`, in the native forms of
@@ -112,7 +112,7 @@ The columns:
 | [d3-transition](https://github.com/d3/d3-transition/tree/v3.0.1) | v3.0.1 | 29 | 953 | 33 | 180 | 7 | ported in `flutter_d3_transition_port` ([D3 ADR 0039](adr/0039-transition-native-forms.md)): the scheduler, the lifecycle, the tweens, `active`, `interrupt` and `end` in 19 of the 29 sources; the 10 DOM sources are n/a. 83 of the 180 upstream cases pass, 97 skip (73 of them DOM cases); Node.js traces and baseline twins |
 | [d3-zoom](https://github.com/d3/d3-zoom/tree/v3.0.0) | v3.0.0 | 6 | 523 | 4 | 25 | 6/7: standalone `flutter_d3_zoom_port` ([D3 ADR 0035](adr/0035-zoom-native-forms.md)), pure Dart `d3_zoom.dart` + Flutter `D3ZoomView` | ported (`packages/flutter_d3_zoom_port`) |
 | [delaunator](https://github.com/mapbox/delaunator/tree/v5.1.0) | v5.1.0 | 1 | 607 | 1 | 14 | 5 | ported in the package `flutter_d3_delaunay_port` ([D3 ADR 0022](adr/0022-delaunay-native-forms.md)): all 14 upstream cases (including all 8 JSON fixtures) pass on the VM. |
-| [internmap](https://github.com/mbostock/internmap/tree/v2.0.3) | v2.0.3 | 1 | 61 | 2 | 8 | 2 | not started |
+| [internmap](https://github.com/mbostock/internmap/tree/v2.0.3) | v2.0.3 | 1 | 61 | 2 | 8 | 2 | ported in the package `flutter_d3_array_port` ([D3 ADR 0017](adr/0017-array-native-forms.md)): `src/index.js` and both upstream test files (8 static / 14 runtime cases, plus Node.js reference parity) pass on the VM, DDC and dart2wasm. |
 | [robust-predicates](https://github.com/mourner/robust-predicates/tree/v3.0.3) | v3.0.3 | 5 | 1085 | 1 | 8 | 5: `orient2d.js` and `util.js` (2 files, 183 lines). The other three files are `n/a` ([Notes](#notes)) | ported in the package `flutter_d3_delaunay_port` ([D3 ADR 0022](adr/0022-delaunay-native-forms.md)): `src/orient2d.js` and `src/util.js` ported (2 `orient2d`/`orient2dfast` cases including 128×128 grid and 1,000 hard fixtures pass on the VM); `src/incircle.js`, `src/insphere.js` and `src/orient3d.js` are `n/a: unused by d3-delaunay and delaunator` (6 upstream cases skip). |
 | **All 34 repositories** | | **568** | **22216** | **434** | **3837** | | |
 | **Without the `d3` bundle** | | **567** | **22186** | **432** | **3835** | | |

@@ -141,7 +141,8 @@ for the complete 20-case breakdown including baseline vs optimized).
 
 ## Upstream
 
-- Upstream: [d3/d3-array](https://github.com/d3/d3-array) `v3.2.4` (`d3ArrayVersion`).
+- Upstream: [d3/d3-array](https://github.com/d3/d3-array) `v3.2.4` (`d3ArrayVersion`) and
+  [mbostock/internmap](https://github.com/mbostock/internmap) `v2.0.3` (`internmapVersion`).
 - Differences from upstream: [doc/differences.md](https://github.com/artflutter/flutter_ports/blob/main/packages/flutter_d3_array_port/doc/differences.md).
 - Full benchmark report: [doc/performance.md](https://github.com/artflutter/flutter_ports/blob/main/packages/flutter_d3_array_port/doc/performance.md).
 

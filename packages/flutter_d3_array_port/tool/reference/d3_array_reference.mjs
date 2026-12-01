@@ -31,6 +31,7 @@ registerHooks({
 const d3 = await import(
   pathToFileURL(path.join(repoRoot, "third_party/d3-array/src/index.js")).href
 );
+const {InternMap, InternSet} = await import(internmapUrl);
 
 function fmtDouble(x) {
   if (x === undefined || x === null) return "null";
@@ -169,6 +170,53 @@ const binA = d3.bin()(sampleA);
 const binScott = d3.bin().thresholds(d3.thresholdScott)(sampleA);
 const binFD = d3.bin().thresholds(d3.thresholdFreedmanDiaconis)(sampleA);
 
+// 3. internmap v2.0.3 Node.js reference parity traces
+const imStr = new InternMap(
+  [
+    ["Alpha", 1],
+    ["Beta", 2],
+    ["alpha", 3],
+    ["Gamma", 4],
+    ["BETA", 5],
+  ],
+  (k) => k.toLowerCase(),
+);
+const imStrDeletedBeta = imStr.delete("beta");
+const imStrDeletedMissing = imStr.delete("delta");
+imStr.set("bEtA", 6);
+imStr.set("GAMMA", 7);
+const imStrEntries = [...imStr.entries()];
+const imStrHasAlpha = imStr.has("ALPHA");
+const imStrGetGamma = imStr.get("gamma");
+
+const imDateMs = [
+  Date.UTC(2001, 0, 1),
+  Date.UTC(2002, 5, 15),
+  Date.UTC(2001, 0, 1),
+  Date.UTC(2003, 11, 31),
+];
+const imDate = new InternMap(
+  imDateMs.map((ms, i) => [new Date(ms), i + 1]),
+);
+const imDateDeleted = imDate.delete(new Date(Date.UTC(2002, 5, 15)));
+imDate.set(new Date(Date.UTC(2002, 5, 15)), 99);
+const imDateEntries = [...imDate.entries()].map(([d, v]) => [d.getTime(), v]);
+
+const isStr = new InternSet(
+  ["Alpha", "Beta", "alpha", "Gamma", "BETA"],
+  (v) => v.toLowerCase(),
+);
+const isStrDeletedBeta = isStr.delete("beta");
+const isStrDeletedMissing = isStr.delete("delta");
+isStr.add("bEtA");
+isStr.add("ALPHA");
+const isStrValues = [...isStr.values()];
+
+const isDate = new InternSet(imDateMs.map((ms) => new Date(ms)));
+const isDateDeleted = isDate.delete(new Date(Date.UTC(2002, 5, 15)));
+isDate.add(new Date(Date.UTC(2002, 5, 15)));
+const isDateValues = [...isDate.values()].map((d) => d.getTime());
+
 const refLines = [
   "// Original code, not ported from d3-array: generated Node.js reference data.",
   "",
@@ -286,6 +334,27 @@ const refLines = [
   "];",
   "const List<int> refBlurImageExpected = <int>[",
   "  " + imgExpected.join(", "),
+  "];",
+  "",
+  `const bool refInternMapDeletedBeta = ${imStrDeletedBeta};`,
+  `const bool refInternMapDeletedMissing = ${imStrDeletedMissing};`,
+  `const bool refInternMapHasAlpha = ${imStrHasAlpha};`,
+  `const int refInternMapGetGamma = ${imStrGetGamma};`,
+  "const List<(String, int)> refInternMapStrEntries = <(String, int)>[",
+  ...imStrEntries.map(([k, v]) => `  ('${k}', ${v}),`),
+  "];",
+  `const bool refInternMapDateDeleted = ${imDateDeleted};`,
+  "const List<(int, int)> refInternMapDateEntries = <(int, int)>[",
+  ...imDateEntries.map(([ms, v]) => `  (${ms}, ${v}),`),
+  "];",
+  `const bool refInternSetDeletedBeta = ${isStrDeletedBeta};`,
+  `const bool refInternSetDeletedMissing = ${isStrDeletedMissing};`,
+  "const List<String> refInternSetStrValues = <String>[",
+  ...isStrValues.map((v) => `  '${v}',`),
+  "];",
+  `const bool refInternSetDateDeleted = ${isDateDeleted};`,
+  "const List<int> refInternSetDateValues = <int>[",
+  ...isDateValues.map((ms) => `  ${ms},`),
   "];",
   "",
 ];

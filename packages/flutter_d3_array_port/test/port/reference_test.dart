@@ -137,4 +137,78 @@ void main() {
     blurImage(img, 1.5, 1);
     expect(img.data, refBlurImageExpected);
   });
+
+  test('InternMap and InternSet match Node.js upstream internmap v2.0.3', () {
+    final imStr = InternMap<String, int, String>(
+      key: (k) => k.toLowerCase(),
+      entries: const <(String, int)>[
+        ('Alpha', 1),
+        ('Beta', 2),
+        ('alpha', 3),
+        ('Gamma', 4),
+        ('BETA', 5),
+      ],
+    );
+    expect(imStr.remove('beta') != null, refInternMapDeletedBeta);
+    expect(imStr.remove('delta') != null, refInternMapDeletedMissing);
+    imStr['bEtA'] = 6;
+    imStr['GAMMA'] = 7;
+    expect(
+      imStr.entries.map((e) => (e.key, e.value)).toList(),
+      refInternMapStrEntries,
+    );
+    expect(imStr.containsKey('ALPHA'), refInternMapHasAlpha);
+    expect(imStr['gamma'], refInternMapGetGamma);
+
+    final imDateMs = <int>[
+      DateTime.utc(2001).millisecondsSinceEpoch,
+      DateTime.utc(2002, 6, 15).millisecondsSinceEpoch,
+      DateTime.utc(2001).millisecondsSinceEpoch,
+      DateTime.utc(2003, 12, 31).millisecondsSinceEpoch,
+    ];
+    final imDate = InternMap.dates<int>(
+      entries: <(DateTime, int)>[
+        for (var i = 0; i < imDateMs.length; ++i)
+          (
+            DateTime.fromMillisecondsSinceEpoch(imDateMs[i], isUtc: true),
+            i + 1,
+          ),
+      ],
+    );
+    expect(
+      imDate.remove(DateTime.utc(2002, 6, 15)) != null,
+      refInternMapDateDeleted,
+    );
+    imDate[DateTime.utc(2002, 6, 15)] = 99;
+    expect(
+      imDate.entries
+          .map((e) => (e.key.millisecondsSinceEpoch, e.value))
+          .toList(),
+      refInternMapDateEntries,
+    );
+
+    final isStr = InternSet<String, String>(
+      key: (v) => v.toLowerCase(),
+      values: const <String>['Alpha', 'Beta', 'alpha', 'Gamma', 'BETA'],
+    );
+    expect(isStr.remove('beta'), refInternSetDeletedBeta);
+    expect(isStr.remove('delta'), refInternSetDeletedMissing);
+    isStr
+      ..add('bEtA')
+      ..add('ALPHA');
+    expect(isStr.toList(), refInternSetStrValues);
+
+    final isDate = InternSet.dates(
+      values: <DateTime>[
+        for (final ms in imDateMs)
+          DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true),
+      ],
+    );
+    expect(isDate.remove(DateTime.utc(2002, 6, 15)), refInternSetDateDeleted);
+    isDate.add(DateTime.utc(2002, 6, 15));
+    expect(
+      isDate.map((d) => d.millisecondsSinceEpoch).toList(),
+      refInternSetDateValues,
+    );
+  });
 }
