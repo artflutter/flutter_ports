@@ -33,3 +33,7 @@ use other licenses or name other holders. Their notices go into [LICENSE](LICENS
 their code starts. This project is not affiliated with the D3 project.
 
 The bundle also exports [flutter_d3_dispatch_port](../flutter_d3_dispatch_port): fully typed `Dispatch<T>`, namespaced listeners and isolated copies (D3 ADR 0029).
+
+The bundle also exports [flutter_d3_timer_port](../flutter_d3_timer_port):
+typed frame timers, drift-corrected intervals and timeouts with an injectable
+clock (D3 ADR 0030). The standalone Flutter barrel adds a Ticker bridge.

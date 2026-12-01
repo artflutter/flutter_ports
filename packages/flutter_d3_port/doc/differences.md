@@ -23,3 +23,6 @@ the rows of the files of `packages/flutter_d3_port`. It has no rows yet.
 
 The d3-dispatch native API and performance forms are recorded in
 [its differences](../../flutter_d3_dispatch_port/doc/differences.md), D3 ADR 0029.
+
+The d3-timer clock, typed API and deterministic test adaptations are recorded
+in [its differences](../../flutter_d3_timer_port/doc/differences.md), D3 ADR 0030.

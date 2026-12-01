@@ -1,0 +1,35 @@
+{
+  "label": "firefox-final",
+  "mode": "js-base",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:161.0) Gecko/20100101 Firefox/161.0",
+  "lines": [
+    {
+      "case": "flush.1000",
+      "ns": 7300,
+      "min": 5100,
+      "max": 37100,
+      "sink": 100000000
+    },
+    {
+      "case": "now.cached",
+      "ns": 18,
+      "min": 13,
+      "max": 434,
+      "sink": 110000000
+    },
+    {
+      "case": "restart",
+      "ns": 81,
+      "min": 32,
+      "max": 481,
+      "sink": 110000000
+    },
+    {
+      "case": "stop.restart",
+      "ns": 96,
+      "min": 50,
+      "max": 743,
+      "sink": 110000000
+    }
+  ]
+}

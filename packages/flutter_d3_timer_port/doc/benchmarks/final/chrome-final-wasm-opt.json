@@ -1,0 +1,35 @@
+{
+  "label": "chrome-final",
+  "mode": "wasm-opt",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "lines": [
+    {
+      "case": "flush.1000",
+      "ns": 1510,
+      "min": 1500,
+      "max": 1520.1,
+      "sink": 100000000
+    },
+    {
+      "case": "now.cached",
+      "ns": 5.101,
+      "min": 5,
+      "max": 6.3,
+      "sink": 110000000
+    },
+    {
+      "case": "restart",
+      "ns": 7.7,
+      "min": 7.299,
+      "max": 8.201,
+      "sink": 110000000
+    },
+    {
+      "case": "stop.restart",
+      "ns": 9.4,
+      "min": 8.9,
+      "max": 10.1,
+      "sink": 110000000
+    }
+  ]
+}

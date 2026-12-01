@@ -198,3 +198,7 @@ CSV, TSV and custom delimiters: [flutter_d3_dsv_port](../../flutter_d3_dsv_port/
 with generic row conversion and sealed automatic cell types (D3 ADR 0028).
 
 The bundle also exports [flutter_d3_dispatch_port](../../flutter_d3_dispatch_port): fully typed `Dispatch<T>`, namespaced listeners and isolated copies (D3 ADR 0029).
+
+The bundle also exports [flutter_d3_timer_port](../../flutter_d3_timer_port):
+typed frame timers, intervals and timeouts with an injectable monotonic clock
+and a Flutter Ticker bridge (D3 ADR 0030).

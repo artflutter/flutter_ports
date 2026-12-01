@@ -1,0 +1,35 @@
+{
+  "label": "ios",
+  "mode": "native-opt",
+  "userAgent": "3.14.0-315.3.beta (beta) (Thu Oct 22 14:42:43 2026 -0700) on \"ios_arm64\"",
+  "lines": [
+    {
+      "case": "flush.1000",
+      "ns": 2895.8,
+      "min": 2887.6,
+      "max": 3425.1,
+      "sink": 100000000
+    },
+    {
+      "case": "now.cached",
+      "ns": 2.622,
+      "min": 2.509,
+      "max": 2.667,
+      "sink": 110000000
+    },
+    {
+      "case": "restart",
+      "ns": 5.729,
+      "min": 5.649,
+      "max": 5.75,
+      "sink": 110000000
+    },
+    {
+      "case": "stop.restart",
+      "ns": 8.181,
+      "min": 8.145,
+      "max": 8.457,
+      "sink": 110000000
+    }
+  ]
+}

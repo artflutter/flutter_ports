@@ -2066,3 +2066,13 @@ All four upstream spec files and embedded fixtures run on VM, JS and Wasm.
 `apply`, and isolated `copy`. Both source modules and all 36 upstream cases are tracked.
 The D3 demo has a Dispatch tab with bounded history and repaint-driven animation.
 The package participates in headers, VM, browser, pin and Pages checks.
+
+## d3-timer
+
+`packages/flutter_d3_timer_port` ports d3-timer 3.0.1 (D3 ADR 0030).
+`d3_timer.dart` is pure Dart; `flutter_d3_timer_port.dart` adds FlutterTimerClock.
+All 42 upstream cases use a fake clock on VM, Chrome JS and Wasm; Node traces
+and baseline twins cover queue order. `apps/d3_demo?tab=timer` uses a Ticker,
+repaint-only animation and throttled readouts, stopping timers on tab changes.
+The upstream pin has its own Python check alongside the existing shell checks;
+this port adds no shell files. License and REUSE retain only Mike Bostock.

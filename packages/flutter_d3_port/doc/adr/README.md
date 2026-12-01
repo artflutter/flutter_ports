@@ -32,4 +32,5 @@ The list below comes from the header of each ADR (`dart run tool/adr_index.dart`
 - [0027](0027-scale-native-forms.md) Native forms of d3-scale: accepted.
 - [0028](0028-dsv-native-forms.md) Native forms of d3-dsv: accepted.
 - [0029](0029-dispatch-native-forms.md) Native forms of d3-dispatch: accepted.
+- [0030](0030-timer-native-forms.md) Native forms of d3-timer: accepted.
 <!-- adr-index:end -->

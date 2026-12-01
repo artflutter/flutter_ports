@@ -186,7 +186,7 @@ Thus each D3 ADR states the rules that it takes:
 | 2.11 | Dates and time zones | 3 | no ADR file yet |
 | 2.12 | `new Function` in d3-dsv | 3 | no ADR file yet |
 | 2.13 | Image snapshots | 5 | no ADR file yet |
-| 2.14 | Timers and frames | 6 | no ADR file yet |
+| 2.14 | [D3 ADR 0030: Timers and frames](adr/0030-timer-native-forms.md) | 6 | accepted 2026-12-01 |
 | 2.15 | DOM layer, after the design document `doc/dom-layer.md` | 7 | no ADR file yet |
 | 2.16 | d3-transition's prototype patch | 7 | no ADR file yet |
 | 2.17 | Fetch | 7 | no ADR file yet |

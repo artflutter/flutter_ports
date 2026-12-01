@@ -1,0 +1,35 @@
+{
+  "label": "android",
+  "mode": "native-base",
+  "userAgent": "3.14.0-315.3.beta (beta) (Thu Oct 22 14:42:43 2026 -0700) on \"android_arm64\"",
+  "lines": [
+    {
+      "case": "flush.1000",
+      "ns": 5207.1,
+      "min": 5182.0,
+      "max": 5540.9,
+      "sink": 100000000
+    },
+    {
+      "case": "now.cached",
+      "ns": 3.827,
+      "min": 3.746,
+      "max": 3.869,
+      "sink": 110000000
+    },
+    {
+      "case": "restart",
+      "ns": 9.332,
+      "min": 9.303,
+      "max": 9.397,
+      "sink": 110000000
+    },
+    {
+      "case": "stop.restart",
+      "ns": 13.569,
+      "min": 13.528,
+      "max": 13.628,
+      "sink": 110000000
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "label": "android-firefox-final",
+  "mode": "wasm-opt",
+  "userAgent": "Mozilla/5.0 (Android 17; Mobile; rv:160.0) Gecko/160.0 Firefox/160.0",
+  "lines": [
+    {
+      "case": "flush.1000",
+      "ns": 2100,
+      "min": 2000,
+      "max": 2200,
+      "sink": 100000000
+    },
+    {
+      "case": "now.cached",
+      "ns": 6,
+      "min": 5,
+      "max": 7,
+      "sink": 110000000
+    },
+    {
+      "case": "restart",
+      "ns": 13,
+      "min": 13,
+      "max": 15,
+      "sink": 110000000
+    },
+    {
+      "case": "stop.restart",
+      "ns": 19,
+      "min": 18,
+      "max": 19,
+      "sink": 110000000
+    }
+  ]
+}

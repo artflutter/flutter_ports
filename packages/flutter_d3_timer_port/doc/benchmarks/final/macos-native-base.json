@@ -1,0 +1,35 @@
+{
+  "label": "macos",
+  "mode": "native-base",
+  "userAgent": "3.14.0-315.3.beta (beta) (Thu Oct 22 14:42:43 2026 -0700) on \"macos_arm64\"",
+  "lines": [
+    {
+      "case": "flush.1000",
+      "ns": 2337.1,
+      "min": 2311.6,
+      "max": 2359.7,
+      "sink": 100000000
+    },
+    {
+      "case": "now.cached",
+      "ns": 2.682,
+      "min": 2.605,
+      "max": 2.707,
+      "sink": 110000000
+    },
+    {
+      "case": "restart",
+      "ns": 6.505,
+      "min": 6.393,
+      "max": 6.73,
+      "sink": 110000000
+    },
+    {
+      "case": "stop.restart",
+      "ns": 9.526,
+      "min": 9.356,
+      "max": 9.566,
+      "sink": 110000000
+    }
+  ]
+}

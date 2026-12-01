@@ -1,0 +1,24 @@
+name: flutter_d3_timer_port
+description: >-
+  Fully typed d3-timer 3.0.1 in native Dart: synchronized animation timers,
+  intervals and timeouts, an injectable clock, and a Flutter vsync bridge.
+version: 0.1.0
+repository: https://github.com/artflutter/flutter_ports/tree/main/packages/flutter_d3_timer_port
+issue_tracker: https://github.com/artflutter/flutter_ports/issues
+topics:
+  - d3
+  - animation
+  - timer
+  - visualization
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+resolution: workspace
+dependencies:
+  flutter:
+    sdk: flutter
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  test: ^1.32.0
+  very_good_analysis: ^11.0.0

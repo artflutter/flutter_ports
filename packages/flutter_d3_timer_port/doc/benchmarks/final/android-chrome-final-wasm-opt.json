@@ -1,0 +1,35 @@
+{
+  "label": "android-chrome-final",
+  "mode": "wasm-opt",
+  "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+  "lines": [
+    {
+      "case": "flush.1000",
+      "ns": 2070,
+      "min": 2060,
+      "max": 2089.9,
+      "sink": 100000000
+    },
+    {
+      "case": "now.cached",
+      "ns": 9.5,
+      "min": 9.3,
+      "max": 9.7,
+      "sink": 110000000
+    },
+    {
+      "case": "restart",
+      "ns": 15.099,
+      "min": 15,
+      "max": 15.201,
+      "sink": 110000000
+    },
+    {
+      "case": "stop.restart",
+      "ns": 19.7,
+      "min": 19.699,
+      "max": 19.8,
+      "sink": 110000000
+    }
+  ]
+}

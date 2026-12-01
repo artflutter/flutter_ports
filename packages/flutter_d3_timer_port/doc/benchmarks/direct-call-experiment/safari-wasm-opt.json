@@ -1,0 +1,35 @@
+{
+  "label": "safari",
+  "mode": "wasm-opt",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Safari/605.1.15",
+  "lines": [
+    {
+      "case": "flush.1000",
+      "ns": 1300,
+      "min": 1200,
+      "max": 1400,
+      "sink": 100000000
+    },
+    {
+      "case": "now.cached",
+      "ns": 2,
+      "min": 2,
+      "max": 3,
+      "sink": 110000000
+    },
+    {
+      "case": "restart",
+      "ns": 5,
+      "min": 5,
+      "max": 6,
+      "sink": 110000000
+    },
+    {
+      "case": "stop.restart",
+      "ns": 7,
+      "min": 7,
+      "max": 8,
+      "sink": 110000000
+    }
+  ]
+}

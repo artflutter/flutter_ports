@@ -1,0 +1,30 @@
+marker: d3-timer
+
+sources:
+  - header: d3-timer
+    version: "v3.0.1"
+    version_source: d3TimerVersion in packages/flutter_d3_timer_port/lib/src/upstream.dart
+    url: https://github.com/d3/d3-timer
+    language: js
+    spdx: ISC
+    holder: Mike Bostock
+    pin:
+      kind: submodule
+      path: third_party/d3-timer
+      ref: "v3.0.1"
+      commit: 441e45b3f582762cd20035d47b40e9759ed1b235
+    targets:
+      - source: src/
+        dart: packages/flutter_d3_timer_port/lib/src/
+      - source: test/
+        dart: packages/flutter_d3_timer_port/test/
+    files:
+      - src/index.js
+      - src/timer.js
+      - src/timeout.js
+      - src/interval.js
+      - test/now-test.js
+      - test/timer-test.js
+      - test/timerFlush-test.js
+      - test/timeout-test.js
+      - test/interval-test.js

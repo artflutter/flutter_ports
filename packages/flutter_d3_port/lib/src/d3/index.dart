@@ -26,3 +26,4 @@ export 'package:flutter_d3_scale_port/d3_scale.dart';
 export 'package:flutter_d3_shape_port/d3_shape.dart';
 export 'package:flutter_d3_time_format_port/d3_time_format.dart';
 export 'package:flutter_d3_time_port/d3_time.dart';
+export 'package:flutter_d3_timer_port/d3_timer.dart';
