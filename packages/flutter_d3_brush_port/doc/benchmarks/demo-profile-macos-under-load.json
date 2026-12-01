@@ -1,0 +1,10 @@
+{
+  "profile": "brush-demo-2400",
+  "frames": 604,
+  "build_p50_us": 717,
+  "build_p95_us": 1226,
+  "raster_p50_us": 584,
+  "raster_p95_us": 640,
+  "over_60hz": 0,
+  "over_120hz": 1
+}

@@ -1,0 +1,28 @@
+{
+  "label": "chrome",
+  "mode": "js-base",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "lines": [
+    {
+      "case": "resize.pointer",
+      "ns": 11.747519435351883,
+      "min": 11.188113747954173,
+      "max": 17.66123670212766,
+      "sink": 1
+    },
+    {
+      "case": "hitTest",
+      "ns": 3.8266150383902566,
+      "min": 3.774904024357956,
+      "max": 4.00760358750331,
+      "sink": 1
+    },
+    {
+      "case": "filter.2400",
+      "ns": 2.253794362661189,
+      "min": 2.196736277530526,
+      "max": 2.3536460116398494,
+      "sink": 1
+    }
+  ]
+}

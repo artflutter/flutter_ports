@@ -211,14 +211,20 @@ The bundle exports `flutter_d3_polygon_port`: the five d3-polygon 3.0.1 geometry
 operations with `PolygonPoint` double records and zero runtime dependencies
 (D3 ADR 0033). The demo includes a Polygon tab with draggable vertices.
 
-The bundle exports `flutter_d3_drag_port` (D3 ADR 0038): typed `DragBehavior<T>`,
-immutable `DragEvent<T>`, subject offsets, concurrent pointers and gesture-local
-dispatch. The standalone Flutter library adds `D3DragController<T>` and
-`D3DragGestureDetector<T>`. All six source modules and the upstream export test
-are ported; native tests and Node reference traces cover the DOM-free adaptation.
-
 The bundle also exports [flutter_d3_fetch_port](../../flutter_d3_fetch_port): pure-Dart
 typed HTTP data loaders (`text`, `buffer`/`bytes`, `blob`/`D3Blob`, `json`/`jsonAs`,
 `dsv`/`csv`/`tsv` + `*As`, `xml`/`html`/`svg`, `FetchRequestInit`, `FetchStatusException`)
 with injectable `http.Client`, plus Flutter `ui.Image` decoding and `AssetBundle`
 helpers (D3 ADR 0036).
+
+The standalone `flutter_d3_brush_port` implements d3-brush 3.0.0 with a pure Dart
+selection state machine and native Flutter Canvas integration (D3 ADR 0037).
+It supports xy/x/y selections, eight resize handles, typed events, timed moves
+and allocation-free batch point filtering. `apps/d3_demo?tab=brush` demonstrates
+2,400-point scatter brushing and a shared time-series overview.
+
+The bundle exports `flutter_d3_drag_port` (D3 ADR 0038): typed `DragBehavior<T>`,
+immutable `DragEvent<T>`, subject offsets, concurrent pointers and gesture-local
+dispatch. The standalone Flutter library adds `D3DragController<T>` and
+`D3DragGestureDetector<T>`. All six source modules and the upstream export test
+are ported; native tests and Node reference traces cover the DOM-free adaptation.

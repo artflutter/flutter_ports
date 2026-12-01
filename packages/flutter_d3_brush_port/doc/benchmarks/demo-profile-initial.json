@@ -1,0 +1,20 @@
+{
+  "macos": {
+    "frames": 599,
+    "build_p50_us": 719,
+    "build_p95_us": 1263,
+    "raster_p50_us": 575,
+    "raster_p95_us": 645,
+    "over_60hz": 0,
+    "over_120hz": 0
+  },
+  "android": {
+    "frames": 597,
+    "build_p50_us": 3048,
+    "build_p95_us": 4242,
+    "raster_p50_us": 2887,
+    "raster_p95_us": 4006,
+    "over_60hz": 0,
+    "over_120hz": 0
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "label": "android-chrome",
+  "mode": "wasm-opt",
+  "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+  "lines": [
+    {
+      "case": "resize.pointer",
+      "ns": 7.466566969196919,
+      "min": 7.30541804180418,
+      "max": 15.846311193619362,
+      "sink": 1
+    },
+    {
+      "case": "hitTest",
+      "ns": 9.04495639092017,
+      "min": 8.926531078610603,
+      "max": 9.164571907373553,
+      "sink": 1
+    },
+    {
+      "case": "filter.2400",
+      "ns": 1.890383813099708,
+      "min": 1.8773466833541927,
+      "max": 1.942532332081769,
+      "sink": 1
+    }
+  ]
+}

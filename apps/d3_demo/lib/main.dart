@@ -3,6 +3,7 @@
 import 'package:d3_demo/device_pixel_scroll.dart';
 import 'package:d3_demo/pages/array_page.dart';
 import 'package:d3_demo/pages/axis_page.dart';
+import 'package:d3_demo/pages/brush_page.dart';
 import 'package:d3_demo/pages/chord_page.dart';
 import 'package:d3_demo/pages/chromatic_page.dart';
 import 'package:d3_demo/pages/color_page.dart';
@@ -57,7 +58,8 @@ void main() {
     'axis' => 23,
     'zoom' => 24,
     'fetch' => 25,
-    'drag' => 26,
+    'brush' => 26,
+    'drag' => 27,
     _ => 0,
   };
   runApp(D3DemoApp(initialTab: tab));
@@ -71,11 +73,12 @@ class const D3DemoApp({
   /// `11` = Delaunay, `12` = Time, `13` = Time Format, `14` = Random,
   /// `15` = Geo, `16` = DSV, `17` = Scale, `18` = Dispatch, `19` = Timer,
   /// `20` = Ease, `21` = Force, `22` = Polygon, `23` = Axis, `24` = Zoom,
-  /// `25` = Fetch, `26` = Drag).
+  /// `25` = Fetch, `26` = Brush,
+  /// `27` = Drag).
   final int initialTab = 0,
   super.key,
 }) extends StatefulWidget {
-  /// Creates the demo app starting on [initialTab] (`0..26`).
+  /// Creates the demo app starting on [initialTab] (`0..27`).
   this;
 
   @override
@@ -84,7 +87,7 @@ class const D3DemoApp({
 
 class _D3DemoAppState() extends State<D3DemoApp> {
   final GlobalKey _bodyKey = GlobalKey();
-  late int _index = widget.initialTab.clamp(0, 26);
+  late int _index = widget.initialTab.clamp(0, 27);
 
   // The pages that were shown once. The stack builds a page at its first
   // visit and keeps it after that.
@@ -133,6 +136,7 @@ class _D3DemoAppState() extends State<D3DemoApp> {
     ('Axis', 'd3-axis', Icons.straighten_outlined, Icons.straighten),
     ('Zoom', 'd3-zoom', Icons.zoom_in_outlined, Icons.zoom_in),
     ('Fetch', 'd3-fetch', Icons.cloud_download_outlined, Icons.cloud_download),
+    ('Brush', 'd3-brush', Icons.crop_free_outlined, Icons.crop_free),
     ('Drag', 'd3-drag', Icons.touch_app_outlined, Icons.touch_app),
   ];
 
@@ -163,6 +167,7 @@ class _D3DemoAppState() extends State<D3DemoApp> {
     AxisDemoPage(),
     ZoomDemoPage(),
     FetchDemoPage(),
+    BrushDemoPage(),
     DragDemoPage(),
   ];
 

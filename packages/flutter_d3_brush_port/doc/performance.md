@@ -1,0 +1,164 @@
+# Brush performance
+
+Measured 2026-12-01 with Flutter 3.50.0-0.4.pre / Dart 3.14.0-315.3.beta.
+Native targets: macOS 27 arm64 and Pixel 8a Android 17. Browser versions and full
+raw benchmark summaries are in `benchmarks/*.json`; Node reference engine is
+v24.22.1 darwin-arm64. iPhone target is iOS 27.3.
+
+## Method and baseline
+
+Before implementation optimization, a nested-list resize microbenchmark on
+Dart 3.13.7 ran
+1,000,000 updates per batch: 50,097 / 8,317 / 17,577 / 6,517 / 6,747 / 3,836 µs
+(six JIT batches, including warmup). This exploratory result is not compared to
+the full controller below because it excludes dispatch, hit testing and input
+state. Its source is `tool/bench/exploratory_baseline.dart`.
+The reproducible paired baseline freezes the same state machine with
+eager immutable snapshots and an allocating selected-index filtering pass in
+`test/support/baseline`. The optimized form keeps lazy snapshots, scalar double
+bounds and a single unboxed filtering pass. Twins exercise 200 randomized inputs.
+
+`tool/bench/run_bench.dart cli|web|native <output-directory>` builds the matrix.
+Each workload warms for 150 ms, calibrates batches to approximately 16 ms,
+and records nine batches; tables show the median, with ranges below. JS is
+dart2js `-O4`, Wasm is `-O2`, native apps use `--release`. The resize and hit-test
+workloads perform 1,024 operations per call. Filtering scans 2,400 points; its
+normalized values are nanoseconds **per point**, not per whole buffer.
+
+The baseline and optimized variants receive identical coordinate sequences and
+consume checksums. No event listeners are installed in these arithmetic tests.
+Snapshot/event delivery intentionally allocates immutable values when observed.
+Canvas code retains Paint and Float32List buffers and uses drawRawPoints, with
+no per-frame List, Path, Rect or Paint construction in the painters.
+
+These are local measurements, not universal throughput guarantees. Some runs
+overlapped builds on this shared development machine; large min/max spreads,
+especially desktop Firefox, should not be interpreted as algorithmic changes.
+Hit testing uses the same scalar comparisons in both forms and has no claimed
+speedup. Browser compile/runtime costs are excluded from timed batches.
+
+## Summary
+
+| Runtime | Resize baseline → optimized (ns) | Hit test baseline → optimized (ns) | Filter baseline → optimized (ns/point) |
+|---|---:|---:|---:|
+| macOS Dart AOT | 9.60 → 6.61 | 7.06 → 7.11 | 2.73 → 1.41 |
+| Node dart2js | 10.89 → 7.74 | 3.67 → 3.62 | 2.38 → 1.77 |
+| Node dart2wasm | 9.33 → 5.31 | 6.13 → 5.82 | 2.12 → 1.66 |
+| macOS Flutter release | 13.59 → 9.30 | 10.54 → 10.90 | 3.76 → 1.95 |
+| Pixel 8a Flutter release | 14.98 → 9.05 | 9.11 → 9.20 | 2.94 → 1.64 |
+| iPhone Flutter release | 6.60 → 4.78 | 4.91 → 4.89 | 1.71 → 0.94 |
+| Chrome desktop js | 11.75 → 8.20 | 3.83 → 3.70 | 2.25 → 2.27 |
+| Chrome desktop wasm | 10.65 → 6.68 | 6.63 → 6.30 | 2.71 → 1.52 |
+| Firefox desktop js | 157.51 → 43.86 | 27.90 → 27.67 | 15.67 → 7.72 |
+| Firefox desktop wasm | 260.42 → 53.99 | 51.40 → 36.54 | 8.10 → 6.54 |
+| Safari desktop js | 15.65 → 11.59 | 8.16 → 8.14 | 1.39 → 1.86 |
+| Safari desktop wasm | 6.78 → 4.85 | 5.42 → 5.31 | 2.13 → 2.03 |
+| Chrome Android js | 24.41 → 18.72 | 14.07 → 13.99 | 4.59 → 3.97 |
+| Chrome Android wasm | 13.45 → 7.47 | 9.13 → 9.04 | 3.10 → 1.89 |
+| Firefox Android js | 34.39 → 19.88 | 16.82 → 15.96 | 3.18 → 3.02 |
+| Firefox Android wasm | 14.00 → 10.45 | 13.13 → 12.46 | 3.94 → 2.54 |
+
+## Full paired measurements
+
+| Runtime | Case | Baseline median [min, max] ns | Optimized median [min, max] ns | Speedup |
+|---|---|---:|---:|---:|
+| macOS Dart AOT | resize.pointer | 9.60 [9.40, 10.08] | 6.61 [6.54, 6.79] | 1.45× |
+| macOS Dart AOT | hitTest | 7.06 [6.95, 7.37] | 7.11 [6.93, 7.27] | 0.99× |
+| macOS Dart AOT | filter.2400 | 2.73 [2.68, 2.83] | 1.41 [1.37, 1.45] | 1.94× |
+| Node dart2js | resize.pointer | 10.89 [10.66, 11.08] | 7.74 [7.61, 8.11] | 1.41× |
+| Node dart2js | hitTest | 3.67 [3.66, 4.07] | 3.62 [3.57, 3.82] | 1.01× |
+| Node dart2js | filter.2400 | 2.38 [2.33, 2.58] | 1.77 [1.73, 1.84] | 1.34× |
+| Node dart2wasm | resize.pointer | 9.33 [8.81, 10.06] | 5.31 [5.21, 5.35] | 1.76× |
+| Node dart2wasm | hitTest | 6.13 [6.03, 6.25] | 5.82 [5.76, 5.92] | 1.05× |
+| Node dart2wasm | filter.2400 | 2.12 [2.00, 3.84] | 1.66 [1.63, 2.24] | 1.28× |
+| macOS Flutter release | resize.pointer | 13.59 [12.53, 15.03] | 9.30 [8.96, 9.90] | 1.46× |
+| macOS Flutter release | hitTest | 10.54 [10.02, 14.32] | 10.90 [9.63, 31.37] | 0.97× |
+| macOS Flutter release | filter.2400 | 3.76 [3.61, 3.88] | 1.95 [1.89, 2.11] | 1.93× |
+| Pixel 8a Flutter release | resize.pointer | 14.98 [14.15, 17.00] | 9.05 [9.01, 9.15] | 1.66× |
+| Pixel 8a Flutter release | hitTest | 9.11 [8.98, 9.17] | 9.20 [9.03, 9.39] | 0.99× |
+| Pixel 8a Flutter release | filter.2400 | 2.94 [2.93, 2.94] | 1.64 [1.63, 1.68] | 1.79× |
+| iPhone Flutter release | resize.pointer | 6.60 [6.57, 6.63] | 4.78 [4.61, 4.94] | 1.38× |
+| iPhone Flutter release | hitTest | 4.91 [4.73, 5.04] | 4.89 [4.85, 4.92] | 1.00× |
+| iPhone Flutter release | filter.2400 | 1.71 [1.50, 1.78] | 0.94 [0.90, 1.01] | 1.82× |
+| Chrome desktop js | resize.pointer | 11.75 [11.19, 17.66] | 8.20 [8.09, 8.57] | 1.43× |
+| Chrome desktop js | hitTest | 3.83 [3.77, 4.01] | 3.70 [3.62, 4.00] | 1.03× |
+| Chrome desktop js | filter.2400 | 2.25 [2.20, 2.35] | 2.27 [2.12, 2.57] | 0.99× |
+| Chrome desktop wasm | resize.pointer | 10.65 [10.08, 10.79] | 6.68 [6.63, 6.72] | 1.59× |
+| Chrome desktop wasm | hitTest | 6.63 [6.58, 6.91] | 6.30 [6.22, 6.39] | 1.05× |
+| Chrome desktop wasm | filter.2400 | 2.71 [2.56, 3.32] | 1.52 [1.50, 1.52] | 1.78× |
+| Firefox desktop js | resize.pointer | 157.51 [63.00, 598.54] | 43.86 [32.32, 152.37] | 3.59× |
+| Firefox desktop js | hitTest | 27.90 [21.46, 150.24] | 27.67 [24.41, 681.97] | 1.01× |
+| Firefox desktop js | filter.2400 | 15.67 [5.39, 46.02] | 7.72 [0.00, 15.43] | 2.03× |
+| Firefox desktop wasm | resize.pointer | 260.42 [48.83, 11235.89] | 53.99 [23.48, 82.16] | 4.82× |
+| Firefox desktop wasm | hitTest | 51.40 [0.00, 154.19] | 36.54 [18.27, 95.42] | 1.41× |
+| Firefox desktop wasm | filter.2400 | 8.10 [5.89, 47.85] | 6.54 [4.90, 14.71] | 1.24× |
+| Safari desktop js | resize.pointer | 15.65 [11.48, 46.95] | 11.59 [11.59, 12.28] | 1.35× |
+| Safari desktop js | hitTest | 8.16 [7.07, 9.24] | 8.14 [7.60, 9.23] | 1.00× |
+| Safari desktop js | filter.2400 | 1.39 [1.39, 1.59] | 1.86 [1.74, 1.98] | 0.75× |
+| Safari desktop wasm | resize.pointer | 6.78 [6.26, 9.39] | 4.85 [4.53, 5.17] | 1.40× |
+| Safari desktop wasm | hitTest | 5.42 [5.42, 6.50] | 5.31 [4.93, 6.06] | 1.02× |
+| Safari desktop wasm | filter.2400 | 2.13 [1.98, 2.28] | 2.03 [1.90, 2.41] | 1.05× |
+| Chrome Android js | resize.pointer | 24.41 [24.24, 24.93] | 18.72 [18.37, 18.85] | 1.30× |
+| Chrome Android js | hitTest | 14.07 [13.96, 14.07] | 13.99 [13.90, 14.08] | 1.01× |
+| Chrome Android js | filter.2400 | 4.59 [4.56, 4.76] | 3.97 [3.92, 4.03] | 1.15× |
+| Chrome Android wasm | resize.pointer | 13.45 [13.13, 14.11] | 7.47 [7.31, 15.85] | 1.80× |
+| Chrome Android wasm | hitTest | 9.13 [8.95, 9.31] | 9.04 [8.93, 9.16] | 1.01× |
+| Chrome Android wasm | filter.2400 | 3.10 [3.08, 3.12] | 1.89 [1.88, 1.94] | 1.64× |
+| Firefox Android js | resize.pointer | 34.39 [32.09, 36.68] | 19.88 [18.55, 19.88] | 1.73× |
+| Firefox Android js | hitTest | 16.82 [14.72, 17.87] | 15.96 [14.89, 17.02] | 1.05× |
+| Firefox Android js | filter.2400 | 3.18 [2.97, 3.39] | 3.02 [2.82, 3.23] | 1.05× |
+| Firefox Android wasm | resize.pointer | 14.00 [12.14, 16.81] | 10.45 [9.75, 11.14] | 1.34× |
+| Firefox Android wasm | hitTest | 13.13 [11.49, 13.13] | 12.46 [10.90, 12.46] | 1.05× |
+| Firefox Android wasm | filter.2400 | 3.94 [3.66, 4.22] | 2.54 [2.54, 2.71] | 1.55× |
+
+## JavaScript reference comparison
+
+The Node benchmark contains extracted brush.js resize arithmetic and equivalent
+point-containment/hit-region arithmetic. d3-brush has no batch filter API. These
+kernels exclude SVG redraw, DOM event routing and Dispatch overhead; their speed
+is not an end-to-end upstream brush comparison. Behavioral parity separately
+executes the actual pinned modules in jsdom (`tool/reference/generate_reference.mjs`).
+
+| Node.js v24.22.1 kernel | Median ns | Min ns | Max ns |
+|---|---:|---:|---:|
+| resize.pointer | 10.63 | 10.39 | 10.88 |
+| hitTest | 1.47 | 1.42 | 1.50 |
+| filter.2400 | 2.37 | 2.27 | 2.39 |
+
+Equivalent JavaScript kernels were also run in each desktop and mobile browser;
+raw results are the `*-upstream.json` files. They are labeled kernels because
+calling them complete upstream SVG brush benchmarks would be misleading.
+
+## Demo frame timing
+
+`apps/d3_demo/tool/profile_brush.dart` drives the actual scatter and overview
+painters, selection readout and brush overlay for 660 frames. The first 60 frames
+warm caches. Both charts have 2,400 points. A frame is over budget when either
+Flutter build or raster duration exceeds the budget. This excludes OS compositor
+and input-device latency, and does not guarantee every possible interaction is
+jank-free. Captured frames vary slightly because engine timing batches arrive
+asynchronously. The widget test separately checks drag and resize rebuild counts.
+
+| Target, profile mode | Frames | Build p50 / p95 µs | Raster p50 / p95 µs | Over 16,667 µs | Over 8,333 µs |
+|---|---:|---:|---:|---:|---:|
+| macOS / Metal Impeller | 591 | 652 / 894 | 527 / 604 | 0 | 0 |
+| Pixel 8a / Vulkan Impeller | 596 | 2,655 / 3,680 | 2,651 / 3,588 | 0 | 0 |
+
+Page, mode-chip and button rebuilds during dragging and resizing: **0**.
+Readout widgets rebuild within ValueListenableBuilder; both chart layers and
+the brush overlay paint through RepaintBoundary + CustomPainter(repaint:).
+
+## Reproduction
+
+Run the benchmark driver from `packages/flutter_d3_brush_port`. The `web` mode
+serves port 8787; visit `http://localhost:8787/?label=<browser>` and the page
+runs baseline, optimized and JavaScript kernel legs. Android uses
+`adb reverse tcp:8787 tcp:8787`. The `native` mode prepares a temporary Flutter
+app; run `flutter run --release -d <device>` there. For profiling, run the demo
+entry above in profile mode on a device. No shell files are required.
+
+A repeat of the aligned final layout while the full VM suite ran recorded
+604 macOS frames, zero over 16,667 µs and one over 8,333 µs. It is retained in
+`benchmarks/demo-profile-macos-under-load.json`. The table above uses the final
+repeat after the VM suite finished. The earlier, narrower overview profile is
+also retained as `demo-profile-initial.json`; it is not the final-layout result.

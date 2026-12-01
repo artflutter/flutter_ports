@@ -1,0 +1,22 @@
+{
+  "macos": {
+    "profile": "brush-demo-2400",
+    "frames": 591,
+    "build_p50_us": 652,
+    "build_p95_us": 894,
+    "raster_p50_us": 527,
+    "raster_p95_us": 604,
+    "over_60hz": 0,
+    "over_120hz": 0
+  },
+  "android": {
+    "profile": "brush-demo-2400",
+    "frames": 596,
+    "build_p50_us": 2655,
+    "build_p95_us": 3680,
+    "raster_p50_us": 2651,
+    "raster_p95_us": 3588,
+    "over_60hz": 0,
+    "over_120hz": 0
+  }
+}

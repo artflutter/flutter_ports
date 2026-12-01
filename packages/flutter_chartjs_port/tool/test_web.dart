@@ -116,6 +116,7 @@ Future<void> main(List<String> args) async {
     'flutter_d3_time_format_port',
     'flutter_d3_zoom_port',
     'flutter_d3_drag_port',
+    'flutter_d3_brush_port',
   ]) {
     final directory = '$repository/packages/$name';
     final files = browserTestFiles(directory);

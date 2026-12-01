@@ -89,24 +89,6 @@ sources:
       - source: test/
         dart: packages/flutter_d3_port/test/specs/d3/
 
-  - header: d3-brush
-    version: "v3.0.0"
-    version_source: the newest release tag in the range "3" of the d3 v7.9.0 package.json:40 on 2026-10-20. The d3 v7.9.0 yarn.lock:938-939 also locks 3.0.0.
-    url: https://github.com/d3/d3-brush
-    language: js
-    spdx: ISC
-    holder: Mike Bostock
-    pin:
-      kind: submodule
-      path: third_party/d3-brush
-      ref: "v3.0.0"
-      commit: ec2bce6f15074a9ead7f9a84c61335be51c123a3
-    targets:
-      - source: src/
-        dart: packages/flutter_d3_port/lib/src/d3-brush/
-      - source: test/
-        dart: packages/flutter_d3_port/test/specs/d3-brush/
-
   - header: d3-selection
     version: "v3.0.0"
     version_source: the newest release tag in the range "3" of the d3 v7.9.0 package.json:61 on 2026-10-20. The d3 v7.9.0 yarn.lock:1086-1087 also locks 3.0.0.
