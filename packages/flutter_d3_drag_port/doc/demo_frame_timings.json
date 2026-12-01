@@ -1,18 +1,18 @@
 {
   "probe": "d3-drag-two-pointer",
-  "frames": 603,
+  "frames": 608,
   "build": {
-    "p50_us": 537,
-    "p95_us": 1085,
-    "max_us": 5235,
+    "p50_us": 424,
+    "p95_us": 762,
+    "max_us": 1945,
     "over_8333_us": 0,
     "over_16667_us": 0
   },
   "raster": {
-    "p50_us": 466,
-    "p95_us": 529,
-    "max_us": 9684,
-    "over_8333_us": 1,
+    "p50_us": 365,
+    "p95_us": 684,
+    "max_us": 2622,
+    "over_8333_us": 0,
     "over_16667_us": 0
   }
 }

@@ -289,12 +289,12 @@ ValueListenableBuilder updates the readout. The test verifies rebuild isolation,
 not hardware frame deadlines. `main_drag_profile.dart` separately measures
 600 frames after a 120-frame warmup with two moving pointers.
 
-Measured macOS profile run: 603 recorded frames.
+Measured macOS profile run: 608 recorded frames.
 
 | Phase | p50 (µs) | p95 (µs) | max (µs) | >8,333 µs | >16,667 µs |
 |---|---:|---:|---:|---:|---:|
-| build | 537 | 1085 | 5235 | 0 | 0 |
-| raster | 466 | 529 | 9684 | 1 | 0 |
+| build | 424 | 762 | 1945 | 0 | 0 |
+| raster | 365 | 684 | 2622 | 0 | 0 |
 
 Frame timings describe this run only; they do not prove zero jank on every
 hardware/display combination. Build and raster phases are separately pipelined.
