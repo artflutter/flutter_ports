@@ -18,3 +18,10 @@ sources:
         dart: packages/flutter_d3_brush_port/lib/src/
       - source: test/
         dart: packages/flutter_d3_brush_port/test/
+    files:
+      - src/brush.js
+      - src/constant.js
+      - src/event.js
+      - src/index.js
+      - src/noevent.js
+      - test/export-test.js
