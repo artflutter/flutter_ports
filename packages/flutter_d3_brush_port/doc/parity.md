@@ -9,7 +9,7 @@
 | src/noevent.js | lib/src/noevent.dart | Typed host input disposition |
 | test/export-test.js | test/export_test.dart | Upstream export case |
 
-The 48 Node traces execute the pinned source with jsdom, exercising all handles,
-crossings, clamping, movement and xy/x/y output. Native tests cover modifiers,
+The 49 Node traces execute the pinned source with jsdom, exercising all handles,
+crossings, clamping, movement, mid-drag Shift and xy/x/y output. Tests cover modifiers,
 filtering, programmatic changes, timers, Flutter input and rebuild isolation.
 See differences.md for intentional adaptations.

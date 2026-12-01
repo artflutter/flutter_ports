@@ -526,13 +526,13 @@ final class BrushBehavior({
   /// Updates a gesture. Unchanged positions emit no brush event.
   void handlePointerMove(double x, double y, {BrushInput? sourceEvent}) {
     if (!_active || !x.isFinite || !y.isFinite) return;
+    if (_shift && _lock == 0 && (x != _currentX || y != _currentY)) {
+      _lock = (x - _currentX).abs() > (y - _currentY).abs() ? 2 : 1;
+    }
     _currentX = x;
     _currentY = y;
     var dx = x - _px;
     var dy = y - _py;
-    if (_shift && _lock == 0 && (dx != 0 || dy != 0)) {
-      _lock = dx.abs() > dy.abs() ? 2 : 1;
-    }
     var a = _a;
     var b = _b;
     var c = _c;
@@ -620,6 +620,7 @@ final class BrushBehavior({
     bool space = false,
   }) {
     if (!_active || !keyModifiers) return;
+    final unlock = _shift && !shift;
     final next = _gesture == BrushGestureMode.drag
         ? BrushGestureMode.drag
         : space
@@ -637,8 +638,10 @@ final class BrushBehavior({
       _gesture = next;
     }
     _shift = shift && _sx != 0 && _sy != 0;
-    if (!_shift) _lock = 0;
-    handlePointerMove(_currentX, _currentY);
+    if (!_shift) {
+      _lock = 0;
+      if (unlock) handlePointerMove(_currentX, _currentY);
+    }
   }
 
   /// Ends a gesture; a zero-area selection becomes null, as upstream.

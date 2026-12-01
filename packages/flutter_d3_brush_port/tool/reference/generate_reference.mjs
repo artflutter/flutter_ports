@@ -61,5 +61,24 @@ for (const c of cases) {
   window.close();
 }
 output += '];\n';
+// Shift pressed after movement must choose the next incremental motion's axis.
+{
+  const {window} = new JSDOM('<svg><g></g></svg>', {pretendToBeVisual:true});
+  const group = select(window.document.querySelector('g'));
+  const b = brush().extent([[0,0],[100,100]]).touchable(false);
+  group.call(b).call(b.move, [[20,20],[80,80]]);
+  const mouse = (target,type,x,y) => target.dispatchEvent(new window.MouseEvent(type,{view:window,bubbles:true,clientX:x,clientY:y,buttons:1}));
+  mouse(group.select('.selection').node(),'mousedown',50,50);
+  mouse(window,'mousemove',60,50);
+  window.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Shift',keyCode:16,shiftKey:true,bubbles:true}));
+  const values=[brushSelection(group.node()).flat()];
+  mouse(window,'mousemove',61,60);
+  values.push(brushSelection(group.node()).flat());
+  window.dispatchEvent(new window.KeyboardEvent('keyup',{key:'Shift',keyCode:16,bubbles:true}));
+  values.push(brushSelection(group.node()).flat());
+  mouse(window,'mouseup',61,60);
+  output += `const shiftMidDragReference = <List<double>>${dart(values)};\n`;
+  window.close();
+}
 writeFileSync(path.join(root,'packages/flutter_d3_brush_port/test/port/reference_data.dart'),output);
-console.log(`Generated ${cases.length} traces from pinned d3-brush ${JSON.parse(readFileSync(path.join(root,'third_party/d3-brush/package.json'))).version}`);
+console.log(`Generated ${cases.length + 1} traces from pinned d3-brush ${JSON.parse(readFileSync(path.join(root,'third_party/d3-brush/package.json'))).version}`);

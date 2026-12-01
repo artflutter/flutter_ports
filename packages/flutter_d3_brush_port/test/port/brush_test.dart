@@ -7,6 +7,8 @@ import 'dart:typed_data';
 import 'package:flutter_d3_brush_port/d3_brush.dart';
 import 'package:test/test.dart';
 
+import 'reference_data.dart';
+
 List<double>? coordinates(BrushSelection? selection) => switch (selection) {
   BrushSelection2D() => [
     selection.x0,
@@ -22,6 +24,18 @@ BrushBehavior configured([BrushMode mode = BrushMode.xy]) =>
     BrushBehavior(mode: mode, extent: const BrushExtent(0, 0, 100, 100));
 
 void main() {
+  test('Shift pressed mid-drag locks from the next pointer movement', () {
+    final b = configured()..move(const BrushSelection2D(20, 20, 80, 80));
+    b.handlePointerDown(50, 50);
+    b.handlePointerMove(60, 50);
+    b.handleModifiers(shift: true);
+    expect(coordinates(b.selection), shiftMidDragReference[0]);
+    b.handlePointerMove(61, 60);
+    expect(coordinates(b.selection), shiftMidDragReference[1]);
+    b.handleModifiers();
+    expect(coordinates(b.selection), shiftMidDragReference[2]);
+    b.handlePointerUp();
+  });
   test('a programmatic start listener can replace the selection', () {
     final b = configured();
     final events = <BrushEventType>[];
@@ -208,6 +222,7 @@ void main() {
     );
     b.on('start.move', (_) => b.move(const BrushSelection2D(10, 10, 90, 90)));
     b.handlePointerDown(30, 30);
+    b.handleModifiers(shift: true);
     b.handlePointerUp();
     expect(coordinates(b.selection), [10, 10, 90, 90]);
     expect(events, [

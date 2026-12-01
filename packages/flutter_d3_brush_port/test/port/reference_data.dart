@@ -738,3 +738,8 @@ const brushReferences = <BrushReference>[
     events: ['start', 'brush', 'brush', 'brush', 'end'],
   ),
 ];
+const shiftMidDragReference = <List<double>>[
+  [30, 20, 90, 80],
+  [30, 30, 90, 90],
+  [31, 30, 91, 90],
+];
