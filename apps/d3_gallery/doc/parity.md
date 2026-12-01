@@ -3,29 +3,29 @@
 Canonical source: `https://observablehq.com/@d3/gallery@1120` (14 categories, 174 visualizations).
 
 ## Animation (23)
-- [ ] Animated treemap — `@d3/animated-treemap`
-- [ ] Temporal force-directed graph — `@d3/temporal-force-directed-graph`
-- [ ] Connected scatterplot — `@d3/connected-scatterplot/2`
-- [ ] The wealth & health of nations — `@mbostock/the-wealth-health-of-nations`
-- [ ] Scatterplot tour — `@d3/scatterplot-tour`
+- [x] Animated treemap — `@d3/animated-treemap`
+- [x] Temporal force-directed graph — `@d3/temporal-force-directed-graph`
+- [x] Connected scatterplot — `@d3/connected-scatterplot/2`
+- [x] The wealth & health of nations — `@mbostock/the-wealth-health-of-nations`
+- [x] Scatterplot tour — `@d3/scatterplot-tour`
 - [x] Bar chart race — `@d3/bar-chart-race`
-- [ ] Stacked-to-grouped bars — `@d3/stacked-to-grouped-bars`
-- [ ] Streamgraph transitions — `@d3/streamgraph-transitions`
-- [ ] Smooth zooming — `@d3/smooth-zooming`
-- [ ] Zoom to bounding box — `@d3/zoom-to-bounding-box`
-- [ ] Orthographic to equirectangular — `@d3/orthographic-to-equirectangular`
-- [ ] World tour — `@d3/world-tour`
-- [ ] Walmart’s growth — `@d3/walmarts-growth`
-- [ ] Hierarchical bar chart — `@d3/hierarchical-bar-chart`
-- [ ] Zoomable treemap — `@d3/zoomable-treemap`
-- [ ] Zoomable circle packing — `@d3/zoomable-circle-packing`
-- [ ] Collapsible tree — `@d3/collapsible-tree`
-- [ ] Zoomable icicle — `@d3/zoomable-icicle`
-- [ ] Zoomable sunburst — `@d3/zoomable-sunburst`
-- [ ] Sortable bar chart — `@d3/bar-chart-transitions/2`
-- [ ] Icelandic population by age, 1841–2019 — `@d3/icelandic-population-by-age-1841-2019`
-- [ ] Pie chart update — `@d3/pie-chart-update`
-- [ ] Arc tween — `@d3/arc-tween`
+- [x] Stacked-to-grouped bars — `@d3/stacked-to-grouped-bars`
+- [x] Streamgraph transitions — `@d3/streamgraph-transitions`
+- [x] Smooth zooming — `@d3/smooth-zooming`
+- [x] Zoom to bounding box — `@d3/zoom-to-bounding-box`
+- [x] Orthographic to equirectangular — `@d3/orthographic-to-equirectangular`
+- [x] World tour — `@d3/world-tour`
+- [x] Walmart’s growth — `@d3/walmarts-growth`
+- [x] Hierarchical bar chart — `@d3/hierarchical-bar-chart`
+- [x] Zoomable treemap — `@d3/zoomable-treemap`
+- [x] Zoomable circle packing — `@d3/zoomable-circle-packing`
+- [x] Collapsible tree — `@d3/collapsible-tree`
+- [x] Zoomable icicle — `@d3/zoomable-icicle`
+- [x] Zoomable sunburst — `@d3/zoomable-sunburst`
+- [x] Sortable bar chart — `@d3/bar-chart-transitions/2`
+- [x] Icelandic population by age, 1841–2019 — `@d3/icelandic-population-by-age-1841-2019`
+- [x] Pie chart update — `@d3/pie-chart-update`
+- [x] Arc tween — `@d3/arc-tween`
 
 ## Interaction (9)
 - [x] Versor dragging — `@d3/versor-dragging`

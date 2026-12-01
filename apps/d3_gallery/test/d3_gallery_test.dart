@@ -80,6 +80,17 @@ void main() {
       );
       await tester.pump();
       expect(
+        find.byKey(const ValueKey('gallery.card.zoom-to-bounding-box')),
+        findsOneWidget,
+      );
+
+      // Search by chart title.
+      await tester.enterText(
+        find.byKey(const ValueKey('gallery.searchField')),
+        'world map',
+      );
+      await tester.pump();
+      expect(
         find.byKey(const ValueKey('gallery.card.world-map')),
         findsOneWidget,
       );

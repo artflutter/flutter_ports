@@ -112,13 +112,26 @@ class _GalleryCardState() extends State<GalleryCard> {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 4,
-                        runSpacing: 4,
-                        children: [
-                          for (final module in entry.modules.take(3))
-                            GalleryModuleTag(module: module, compact: true),
-                        ],
+                      ClipRect(
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          physics: const NeverScrollableScrollPhysics(),
+                          child: Row(
+                            children: [
+                              for (
+                                var i = 0;
+                                i < entry.modules.length && i < 3;
+                                i++
+                              ) ...[
+                                if (i > 0) const SizedBox(width: 4),
+                                GalleryModuleTag(
+                                  module: entry.modules[i],
+                                  compact: true,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
                       ),
                     ],
                   ),
