@@ -1,8 +1,11 @@
 // Original code, not ported from D3: shared chart frame for gallery examples.
 
+import 'dart:math' as math;
+
 import 'package:d3_gallery/src/gallery_model.dart';
 import 'package:d3_gallery/src/widgets/code_toggle.dart';
 import 'package:d3_gallery/src/widgets/dartpad.dart';
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Consistent editorial layout shared by every visualization detail page.
@@ -131,20 +134,24 @@ class const GalleryChartScaffold({
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (readout case final r?)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: scheme.surfaceContainerLow.withValues(
-                            alpha: 0.65,
+                      _StableReadoutBar(
+                        minHeight: 48,
+                        child: Container(
+                          alignment: Alignment.centerLeft,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
                           ),
-                          border: Border(
-                            bottom: BorderSide(color: scheme.outlineVariant),
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerLow.withValues(
+                              alpha: 0.65,
+                            ),
+                            border: Border(
+                              bottom: BorderSide(color: scheme.outlineVariant),
+                            ),
                           ),
+                          child: r,
                         ),
-                        child: r,
                       ),
                     SizedBox(
                       height: chartHeight,
@@ -258,6 +265,68 @@ class const _CategoryPill({required final GalleryCategory category})
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Keeps the readout bar height stable across idle and hover states so the
+/// chart canvas below never jumps vertically when readout text or chips change.
+class const _StableReadoutBar({
+  required final double minHeight,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderStableReadoutBar(minHeight: minHeight);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderStableReadoutBar renderObject,
+  ) {
+    renderObject.minHeight = minHeight;
+  }
+}
+
+class _RenderStableReadoutBar({required double minHeight})
+    extends RenderProxyBox {
+  double _minHeight = minHeight;
+  double _lastMaxWidth = -1;
+  double _highWaterHeight = 0;
+
+  double get minHeight => _minHeight;
+
+  set minHeight(double value) {
+    if (_minHeight == value) return;
+    _minHeight = value;
+    _highWaterHeight = math.max(_highWaterHeight, value);
+    markNeedsLayout();
+  }
+
+  @override
+  void performLayout() {
+    if (constraints.maxWidth != _lastMaxWidth) {
+      _lastMaxWidth = constraints.maxWidth;
+      _highWaterHeight = _minHeight;
+    }
+    final targetMin = _highWaterHeight.clamp(
+      constraints.minHeight,
+      constraints.maxHeight,
+    );
+    final child = this.child;
+    if (child == null) {
+      size = constraints.constrain(Size(0, targetMin));
+      return;
+    }
+    child.layout(
+      constraints.copyWith(minHeight: targetMin),
+      parentUsesSize: true,
+    );
+    if (child.size.height > _highWaterHeight) {
+      _highWaterHeight = child.size.height;
+    }
+    size = constraints.constrain(
+      Size(child.size.width, math.max(child.size.height, targetMin)),
     );
   }
 }

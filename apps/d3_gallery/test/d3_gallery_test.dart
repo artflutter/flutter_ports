@@ -1,5 +1,7 @@
 // Original code, not ported from D3: widget tests for the D3 Gallery app.
 
+import 'dart:ui';
+
 import 'package:d3_gallery/main.dart';
 import 'package:d3_gallery/src/gallery_catalog.dart';
 import 'package:d3_gallery/src/gallery_model.dart';
@@ -217,6 +219,50 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Code'), findsOneWidget);
     expect(find.byType(CodeBlock), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('readout bar keeps chart canvas vertically stable on hover', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1100, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final entry = galleryEntryBySlug('inequality-in-american-cities')!;
+    await tester.pumpWidget(D3GalleryApp(initialEntry: entry));
+    await tester.pump();
+
+    final canvasFinder = find.descendant(
+      of: find.byKey(ValueKey('gallery.detail.${entry.slug}')),
+      matching: find.byType(CustomPaint),
+    );
+    final idleTop = tester.getTopLeft(canvasFinder.first).dy;
+
+    // Trigger hover readout across the chart until a city arrow is hit.
+    final rect = tester.getRect(canvasFinder.first);
+    final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer(location: Offset.zero);
+    addTearDown(gesture.removePointer);
+
+    var hitCity = false;
+    for (var row = 1; row <= 5 && !hitCity; row++) {
+      for (var col = 1; col <= 7 && !hitCity; col++) {
+        await gesture.moveTo(
+          Offset(
+            rect.left + rect.width * col / 8,
+            rect.top + rect.height * row / 6,
+          ),
+        );
+        await tester.pump();
+        if (find.textContaining('Inequality ').evaluate().isNotEmpty) {
+          hitCity = true;
+        }
+      }
+    }
+    expect(hitCity, isTrue, reason: 'should hit a metro arrow on hover');
+
+    final hoveredTop = tester.getTopLeft(canvasFinder.first).dy;
+    expect(hoveredTop, equals(idleTop));
     expect(tester.takeException(), isNull);
   });
 }
