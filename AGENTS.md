@@ -2142,3 +2142,21 @@ click, never start or drag events. Pointer IDs and per-gesture dispatch are reta
 The demo `?tab=drag` uses a repaint-only canvas, flat coordinate buffers and a
 narrow readout. `tool/check_drag_pin.py` runs beside the existing shell checker;
 this port adds and edits no shell files. License and REUSE retain only upstream.
+
+## d3-transition
+
+`packages/flutter_d3_transition_port` ports d3-transition 3.0.1 (D3 ADR 0039, version 0.1.0). It
+depends on the color, dispatch, ease, interpolate and timer ports. `lib/d3_transition.dart` imports
+no Flutter library: `transition<T>(targets, {name})` animates any Dart object, `D3Transition<T>`
+keeps the upstream methods (`delayBy`, `durationBy`, `easeVarying`, `tween`, `on`, `transition()`,
+`end()`; the getters end with `Get`), and `active`, `interrupt`, `interruptAll` and
+`transitionFrom` replace the prototype patch of d3-selection. The schedules of a target live in an
+identity map or in the slot of the mixin `TransitionTarget`; each schedule keeps its own d3-timer
+timer and the seven `TransitionState` values. `tweenBuffer` and `tweenArgb` are flat channels: a
+tick writes the `Float64List` or `Uint32List` with no call and no allocation. The upstream specs,
+12 Node.js reference traces and 40 seeded twins of the frozen first port
+(`test/support/baseline/`) run on the VM, Chrome JS and Wasm with the fake clock of d3-timer.
+`lib/flutter_d3_transition_port.dart` adds `TransitionVsync` (the clock of a page, with an epoch
+of its own) and `TransitionFrameNotifier`. `apps/d3_demo?tab=transition` is the choreography
+studio: up to 64 marks in flat buffers, one `drawRawAtlas` from a `CustomPainter` with
+`repaint:`, and no build of its controls during a transition.

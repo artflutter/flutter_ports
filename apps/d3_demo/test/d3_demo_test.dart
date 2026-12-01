@@ -446,6 +446,13 @@ void main() {
     expect(find.text('Pan, Zoom & Smooth Flights'), findsOneWidget);
     expect(find.textContaining('k = 1.00×'), findsOneWidget);
 
+    // Transition demo tab.
+    await tester.ensureVisible(find.text('Transition'));
+    await tester.pump();
+    await tester.tap(find.text('Transition'));
+    await tester.pump();
+    expect(find.text('Transition · a choreography studio'), findsOneWidget);
+
     // Tab 25: Fetch demo.
     await tester.ensureVisible(find.text('Fetch'));
     await tester.pump();

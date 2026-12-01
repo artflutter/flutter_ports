@@ -1,0 +1,169 @@
+{
+  "label": "chrome",
+  "mode": "js-opt",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "lines": [
+    {
+      "case": "create/64",
+      "frames": 1,
+      "ms": 0.201,
+      "minMs": 0.1
+    },
+    {
+      "case": "run.function/64",
+      "frames": 30,
+      "ms": 0.199,
+      "minMs": 0
+    },
+    {
+      "case": "run.double/64",
+      "frames": 30,
+      "ms": 0,
+      "minMs": 0
+    },
+    {
+      "case": "run.buffer/64",
+      "frames": 30,
+      "ms": 0.101,
+      "minMs": 0
+    },
+    {
+      "case": "interrupt.newer/64",
+      "frames": 30,
+      "ms": 0,
+      "minMs": 0
+    },
+    {
+      "case": "interrupt.call/64",
+      "frames": 1,
+      "ms": 0.1,
+      "minMs": 0
+    },
+    {
+      "case": "run.chain/64",
+      "frames": 60,
+      "ms": 0.199,
+      "minMs": 0.099
+    },
+    {
+      "case": "active.map/64",
+      "frames": 0,
+      "ms": 0.1,
+      "minMs": 0
+    },
+    {
+      "case": "active.slot/64",
+      "frames": 0,
+      "ms": 0.1,
+      "minMs": 0
+    },
+    {
+      "case": "create/1000",
+      "frames": 1,
+      "ms": 0.5,
+      "minMs": 0.3
+    },
+    {
+      "case": "run.function/1000",
+      "frames": 30,
+      "ms": 1.5,
+      "minMs": 1.399
+    },
+    {
+      "case": "run.double/1000",
+      "frames": 30,
+      "ms": 1.301,
+      "minMs": 1.2
+    },
+    {
+      "case": "run.buffer/1000",
+      "frames": 30,
+      "ms": 1.6,
+      "minMs": 1.4
+    },
+    {
+      "case": "interrupt.newer/1000",
+      "frames": 30,
+      "ms": 1.4,
+      "minMs": 1.2
+    },
+    {
+      "case": "interrupt.call/1000",
+      "frames": 1,
+      "ms": 0.4,
+      "minMs": 0.301
+    },
+    {
+      "case": "run.chain/1000",
+      "frames": 60,
+      "ms": 2.599,
+      "minMs": 2.5
+    },
+    {
+      "case": "active.map/1000",
+      "frames": 0,
+      "ms": 1.6,
+      "minMs": 1.5
+    },
+    {
+      "case": "active.slot/1000",
+      "frames": 0,
+      "ms": 0.7,
+      "minMs": 0.5
+    },
+    {
+      "case": "create/10000",
+      "frames": 1,
+      "ms": 4.8,
+      "minMs": 4.2
+    },
+    {
+      "case": "run.function/10000",
+      "frames": 30,
+      "ms": 15.6,
+      "minMs": 14.401
+    },
+    {
+      "case": "run.double/10000",
+      "frames": 30,
+      "ms": 13.4,
+      "minMs": 12.6
+    },
+    {
+      "case": "run.buffer/10000",
+      "frames": 30,
+      "ms": 16.8,
+      "minMs": 16.1
+    },
+    {
+      "case": "interrupt.newer/10000",
+      "frames": 30,
+      "ms": 14.401,
+      "minMs": 13.2
+    },
+    {
+      "case": "interrupt.call/10000",
+      "frames": 1,
+      "ms": 4.199,
+      "minMs": 3.901
+    },
+    {
+      "case": "run.chain/10000",
+      "frames": 60,
+      "ms": 30.7,
+      "minMs": 29.2
+    },
+    {
+      "case": "active.map/10000",
+      "frames": 0,
+      "ms": 17.8,
+      "minMs": 17.099
+    },
+    {
+      "case": "active.slot/10000",
+      "frames": 0,
+      "ms": 5.299,
+      "minMs": 5.1
+    }
+  ]
+}

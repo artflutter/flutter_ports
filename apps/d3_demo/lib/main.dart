@@ -28,6 +28,7 @@ import 'package:d3_demo/pages/shape_page.dart';
 import 'package:d3_demo/pages/time_format_page.dart';
 import 'package:d3_demo/pages/time_page.dart';
 import 'package:d3_demo/pages/timer_page.dart';
+import 'package:d3_demo/pages/transition_page.dart';
 import 'package:d3_demo/pages/zoom_page.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -60,6 +61,7 @@ void main() {
     'fetch' => 25,
     'brush' => 26,
     'drag' => 27,
+    'transition' => 28,
     _ => 0,
   };
   runApp(D3DemoApp(initialTab: tab));
@@ -74,11 +76,11 @@ class const D3DemoApp({
   /// `15` = Geo, `16` = DSV, `17` = Scale, `18` = Dispatch, `19` = Timer,
   /// `20` = Ease, `21` = Force, `22` = Polygon, `23` = Axis, `24` = Zoom,
   /// `25` = Fetch, `26` = Brush,
-  /// `27` = Drag).
+  /// `27` = Drag, `28` = Transition).
   final int initialTab = 0,
   super.key,
 }) extends StatefulWidget {
-  /// Creates the demo app starting on [initialTab] (`0..27`).
+  /// Creates the demo app starting on [initialTab] (`0..28`).
   this;
 
   @override
@@ -87,7 +89,7 @@ class const D3DemoApp({
 
 class _D3DemoAppState() extends State<D3DemoApp> {
   final GlobalKey _bodyKey = GlobalKey();
-  late int _index = widget.initialTab.clamp(0, 27);
+  late int _index = widget.initialTab.clamp(0, 28);
 
   // The pages that were shown once. The stack builds a page at its first
   // visit and keeps it after that.
@@ -138,6 +140,12 @@ class _D3DemoAppState() extends State<D3DemoApp> {
     ('Fetch', 'd3-fetch', Icons.cloud_download_outlined, Icons.cloud_download),
     ('Brush', 'd3-brush', Icons.crop_free_outlined, Icons.crop_free),
     ('Drag', 'd3-drag', Icons.touch_app_outlined, Icons.touch_app),
+    (
+      'Transition',
+      'd3-transition',
+      Icons.play_circle_outline,
+      Icons.play_circle,
+    ),
   ];
 
   static const _pages = <Widget>[
@@ -169,6 +177,7 @@ class _D3DemoAppState() extends State<D3DemoApp> {
     FetchDemoPage(),
     BrushDemoPage(),
     DragDemoPage(),
+    TransitionDemoPage(),
   ];
 
   @override

@@ -401,4 +401,13 @@ void main() {
     expect(html, isA<Function>());
     expect(svg, isA<Function>());
   });
+  test('the bundle exports d3-transition', () {
+    expect(d3TransitionVersion, '3.0.1');
+    final target = Object();
+    final t = transition([target], name: 'bundle').delay(10).duration(40);
+    expect(t.scheduleOf(target)!.state, TransitionState.created);
+    expect(t.durationGet(), 40);
+    interrupt(target, 'bundle');
+    expect(transitionsOf(target), isNull);
+  });
 }

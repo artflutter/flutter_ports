@@ -56,6 +56,11 @@ The bundle also exports [flutter_d3_zoom_port](../flutter_d3_zoom_port): immutab
 flights, `rescaleX`/`rescaleY` scale helpers, `Matrix4` conversion,
 `D3ZoomController`, and `D3ZoomView` (D3 ADR 0035).
 
+The bundle also exports [flutter_d3_transition_port](../flutter_d3_transition_port): a DOM-free
+transition scheduler for any Dart object, `D3Transition<T>` with named channels, staggered
+timing, chained transitions, flat typed tweens and `end()` futures, and the Flutter helpers
+`TransitionVsync` and `TransitionFrameNotifier` (D3 ADR 0039).
+
 The bundle also exports [flutter_d3_fetch_port](../flutter_d3_fetch_port): pure-Dart
 typed HTTP data loaders (`text`, `buffer`/`bytes`, `blob`/`D3Blob`, `json`/`jsonAs`,
 `dsv`/`csv`/`tsv` + `*As`, `xml`/`html`/`svg`, `FetchRequestInit`, `FetchStatusException`)

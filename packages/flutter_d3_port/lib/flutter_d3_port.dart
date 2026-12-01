@@ -34,4 +34,5 @@ export 'package:flutter_d3_shape_port/flutter_d3_shape_port.dart';
 export 'package:flutter_d3_time_format_port/flutter_d3_time_format_port.dart';
 export 'package:flutter_d3_time_port/flutter_d3_time_port.dart';
 export 'package:flutter_d3_timer_port/flutter_d3_timer_port.dart';
+export 'package:flutter_d3_transition_port/flutter_d3_transition_port.dart';
 export 'package:flutter_d3_zoom_port/flutter_d3_zoom_port.dart';

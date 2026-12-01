@@ -1,0 +1,169 @@
+{
+  "label": "macos~3",
+  "mode": "native-opt",
+  "userAgent": "3.14.0-315.3.beta (beta) (Thu Oct 22 14:42:43 2026 -0700) on \"macos_arm64\"",
+  "lines": [
+    {
+      "case": "create/64",
+      "frames": 1,
+      "ms": 0.015,
+      "minMs": 0.014
+    },
+    {
+      "case": "run.function/64",
+      "frames": 30,
+      "ms": 0.031,
+      "minMs": 0.03
+    },
+    {
+      "case": "run.double/64",
+      "frames": 30,
+      "ms": 0.035,
+      "minMs": 0.035
+    },
+    {
+      "case": "run.buffer/64",
+      "frames": 30,
+      "ms": 0.042,
+      "minMs": 0.041
+    },
+    {
+      "case": "interrupt.newer/64",
+      "frames": 30,
+      "ms": 0.03,
+      "minMs": 0.028
+    },
+    {
+      "case": "interrupt.call/64",
+      "frames": 1,
+      "ms": 0.012,
+      "minMs": 0.012
+    },
+    {
+      "case": "run.chain/64",
+      "frames": 60,
+      "ms": 0.062,
+      "minMs": 0.061
+    },
+    {
+      "case": "active.map/64",
+      "frames": 0,
+      "ms": 0.136,
+      "minMs": 0.136
+    },
+    {
+      "case": "active.slot/64",
+      "frames": 0,
+      "ms": 0.128,
+      "minMs": 0.126
+    },
+    {
+      "case": "create/1000",
+      "frames": 1,
+      "ms": 0.153,
+      "minMs": 0.148
+    },
+    {
+      "case": "run.function/1000",
+      "frames": 30,
+      "ms": 0.717,
+      "minMs": 0.662
+    },
+    {
+      "case": "run.double/1000",
+      "frames": 30,
+      "ms": 0.85,
+      "minMs": 0.77
+    },
+    {
+      "case": "run.buffer/1000",
+      "frames": 30,
+      "ms": 1.05,
+      "minMs": 0.975
+    },
+    {
+      "case": "interrupt.newer/1000",
+      "frames": 30,
+      "ms": 0.567,
+      "minMs": 0.511
+    },
+    {
+      "case": "interrupt.call/1000",
+      "frames": 1,
+      "ms": 0.21,
+      "minMs": 0.2
+    },
+    {
+      "case": "run.chain/1000",
+      "frames": 60,
+      "ms": 1.457,
+      "minMs": 1.359
+    },
+    {
+      "case": "active.map/1000",
+      "frames": 0,
+      "ms": 2.628,
+      "minMs": 2.595
+    },
+    {
+      "case": "active.slot/1000",
+      "frames": 0,
+      "ms": 2.113,
+      "minMs": 2.016
+    },
+    {
+      "case": "create/10000",
+      "frames": 1,
+      "ms": 2.518,
+      "minMs": 2.113
+    },
+    {
+      "case": "run.function/10000",
+      "frames": 30,
+      "ms": 15.589,
+      "minMs": 12.461
+    },
+    {
+      "case": "run.double/10000",
+      "frames": 30,
+      "ms": 13.548,
+      "minMs": 8.713
+    },
+    {
+      "case": "run.buffer/10000",
+      "frames": 30,
+      "ms": 17.039,
+      "minMs": 15.438
+    },
+    {
+      "case": "interrupt.newer/10000",
+      "frames": 30,
+      "ms": 11.11,
+      "minMs": 7.249
+    },
+    {
+      "case": "interrupt.call/10000",
+      "frames": 1,
+      "ms": 4.364,
+      "minMs": 3.581
+    },
+    {
+      "case": "run.chain/10000",
+      "frames": 60,
+      "ms": 36.117,
+      "minMs": 30.021
+    },
+    {
+      "case": "active.map/10000",
+      "frames": 0,
+      "ms": 33.65,
+      "minMs": 31.253
+    },
+    {
+      "case": "active.slot/10000",
+      "frames": 0,
+      "ms": 21.845,
+      "minMs": 20.754
+    }
+  ]
+}

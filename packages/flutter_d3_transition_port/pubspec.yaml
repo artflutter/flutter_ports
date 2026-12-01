@@ -1,0 +1,30 @@
+name: flutter_d3_transition_port
+description: >-
+  Fully typed d3-transition 3.0.1 in native Dart: a DOM-free transition
+  scheduler for any Dart object, with named channels, staggered timing,
+  chained transitions, flat typed tweens and a Flutter vsync scene.
+version: 0.1.0
+repository: https://github.com/artflutter/flutter_ports/tree/main/packages/flutter_d3_transition_port
+issue_tracker: https://github.com/artflutter/flutter_ports/issues
+topics:
+  - d3
+  - animation
+  - transition
+  - visualization
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+resolution: workspace
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_d3_color_port: ^0.3.1
+  flutter_d3_dispatch_port: ^0.1.0
+  flutter_d3_ease_port: ^0.1.0
+  flutter_d3_interpolate_port: ^0.3.1
+  flutter_d3_timer_port: ^0.1.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  test: ^1.32.0
+  very_good_analysis: ^11.0.0

@@ -1,0 +1,72 @@
+marker: d3-transition
+
+sources:
+  - header: d3-transition
+    version: "v3.0.1"
+    version_source: d3TransitionVersion in packages/flutter_d3_transition_port/lib/src/upstream.dart
+    url: https://github.com/d3/d3-transition
+    language: js
+    spdx: ISC
+    holder: Mike Bostock
+    pin:
+      kind: submodule
+      path: third_party/d3-transition
+      ref: "v3.0.1"
+      commit: c4c94c421e2ef9e9ffc253fab33ccf99f1434901
+    targets:
+      - source: src/
+        dart: packages/flutter_d3_transition_port/lib/src/
+      - source: test/
+        dart: packages/flutter_d3_transition_port/test/
+    files:
+      - src/index.js
+      - src/active.js
+      - src/interrupt.js
+      - src/selection/interrupt.js
+      - src/selection/transition.js
+      - src/transition/delay.js
+      - src/transition/duration.js
+      - src/transition/ease.js
+      - src/transition/easeVarying.js
+      - src/transition/end.js
+      - src/transition/filter.js
+      - src/transition/index.js
+      - src/transition/interpolate.js
+      - src/transition/merge.js
+      - src/transition/on.js
+      - src/transition/schedule.js
+      - src/transition/transition.js
+      - src/transition/tween.js
+      - test/active-test.js
+      - test/error-test.js
+      - test/interrupt-test.js
+      - test/selection/interrupt-test.js
+      - test/selection/transition-test.js
+      - test/transition/attr-test.js
+      - test/transition/attrTween-test.js
+      - test/transition/call-test.js
+      - test/transition/delay-test.js
+      - test/transition/duration-test.js
+      - test/transition/each-test.js
+      - test/transition/ease-test.js
+      - test/transition/easeVarying-test.js
+      - test/transition/empty-test.js
+      - test/transition/filter-test.js
+      - test/transition/index-test.js
+      - test/transition/merge-test.js
+      - test/transition/node-test.js
+      - test/transition/nodes-test.js
+      - test/transition/on-test.js
+      - test/transition/remove-test.js
+      - test/transition/select-test.js
+      - test/transition/selectAll-test.js
+      - test/transition/selectChild-test.js
+      - test/transition/selectChildren-test.js
+      - test/transition/selection-test.js
+      - test/transition/size-test.js
+      - test/transition/style-test.js
+      - test/transition/styleTween-test.js
+      - test/transition/text-test.js
+      - test/transition/textTween-test.js
+      - test/transition/transition-test.js
+      - test/transition/tween-test.js
