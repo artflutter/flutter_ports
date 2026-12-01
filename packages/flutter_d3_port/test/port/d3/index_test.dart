@@ -330,4 +330,10 @@ void main() {
     expect(values, [7]);
     expect(d3DispatchVersion, '3.0.1');
   });
+  test('the bundle exports d3-ease', () {
+    expect(easeCubicInOut(0.25), 0.0625);
+    expect(easePolyIn.exponent(2)(0.5), 0.25);
+    expect(easeBack, same(easeBackInOut));
+    expect(d3EaseVersion, '3.0.1');
+  });
 }

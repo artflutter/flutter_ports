@@ -26,3 +26,6 @@ The d3-dispatch native API and performance forms are recorded in
 
 The d3-timer clock, typed API and deterministic test adaptations are recorded
 in [its differences](../../flutter_d3_timer_port/doc/differences.md), D3 ADR 0030.
+
+The d3-ease native API and faster forms are recorded in
+[its differences](../../flutter_d3_ease_port/doc/differences.md), D3 ADR 0031.

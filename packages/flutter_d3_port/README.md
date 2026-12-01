@@ -37,3 +37,5 @@ The bundle also exports [flutter_d3_dispatch_port](../flutter_d3_dispatch_port):
 The bundle also exports [flutter_d3_timer_port](../flutter_d3_timer_port):
 typed frame timers, drift-corrected intervals and timeouts with an injectable
 clock (D3 ADR 0030). The standalone Flutter barrel adds a Ticker bridge.
+
+The bundle also exports [flutter_d3_ease_port](../flutter_d3_ease_port): the 31 easings of d3-ease with typed `EaseFunction`, `EasePoly`, `EaseBack` and `EaseElastic`, and Flutter curves (D3 ADR 0031).

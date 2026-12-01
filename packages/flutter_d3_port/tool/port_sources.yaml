@@ -143,24 +143,6 @@ sources:
       - source: test/
         dart: packages/flutter_d3_port/test/specs/d3-drag/
 
-  - header: d3-ease
-    version: "v3.0.1"
-    version_source: the newest release tag in the range "3" of the d3 v7.9.0 package.json:48 on 2026-10-20. The d3 v7.9.0 yarn.lock:997-998 also locks 3.0.1.
-    url: https://github.com/d3/d3-ease
-    language: js
-    spdx: BSD-3-Clause
-    holder: Mike Bostock
-    pin:
-      kind: submodule
-      path: third_party/d3-ease
-      ref: "v3.0.1"
-      commit: a0919680efc6f8e667275ba1d6330bf6a4cc9301
-    targets:
-      - source: src/
-        dart: packages/flutter_d3_port/lib/src/d3-ease/
-      - source: test/
-        dart: packages/flutter_d3_port/test/specs/d3-ease/
-
   - header: d3-fetch
     version: "v3.0.1"
     version_source: the newest release tag in the range "3" of the d3 v7.9.0 package.json:49 on 2026-10-20. The d3 v7.9.0 yarn.lock:1002-1003 also locks 3.0.1.

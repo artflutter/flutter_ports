@@ -1,0 +1,45 @@
+marker: d3-ease
+
+sources:
+  - header: d3-ease
+    version: "v3.0.1"
+    version_source: d3EaseVersion in packages/flutter_d3_ease_port/lib/src/upstream.dart
+    url: https://github.com/d3/d3-ease
+    language: js
+    spdx: BSD-3-Clause
+    holder: Mike Bostock
+    pin:
+      kind: submodule
+      path: third_party/d3-ease
+      ref: "v3.0.1"
+      commit: a0919680efc6f8e667275ba1d6330bf6a4cc9301
+    targets:
+      - source: src/
+        dart: packages/flutter_d3_ease_port/lib/src/
+      - source: test/
+        dart: packages/flutter_d3_ease_port/test/
+    files:
+      - src/back.js
+      - src/bounce.js
+      - src/circle.js
+      - src/cubic.js
+      - src/elastic.js
+      - src/exp.js
+      - src/index.js
+      - src/linear.js
+      - src/math.js
+      - src/poly.js
+      - src/quad.js
+      - src/sin.js
+      - test/asserts.js
+      - test/back-test.js
+      - test/bounce-test.js
+      - test/circle-test.js
+      - test/cubic-test.js
+      - test/elastic-test.js
+      - test/exp-test.js
+      - test/generic.js
+      - test/linear-test.js
+      - test/poly-test.js
+      - test/quad-test.js
+      - test/sin-test.js

@@ -91,7 +91,7 @@ The columns:
 | [d3-dispatch](https://github.com/d3/d3-dispatch/tree/v3.0.1) | v3.0.1 | 2 | 85 | 1 | 36 | 2 | ported in `flutter_d3_dispatch_port` ([D3 ADR 0029](adr/0029-dispatch-native-forms.md)): both source files; 36 upstream cases (34 pass, 2 JS-only divergence skips), Node reference traces and faster-form twins |
 | [d3-drag](https://github.com/d3/d3-drag/tree/v3.0.0) | v3.0.0 | 6 | 266 | 1 | 1 | 7 | not started |
 | [d3-dsv](https://github.com/d3/d3-dsv/tree/v3.0.1) | v3.0.1 | 5 | 209 | 4 | 136 | 3 | ported in `flutter_d3_dsv_port` (D3 ADR 0028); all five source files and 136 upstream cases. |
-| [d3-ease](https://github.com/d3/d3-ease/tree/v3.0.1) | v3.0.1 | 12 | 273 | 10 | 77 | 2 | not started |
+| [d3-ease](https://github.com/d3/d3-ease/tree/v3.0.1) | v3.0.1 | 12 | 273 | 10 | 77 | 2 | ported in the package `flutter_d3_ease_port` ([D3 ADR 0031](adr/0031-ease-native-forms.md)): all 12 source files; 45 upstream cases pass and 32 skip as `diverges: adapt-ease-typed-api` (coercion and extra arguments), on the VM, DDC and dart2wasm, with Node.js reference parity, faster-form twins and Flutter `Curve` tests |
 | [d3-fetch](https://github.com/d3/d3-fetch/tree/v3.0.1) | v3.0.1 | 8 | 83 | 1 | 1 | 7 | not started |
 | [d3-force](https://github.com/d3/d3-force/tree/v3.0.0) | v3.0.0 | 12 | 693 | 5 | 16 | 6 | not started |
 | [d3-format](https://github.com/d3/d3-format/tree/v3.1.2) | v3.1.2 | 16 | 344 | 24 | 168 | 1 | ported in the package `flutter_d3_format_port` ([D3 ADR 0016](adr/0016-format-native-forms.md)): 167 upstream cases pass and 1 skips as `diverges: adapt-format-typed-api`, on the VM, DDC and dart2wasm, plus all 59 upstream locales as `const` Dart objects. |

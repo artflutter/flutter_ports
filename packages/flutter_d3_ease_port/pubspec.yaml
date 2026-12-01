@@ -1,0 +1,33 @@
+name: flutter_d3_ease_port
+description: >-
+  A fully typed, native Dart port of d3-ease 3.0.1: the 31 easing functions of
+  D3 with typed exponent, overshoot, amplitude and period, and Flutter Curves.
+version: 0.1.0
+repository: https://github.com/artflutter/flutter_ports/tree/main/packages/flutter_d3_ease_port
+issue_tracker: https://github.com/artflutter/flutter_ports/issues
+topics:
+  - d3
+  - easing
+  - animation
+  - curves
+  - visualization
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+resolution: workspace
+
+dependencies:
+  # The Flutter layer (lib/src/ui/ease_curve.dart) gives each easing function
+  # as a Flutter Curve. lib/d3_ease.dart imports no Flutter library.
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  # The tests use package:test; flutter test runs them on the VM and in
+  # Chrome. The constraint is the test constraint of flutter_chartjs_port.
+  test: ^1.32.0
+  # analysis_options.yaml includes its rules, as the root file does. The
+  # constraint is the constraint of the root pubspec.
+  very_good_analysis: ^11.0.0

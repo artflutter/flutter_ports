@@ -1,0 +1,5679 @@
+{
+ "android-chrome-first-js-opt": {
+  "label": "android-chrome-first",
+  "mode": "js-opt",
+  "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 1.85498046875,
+    "min": 1.7578125,
+    "max": 2.197265625,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 2.1484375,
+    "min": 1.85498046875,
+    "max": 2.29541015625,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 1.90380859375,
+    "min": 1.708984375,
+    "max": 9.5703125,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 1.85546875,
+    "min": 1.7578125,
+    "max": 1.953125,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 1.80615234375,
+    "min": 1.708984375,
+    "max": 9.521484375,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 20.751953125,
+    "min": 20.654296875,
+    "max": 21.337890625,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 2.05029296875,
+    "min": 1.953125,
+    "max": 2.1484375,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 14.16015625,
+    "min": 13.86767578125,
+    "max": 14.16015625,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 17.67578125,
+    "min": 17.28515625,
+    "max": 18.310546875,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 2.53857421875,
+    "min": 2.34375,
+    "max": 2.58837890625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 2.05078125,
+    "min": 1.953125,
+    "max": 2.24658203125,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 10.693359375,
+    "min": 10.59521484375,
+    "max": 11.083984375,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 2.099609375,
+    "min": 2.001953125,
+    "max": 2.197265625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 31.689453125,
+    "min": 31.0546875,
+    "max": 32.42138671875,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 31.73828125,
+    "min": 31.64013671875,
+    "max": 31.93359375,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 6.25,
+    "min": 6.05419921875,
+    "max": 6.8359375,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 33.30078125,
+    "min": 33.10546875,
+    "max": 33.59375,
+    "sink": 1
+   }
+  ]
+ },
+ "android-chrome-js-base": {
+  "label": "android-chrome",
+  "mode": "js-base",
+  "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 2.05078125,
+    "min": 1.7578125,
+    "max": 4.44384765625,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 1.75830078125,
+    "min": 1.708984375,
+    "max": 9.521484375,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 1.75830078125,
+    "min": 1.708984375,
+    "max": 9.814453125,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 14.99072265625,
+    "min": 14.55078125,
+    "max": 15.380859375,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 16.40576171875,
+    "min": 16.11328125,
+    "max": 16.69970703125,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 14.599609375,
+    "min": 14.16015625,
+    "max": 14.892578125,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 15.77099609375,
+    "min": 15.380859375,
+    "max": 16.01611328125,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 13.8671875,
+    "min": 13.18359375,
+    "max": 20.89794921875,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 17.333984375,
+    "min": 17.041015625,
+    "max": 17.7734375,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 2.490234375,
+    "min": 2.34423828125,
+    "max": 2.53955078125,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 2.10009765625,
+    "min": 2.001953125,
+    "max": 2.14892578125,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 2.44140625,
+    "min": 2.39208984375,
+    "max": 10.40087890625,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 1.90380859375,
+    "min": 1.80712890625,
+    "max": 9.86279296875,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 35.01025390625,
+    "min": 34.716796875,
+    "max": 35.44921875,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 36.47509765625,
+    "min": 36.181640625,
+    "max": 41.21044921875,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 26.66015625,
+    "min": 26.46484375,
+    "max": 26.95263671875,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 125.68408203125,
+    "min": 123.87744140625,
+    "max": 131.73779296875,
+    "sink": 1
+   }
+  ]
+ },
+ "android-chrome-js-opt": {
+  "label": "android-chrome",
+  "mode": "js-opt",
+  "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 1.75830078125,
+    "min": 1.75732421875,
+    "max": 1.806640625,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 1.75830078125,
+    "min": 1.75732421875,
+    "max": 9.619140625,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 1.7578125,
+    "min": 1.66015625,
+    "max": 10.302734375,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 1.806640625,
+    "min": 1.75732421875,
+    "max": 1.85595703125,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 1.904296875,
+    "min": 1.85546875,
+    "max": 1.953125,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 20.31298828125,
+    "min": 19.873046875,
+    "max": 20.5078125,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 2.001953125,
+    "min": 1.953125,
+    "max": 2.05078125,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 13.86767578125,
+    "min": 13.720703125,
+    "max": 14.20849609375,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 17.48046875,
+    "min": 17.18701171875,
+    "max": 17.822265625,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 2.490234375,
+    "min": 2.392578125,
+    "max": 2.587890625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 2.14794921875,
+    "min": 2.05029296875,
+    "max": 2.14892578125,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 16.40625,
+    "min": 10.009765625,
+    "max": 19.18896484375,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 1.85546875,
+    "min": 1.806640625,
+    "max": 9.86328125,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 31.4453125,
+    "min": 30.810546875,
+    "max": 37.939453125,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 31.298828125,
+    "min": 30.90869140625,
+    "max": 31.68896484375,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 6.201171875,
+    "min": 5.908203125,
+    "max": 6.298828125,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 33.10546875,
+    "min": 32.6171875,
+    "max": 33.39794921875,
+    "sink": 1
+   }
+  ]
+ },
+ "android-chrome-upstream": {
+  "label": "android-chrome",
+  "mode": "upstream",
+  "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 1.7578125116415322,
+    "min": 1.708984375,
+    "max": 1.8066406482830644,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 1.8554687267169356,
+    "min": 1.7578125116415322,
+    "max": 10.156249976716936,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 1.8066406482830644,
+    "min": 1.7578124534338713,
+    "max": 10.009765625,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 14.892578125,
+    "min": 14.746093773283064,
+    "max": 15.13671875,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 16.845703125,
+    "min": 16.503906284924597,
+    "max": 17.236328159924597,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 14.892578125,
+    "min": 14.453125011641532,
+    "max": 15.039062476716936,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 15.869140625,
+    "min": 15.527343726716936,
+    "max": 16.162109386641532,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 14.208984386641532,
+    "min": 14.062499976716936,
+    "max": 14.404296875,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 24.853515613358468,
+    "min": 24.46289057843387,
+    "max": 25.146484375,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 2.7832031482830644,
+    "min": 2.6367187965661287,
+    "max": 2.8320312267169356,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 2.2949218982830644,
+    "min": 2.148437488358468,
+    "max": 2.490234386641532,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 18.945312476716936,
+    "min": 10.986328125,
+    "max": 27.636718761641532,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 1.8554687267169356,
+    "min": 1.8066405900754035,
+    "max": 9.570312511641532,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 34.86328123835847,
+    "min": 34.71679688664153,
+    "max": 35.0097655900754,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 35.791015601716936,
+    "min": 35.546874976716936,
+    "max": 36.1328125,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 27.441406215075403,
+    "min": 27.34375,
+    "max": 28.955078159924597,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 109.130859375,
+    "min": 108.49609377328306,
+    "max": 109.66796876164153,
+    "sink": 1
+   }
+  ]
+ },
+ "android-chrome-wasm-base": {
+  "label": "android-chrome",
+  "mode": "wasm-base",
+  "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 1.611328125,
+    "min": 1.46484375,
+    "max": 1.66015625,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 2.001953125,
+    "min": 1.953125,
+    "max": 2.05078125,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 2.001953125,
+    "min": 1.953125,
+    "max": 2.05078125,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 19.53125,
+    "min": 19.287109375,
+    "max": 19.677734375,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 29.98046875,
+    "min": 29.58984375,
+    "max": 30.029296875,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 20.068359375,
+    "min": 19.921875,
+    "max": 20.41015625,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 30.419921875,
+    "min": 30.078125,
+    "max": 30.810546875,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 22.900390625,
+    "min": 17.96875,
+    "max": 28.125,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 19.677734375,
+    "min": 19.3359375,
+    "max": 20.1171875,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 2.490234375,
+    "min": 2.34375,
+    "max": 2.5390625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 2.099609375,
+    "min": 2.05078125,
+    "max": 9.9609375,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 3.955078125,
+    "min": 3.857421875,
+    "max": 4.1015625,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 2.880859375,
+    "min": 2.734375,
+    "max": 2.9296875,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 33.203125,
+    "min": 32.51953125,
+    "max": 50.927734375,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 48.53515625,
+    "min": 47.4609375,
+    "max": 48.92578125,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 32.861328125,
+    "min": 32.666015625,
+    "max": 33.251953125,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 81.982421875,
+    "min": 80.908203125,
+    "max": 83.056640625,
+    "sink": 1
+   }
+  ]
+ },
+ "android-chrome-wasm-opt": {
+  "label": "android-chrome",
+  "mode": "wasm-opt",
+  "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.68408203125,
+    "min": 0.68310546875,
+    "max": 0.732421875,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 1.12255859375,
+    "min": 1.02490234375,
+    "max": 10.009765625,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 0.927734375,
+    "min": 0.92724609375,
+    "max": 8.7890625,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 0.732421875,
+    "min": 0.732421875,
+    "max": 0.78173828125,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 2.88134765625,
+    "min": 2.78271484375,
+    "max": 3.02685546875,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 15.185546875,
+    "min": 15.0390625,
+    "max": 15.283203125,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 1.318359375,
+    "min": 1.26953125,
+    "max": 1.36767578125,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 12.10888671875,
+    "min": 12.06005859375,
+    "max": 12.15771484375,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 17.578125,
+    "min": 17.138671875,
+    "max": 17.77392578125,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 2.587890625,
+    "min": 2.09912109375,
+    "max": 4.8828125,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 1.31884765625,
+    "min": 1.26953125,
+    "max": 9.13134765625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 3.41796875,
+    "min": 3.22216796875,
+    "max": 11.962890625,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 1.416015625,
+    "min": 1.41552734375,
+    "max": 9.765625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 30.712890625,
+    "min": 30.41943359375,
+    "max": 30.95703125,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 32.32373046875,
+    "min": 30.517578125,
+    "max": 39.55078125,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 6.787109375,
+    "min": 6.15234375,
+    "max": 14.892578125,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 30.859375,
+    "min": 30.6640625,
+    "max": 31.34814453125,
+    "sink": 1
+   }
+  ]
+ },
+ "android-firefox-first-js-opt": {
+  "label": "android-firefox-first",
+  "mode": "js-opt",
+  "userAgent": "Mozilla/5.0 (Android 17; Mobile; rv:160.0) Gecko/160.0 Firefox/160.0",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 1.953125,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 1.46484375,
+    "min": 0.9765625,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 4.39453125,
+    "min": 4.39453125,
+    "max": 5.37109375,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 21.484375,
+    "min": 20.5078125,
+    "max": 21.97265625,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 3.90625,
+    "min": 3.41796875,
+    "max": 4.39453125,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 7.8125,
+    "min": 7.8125,
+    "max": 8.30078125,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 20.99609375,
+    "min": 20.5078125,
+    "max": 21.484375,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 1.953125,
+    "min": 0.9765625,
+    "max": 2.44140625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 5.37109375,
+    "min": 5.37109375,
+    "max": 5.859375,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 7.32421875,
+    "min": 6.8359375,
+    "max": 7.8125,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 1.46484375,
+    "min": 0.9765625,
+    "max": 1.953125,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 45.8984375,
+    "min": 40.52734375,
+    "max": 48.828125,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 47.8515625,
+    "min": 41.50390625,
+    "max": 52.734375,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 20.5078125,
+    "min": 13.18359375,
+    "max": 28.80859375,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 47.8515625,
+    "min": 41.50390625,
+    "max": 49.8046875,
+    "sink": 1
+   }
+  ]
+ },
+ "android-firefox-js-base": {
+  "label": "android-firefox",
+  "mode": "js-base",
+  "userAgent": "Mozilla/5.0 (Android 17; Mobile; rv:160.0) Gecko/160.0 Firefox/160.0",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 1.46484375,
+    "min": 0.9765625,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 1.46484375,
+    "min": 0.9765625,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 3.90625,
+    "min": 3.90625,
+    "max": 4.39453125,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 5.37109375,
+    "min": 3.41796875,
+    "max": 12.6953125,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 17.578125,
+    "min": 15.13671875,
+    "max": 29.78515625,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 4.39453125,
+    "min": 3.90625,
+    "max": 4.39453125,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 15.13671875,
+    "min": 8.30078125,
+    "max": 22.94921875,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 31.73828125,
+    "min": 20.01953125,
+    "max": 39.55078125,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 1.46484375,
+    "min": 1.46484375,
+    "max": 9.765625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 13.18359375,
+    "min": 4.8828125,
+    "max": 14.16015625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 14.16015625,
+    "min": 5.859375,
+    "max": 15.625,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 8.30078125,
+    "min": 8.30078125,
+    "max": 8.7890625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 26.85546875,
+    "min": 25.87890625,
+    "max": 29.78515625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 37.59765625,
+    "min": 37.109375,
+    "max": 38.57421875,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 32.2265625,
+    "min": 32.2265625,
+    "max": 33.69140625,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 160.15625,
+    "min": 157.71484375,
+    "max": 163.0859375,
+    "sink": 1
+   }
+  ]
+ },
+ "android-firefox-js-opt": {
+  "label": "android-firefox",
+  "mode": "js-opt",
+  "userAgent": "Mozilla/5.0 (Android 17; Mobile; rv:160.0) Gecko/160.0 Firefox/160.0",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 9.27734375,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 1.46484375,
+    "min": 0.9765625,
+    "max": 9.27734375,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 8.7890625,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 12.20703125,
+    "min": 3.90625,
+    "max": 13.18359375,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 21.484375,
+    "min": 20.99609375,
+    "max": 21.484375,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 3.90625,
+    "min": 3.41796875,
+    "max": 4.39453125,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 8.30078125,
+    "min": 7.8125,
+    "max": 8.30078125,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 20.99609375,
+    "min": 20.99609375,
+    "max": 21.484375,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 1.46484375,
+    "min": 1.46484375,
+    "max": 2.44140625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 5.859375,
+    "min": 5.37109375,
+    "max": 5.859375,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 7.32421875,
+    "min": 6.8359375,
+    "max": 7.8125,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 1.46484375,
+    "min": 0.9765625,
+    "max": 1.953125,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 26.3671875,
+    "min": 25.87890625,
+    "max": 26.3671875,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 27.34375,
+    "min": 26.85546875,
+    "max": 28.3203125,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 13.671875,
+    "min": 13.18359375,
+    "max": 14.16015625,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 27.83203125,
+    "min": 27.83203125,
+    "max": 28.80859375,
+    "sink": 1
+   }
+  ]
+ },
+ "android-firefox-upstream": {
+  "label": "android-firefox",
+  "mode": "upstream",
+  "userAgent": "Mozilla/5.0 (Android 17; Mobile; rv:160.0) Gecko/160.0 Firefox/160.0",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 1.46484375,
+    "min": 0.9765625,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 0.9765625,
+    "min": 0.9765625,
+    "max": 1.953125,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 3.90625,
+    "min": 3.41796875,
+    "max": 4.39453125,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 4.39453125,
+    "min": 3.90625,
+    "max": 4.39453125,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 15.625,
+    "min": 15.13671875,
+    "max": 16.11328125,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 4.39453125,
+    "min": 3.90625,
+    "max": 5.859375,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 7.8125,
+    "min": 7.32421875,
+    "max": 7.8125,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 20.99609375,
+    "min": 20.5078125,
+    "max": 21.484375,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 1.953125,
+    "min": 1.46484375,
+    "max": 1.953125,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 7.32421875,
+    "min": 6.8359375,
+    "max": 7.8125,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 9.765625,
+    "min": 9.27734375,
+    "max": 10.25390625,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 1.46484375,
+    "min": 0.9765625,
+    "max": 1.953125,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 26.3671875,
+    "min": 25.87890625,
+    "max": 26.85546875,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 34.66796875,
+    "min": 34.1796875,
+    "max": 35.64453125,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 25.87890625,
+    "min": 24.90234375,
+    "max": 27.83203125,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 117.1875,
+    "min": 114.74609375,
+    "max": 124.0234375,
+    "sink": 1
+   }
+  ]
+ },
+ "android-firefox-wasm-base": {
+  "label": "android-firefox",
+  "mode": "wasm-base",
+  "userAgent": "Mozilla/5.0 (Android 17; Mobile; rv:160.0) Gecko/160.0 Firefox/160.0",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 10.25390625,
+    "min": 9.765625,
+    "max": 10.7421875,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 11.23046875,
+    "min": 10.7421875,
+    "max": 11.71875,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 11.23046875,
+    "min": 10.7421875,
+    "max": 11.23046875,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 32.2265625,
+    "min": 31.73828125,
+    "max": 32.71484375,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 37.109375,
+    "min": 36.62109375,
+    "max": 42.48046875,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 44.921875,
+    "min": 43.45703125,
+    "max": 47.36328125,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 33.203125,
+    "min": 33.203125,
+    "max": 33.69140625,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 20.99609375,
+    "min": 20.5078125,
+    "max": 21.484375,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 37.59765625,
+    "min": 37.59765625,
+    "max": 39.55078125,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 12.20703125,
+    "min": 11.71875,
+    "max": 14.16015625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 12.6953125,
+    "min": 12.20703125,
+    "max": 13.671875,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 17.08984375,
+    "min": 16.6015625,
+    "max": 17.578125,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 13.18359375,
+    "min": 12.6953125,
+    "max": 14.16015625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 53.7109375,
+    "min": 53.22265625,
+    "max": 54.6875,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 60.546875,
+    "min": 59.5703125,
+    "max": 62.01171875,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 62.98828125,
+    "min": 62.01171875,
+    "max": 97.65625,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 165.0390625,
+    "min": 164.55078125,
+    "max": 166.015625,
+    "sink": 1
+   }
+  ]
+ },
+ "android-firefox-wasm-opt": {
+  "label": "android-firefox",
+  "mode": "wasm-opt",
+  "userAgent": "Mozilla/5.0 (Android 17; Mobile; rv:160.0) Gecko/160.0 Firefox/160.0",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 1.46484375,
+    "min": 0.9765625,
+    "max": 1.953125,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 1.46484375,
+    "min": 0.9765625,
+    "max": 1.953125,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 5.859375,
+    "min": 5.37109375,
+    "max": 6.34765625,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 20.5078125,
+    "min": 20.01953125,
+    "max": 20.5078125,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 3.41796875,
+    "min": 2.9296875,
+    "max": 3.41796875,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 12.6953125,
+    "min": 11.71875,
+    "max": 13.671875,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 24.4140625,
+    "min": 24.4140625,
+    "max": 25.87890625,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 2.44140625,
+    "min": 1.953125,
+    "max": 2.44140625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 1.46484375,
+    "min": 0.9765625,
+    "max": 1.953125,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 7.32421875,
+    "min": 6.34765625,
+    "max": 13.671875,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 1.953125,
+    "min": 1.46484375,
+    "max": 10.7421875,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 30.2734375,
+    "min": 29.78515625,
+    "max": 30.2734375,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 36.1328125,
+    "min": 35.15625,
+    "max": 36.62109375,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 9.765625,
+    "min": 8.7890625,
+    "max": 11.71875,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 59.5703125,
+    "min": 59.5703125,
+    "max": 60.05859375,
+    "sink": 1
+   }
+  ]
+ },
+ "android-frames": {
+  "label": "android",
+  "mode": "frames",
+  "frames": 711,
+  "warmupFrames": 120,
+  "buildP50Us": 2099,
+  "buildP95Us": 3503,
+  "buildMaxUs": 4824,
+  "rasterP50Us": 3854,
+  "rasterP95Us": 4962,
+  "rasterMaxUs": 5586,
+  "totalP95Us": 10830,
+  "over8ms": 0
+ },
+ "android-native-base": {
+  "label": "android",
+  "mode": "native-base",
+  "userAgent": "3.14.0-315.3.beta (beta) (Thu Oct 22 14:42:43 2026 -0700) on \"android_arm64\"",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 1.73193359375,
+    "min": 1.71826171875,
+    "max": 1.78125,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 1.720703125,
+    "min": 1.71728515625,
+    "max": 1.7841796875,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 1.73583984375,
+    "min": 1.72265625,
+    "max": 1.74072265625,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 7.80078125,
+    "min": 7.669921875,
+    "max": 7.91650390625,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 8.05126953125,
+    "min": 7.9599609375,
+    "max": 10.7275390625,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 17.64892578125,
+    "min": 17.4326171875,
+    "max": 17.71728515625,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 18.95556640625,
+    "min": 18.72900390625,
+    "max": 19.3701171875,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 7.89892578125,
+    "min": 7.6298828125,
+    "max": 8.4853515625,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 17.44775390625,
+    "min": 17.1904296875,
+    "max": 18.13818359375,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 2.00390625,
+    "min": 1.96923828125,
+    "max": 2.02685546875,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 1.7294921875,
+    "min": 1.7177734375,
+    "max": 1.7421875,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 2.11572265625,
+    "min": 2.10400390625,
+    "max": 2.1455078125,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 8.00439453125,
+    "min": 7.85107421875,
+    "max": 8.3818359375,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 31.8115234375,
+    "min": 31.56005859375,
+    "max": 32.32421875,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 33.6533203125,
+    "min": 33.19287109375,
+    "max": 33.98779296875,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 34.27587890625,
+    "min": 33.669921875,
+    "max": 34.80859375,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 144.40869140625,
+    "min": 139.93896484375,
+    "max": 145.21240234375,
+    "sink": 1
+   }
+  ]
+ },
+ "android-native-opt": {
+  "label": "android",
+  "mode": "native-opt",
+  "userAgent": "3.14.0-315.3.beta (beta) (Thu Oct 22 14:42:43 2026 -0700) on \"android_arm64\"",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 1.72119140625,
+    "min": 1.71875,
+    "max": 1.73388671875,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 1.759765625,
+    "min": 1.75634765625,
+    "max": 1.798828125,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 1.76513671875,
+    "min": 1.76171875,
+    "max": 1.76708984375,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 1.7216796875,
+    "min": 1.71826171875,
+    "max": 1.72314453125,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 1.77685546875,
+    "min": 1.73681640625,
+    "max": 1.82568359375,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 14.072265625,
+    "min": 13.8427734375,
+    "max": 14.634765625,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 2.65869140625,
+    "min": 2.50537109375,
+    "max": 2.71484375,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 7.7734375,
+    "min": 7.52978515625,
+    "max": 16.59521484375,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 16.416015625,
+    "min": 16.240234375,
+    "max": 16.505859375,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 2.02099609375,
+    "min": 1.97900390625,
+    "max": 2.0400390625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 1.759765625,
+    "min": 1.75732421875,
+    "max": 1.7646484375,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 2.232421875,
+    "min": 2.10595703125,
+    "max": 2.24365234375,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 1.810546875,
+    "min": 1.80029296875,
+    "max": 1.81103515625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 24.9228515625,
+    "min": 24.19580078125,
+    "max": 32.369140625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 26.50927734375,
+    "min": 26.33935546875,
+    "max": 27.17822265625,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 8.33056640625,
+    "min": 8.154296875,
+    "max": 8.7587890625,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 65.51123046875,
+    "min": 65.24365234375,
+    "max": 65.875,
+    "sink": 1
+   }
+  ]
+ },
+ "cli:aot-base": {
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.6669921875,
+    "min": 0.6611328125,
+    "max": 0.7001953125,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 0.70361328125,
+    "min": 0.69677734375,
+    "max": 0.7080078125,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 0.72021484375,
+    "min": 0.6962890625,
+    "max": 0.75439453125,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 4.8623046875,
+    "min": 4.76025390625,
+    "max": 4.91943359375,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 4.82080078125,
+    "min": 4.748046875,
+    "max": 4.92529296875,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 11.14404296875,
+    "min": 11.06689453125,
+    "max": 11.638671875,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 12.08349609375,
+    "min": 11.9775390625,
+    "max": 12.59423828125,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 3.7294921875,
+    "min": 3.70751953125,
+    "max": 3.7724609375,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 9.75830078125,
+    "min": 9.44384765625,
+    "max": 10.734375,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 0.9599609375,
+    "min": 0.9482421875,
+    "max": 0.98828125,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 0.89599609375,
+    "min": 0.8828125,
+    "max": 0.91748046875,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 1.25732421875,
+    "min": 1.25048828125,
+    "max": 1.26904296875,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 4.8662109375,
+    "min": 4.83203125,
+    "max": 4.8876953125,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 14.70166015625,
+    "min": 14.57861328125,
+    "max": 14.775390625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 16.150390625,
+    "min": 15.91357421875,
+    "max": 16.76806640625,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 22.2109375,
+    "min": 21.720703125,
+    "max": 24.93798828125,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 86.37890625,
+    "min": 85.62939453125,
+    "max": 87.44873046875,
+    "sink": 1
+   }
+  ]
+ },
+ "cli:aot-opt": {
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.69677734375,
+    "min": 0.6640625,
+    "max": 0.72216796875,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 0.7041015625,
+    "min": 0.69775390625,
+    "max": 0.71337890625,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 0.79541015625,
+    "min": 0.72998046875,
+    "max": 0.88671875,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 0.92626953125,
+    "min": 0.90380859375,
+    "max": 1.08251953125,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 0.8505859375,
+    "min": 0.8388671875,
+    "max": 0.87255859375,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 8.4140625,
+    "min": 8.30078125,
+    "max": 8.96630859375,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 1.3564453125,
+    "min": 1.34228515625,
+    "max": 1.384765625,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 3.8671875,
+    "min": 3.70166015625,
+    "max": 4.02294921875,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 6.53173828125,
+    "min": 6.4794921875,
+    "max": 6.767578125,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 0.951171875,
+    "min": 0.93115234375,
+    "max": 1.0,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 0.890625,
+    "min": 0.87548828125,
+    "max": 0.994140625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 1.2685546875,
+    "min": 1.259765625,
+    "max": 1.318359375,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 0.8115234375,
+    "min": 0.80419921875,
+    "max": 0.85400390625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 9.408203125,
+    "min": 9.3232421875,
+    "max": 9.5693359375,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 10.42138671875,
+    "min": 10.296875,
+    "max": 10.9853515625,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 5.67333984375,
+    "min": 5.54248046875,
+    "max": 5.93115234375,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 34.34912109375,
+    "min": 33.69189453125,
+    "max": 35.15966796875,
+    "sink": 1
+   }
+  ]
+ },
+ "cli:js-base": {
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.69140625,
+    "min": 0.666015625,
+    "max": 1.18017578125,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 0.796875,
+    "min": 0.78955078125,
+    "max": 0.8388671875,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 0.80615234375,
+    "min": 0.77783203125,
+    "max": 0.8203125,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 7.80712890625,
+    "min": 7.75732421875,
+    "max": 8.2734375,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 9.26904296875,
+    "min": 8.74853515625,
+    "max": 18.80029296875,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 7.85498046875,
+    "min": 7.8115234375,
+    "max": 7.94677734375,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 8.27587890625,
+    "min": 8.19580078125,
+    "max": 8.39306640625,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 6.43212890625,
+    "min": 6.36083984375,
+    "max": 6.47802734375,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 6.21826171875,
+    "min": 6.13818359375,
+    "max": 6.37939453125,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 0.80859375,
+    "min": 0.8056640625,
+    "max": 0.81201171875,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 0.92041015625,
+    "min": 0.90625,
+    "max": 0.9326171875,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 1.283203125,
+    "min": 1.255859375,
+    "max": 1.328125,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 0.8046875,
+    "min": 0.79736328125,
+    "max": 0.814453125,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 13.4150390625,
+    "min": 13.271484375,
+    "max": 13.72900390625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 14.3271484375,
+    "min": 14.00439453125,
+    "max": 14.79736328125,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 7.30224609375,
+    "min": 7.197265625,
+    "max": 7.44091796875,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 47.8486328125,
+    "min": 42.22900390625,
+    "max": 48.54296875,
+    "sink": 1
+   }
+  ]
+ },
+ "cli:js-opt": {
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.6982421875,
+    "min": 0.66748046875,
+    "max": 1.16796875,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 0.8095703125,
+    "min": 0.79638671875,
+    "max": 0.8505859375,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 0.84326171875,
+    "min": 0.80224609375,
+    "max": 1.09033203125,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 0.78076171875,
+    "min": 0.75390625,
+    "max": 0.8291015625,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 0.82470703125,
+    "min": 0.78955078125,
+    "max": 0.8544921875,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 8.29052734375,
+    "min": 8.18994140625,
+    "max": 8.6220703125,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 1.11962890625,
+    "min": 1.08203125,
+    "max": 1.25439453125,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 6.2373046875,
+    "min": 6.20361328125,
+    "max": 6.4228515625,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 6.14794921875,
+    "min": 6.09375,
+    "max": 6.20361328125,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 0.80224609375,
+    "min": 0.7666015625,
+    "max": 0.8251953125,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 0.9365234375,
+    "min": 0.92578125,
+    "max": 0.97119140625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 1.208984375,
+    "min": 1.1943359375,
+    "max": 1.2685546875,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 1.8046875,
+    "min": 0.837890625,
+    "max": 2.7255859375,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 13.4052734375,
+    "min": 13.2890625,
+    "max": 13.51025390625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 14.47119140625,
+    "min": 14.2734375,
+    "max": 14.990234375,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 1.7646484375,
+    "min": 1.7431640625,
+    "max": 1.7861328125,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 15.51416015625,
+    "min": 15.3623046875,
+    "max": 17.01025390625,
+    "sink": 1
+   }
+  ]
+ },
+ "cli:node": {
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.6638183593749986,
+    "min": 0.6445517578125004,
+    "max": 0.6827187500000054,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 0.8181762695312622,
+    "min": 0.7960410156249986,
+    "max": 0.8217368164062377,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 0.784484863281254,
+    "min": 0.7787070312499922,
+    "max": 0.7872514648437634,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 7.7385253906249725,
+    "min": 7.70149707031248,
+    "max": 8.254760742187505,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 9.20686865234377,
+    "min": 8.937459472656228,
+    "max": 9.531880859374953,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 8.023294921875035,
+    "min": 7.850341796875049,
+    "max": 8.224833007812515,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 12.99556494140619,
+    "min": 8.227233886718754,
+    "max": 14.833414550781354,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 6.334960937499856,
+    "min": 6.2468666992185895,
+    "max": 6.400085449218773,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 7.258076660156432,
+    "min": 7.115539550781147,
+    "max": 7.5457153320313,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 0.7709960937498649,
+    "min": 0.7554321289062749,
+    "max": 0.7745766601563453,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 2.424438476562596,
+    "min": 2.37497998046865,
+    "max": 2.4624223632812026,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 3.1737265625000344,
+    "min": 2.9904785156249503,
+    "max": 3.2763266601563146,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 1.282592773437674,
+    "min": 1.2115068359375147,
+    "max": 1.3722128906250575,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 14.482727050781463,
+    "min": 14.205627441406188,
+    "max": 15.280395507812461,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 15.205586914062152,
+    "min": 15.088847167968655,
+    "max": 15.63970947265636,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 13.920227050780998,
+    "min": 13.554219726562344,
+    "max": 14.314025878906289,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 48.26599121093755,
+    "min": 47.59252929687507,
+    "max": 49.91208935546876,
+    "sink": 1
+   }
+  ]
+ },
+ "cli:wasm-base": {
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 6.70263671875,
+    "min": 6.55517578125,
+    "max": 7.00537109375,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 7.3349609375,
+    "min": 7.20556640625,
+    "max": 7.48291015625,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 7.431640625,
+    "min": 7.328125,
+    "max": 7.96923828125,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 25.16162109375,
+    "min": 25.0283203125,
+    "max": 26.2568359375,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 31.6171875,
+    "min": 31.0478515625,
+    "max": 32.66943359375,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 25.06884765625,
+    "min": 24.50341796875,
+    "max": 26.8037109375,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 29.58740234375,
+    "min": 28.1357421875,
+    "max": 30.0185546875,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 12.19384765625,
+    "min": 12.02685546875,
+    "max": 12.53955078125,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 17.98388671875,
+    "min": 17.88916015625,
+    "max": 18.22119140625,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 7.33935546875,
+    "min": 7.22802734375,
+    "max": 7.578125,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 7.42822265625,
+    "min": 7.3271484375,
+    "max": 7.54052734375,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 9.427734375,
+    "min": 9.4111328125,
+    "max": 9.53173828125,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 8.11572265625,
+    "min": 8.087890625,
+    "max": 8.16357421875,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 27.50390625,
+    "min": 27.34912109375,
+    "max": 27.880859375,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 35.74169921875,
+    "min": 35.505859375,
+    "max": 36.96630859375,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 39.19775390625,
+    "min": 38.35986328125,
+    "max": 40.275390625,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 83.154296875,
+    "min": 82.091796875,
+    "max": 88.93212890625,
+    "sink": 1
+   }
+  ]
+ },
+ "cli:wasm-opt": {
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.72509765625,
+    "min": 0.70263671875,
+    "max": 0.74609375,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 0.82080078125,
+    "min": 0.77294921875,
+    "max": 0.8828125,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 0.76513671875,
+    "min": 0.71142578125,
+    "max": 0.7900390625,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 0.73291015625,
+    "min": 0.71923828125,
+    "max": 0.767578125,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 2.16259765625,
+    "min": 2.04052734375,
+    "max": 2.28662109375,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 8.79638671875,
+    "min": 8.74072265625,
+    "max": 8.88623046875,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 0.9716796875,
+    "min": 0.95361328125,
+    "max": 0.9931640625,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 6.5146484375,
+    "min": 6.4619140625,
+    "max": 6.77294921875,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 8.357421875,
+    "min": 8.32763671875,
+    "max": 8.42333984375,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 1.09814453125,
+    "min": 1.087890625,
+    "max": 1.10546875,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 1.00537109375,
+    "min": 0.978515625,
+    "max": 1.22119140625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 2.79052734375,
+    "min": 2.78466796875,
+    "max": 2.82177734375,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 1.06591796875,
+    "min": 1.04638671875,
+    "max": 1.07373046875,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 14.45703125,
+    "min": 13.74560546875,
+    "max": 14.92041015625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 17.0986328125,
+    "min": 16.80517578125,
+    "max": 19.125,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 5.7490234375,
+    "min": 5.59326171875,
+    "max": 5.95703125,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 15.30224609375,
+    "min": 15.05126953125,
+    "max": 16.81689453125,
+    "sink": 1
+   }
+  ]
+ },
+ "desktop-chrome-first-js-opt": {
+  "label": "desktop-chrome-first",
+  "mode": "js-opt",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.63525390625,
+    "min": 0.5859375,
+    "max": 0.732421875,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 0.830078125,
+    "min": 0.78076171875,
+    "max": 0.87890625,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 0.78076171875,
+    "min": 0.732421875,
+    "max": 0.78173828125,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 0.732421875,
+    "min": 0.68359375,
+    "max": 0.78173828125,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 0.78125,
+    "min": 0.732421875,
+    "max": 0.83056640625,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 7.958984375,
+    "min": 7.8125,
+    "max": 8.251953125,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 1.07421875,
+    "min": 1.07373046875,
+    "max": 1.171875,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 6.29833984375,
+    "min": 6.201171875,
+    "max": 6.4453125,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 6.00634765625,
+    "min": 5.95654296875,
+    "max": 6.15234375,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 0.78076171875,
+    "min": 0.732421875,
+    "max": 0.78173828125,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 0.92822265625,
+    "min": 0.92724609375,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 1.220703125,
+    "min": 1.17138671875,
+    "max": 1.220703125,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 0.78076171875,
+    "min": 0.68408203125,
+    "max": 0.78173828125,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 11.62158203125,
+    "min": 11.42578125,
+    "max": 12.15869140625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 12.060546875,
+    "min": 11.865234375,
+    "max": 12.451171875,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 1.708984375,
+    "min": 1.65966796875,
+    "max": 1.708984375,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 13.0859375,
+    "min": 12.98828125,
+    "max": 13.37841796875,
+    "sink": 1
+   }
+  ]
+ },
+ "desktop-chrome-js-base": {
+  "label": "desktop-chrome",
+  "mode": "js-base",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.68359375,
+    "min": 0.63427734375,
+    "max": 1.220703125,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 0.732421875,
+    "min": 0.732421875,
+    "max": 0.830078125,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 0.78125,
+    "min": 0.732421875,
+    "max": 0.830078125,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 7.8125,
+    "min": 7.6171875,
+    "max": 8.251953125,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 8.49560546875,
+    "min": 8.349609375,
+    "max": 8.69140625,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 7.86181640625,
+    "min": 7.666015625,
+    "max": 8.349609375,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 8.10546875,
+    "min": 8.056640625,
+    "max": 8.30078125,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 6.201171875,
+    "min": 6.05517578125,
+    "max": 6.34765625,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 6.0546875,
+    "min": 5.908203125,
+    "max": 6.298828125,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 0.732421875,
+    "min": 0.68310546875,
+    "max": 0.78173828125,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 0.92822265625,
+    "min": 0.92724609375,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 1.318359375,
+    "min": 1.26904296875,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 0.78076171875,
+    "min": 0.732421875,
+    "max": 0.83056640625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 11.71875,
+    "min": 11.572265625,
+    "max": 11.962890625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 12.79296875,
+    "min": 12.6953125,
+    "max": 13.13525390625,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 7.03125,
+    "min": 6.93359375,
+    "max": 7.373046875,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 13.8671875,
+    "min": 13.623046875,
+    "max": 14.404296875,
+    "sink": 1
+   }
+  ]
+ },
+ "desktop-chrome-js-opt": {
+  "label": "desktop-chrome",
+  "mode": "js-opt",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 4.150390625,
+    "min": 2.685546875,
+    "max": 11.86474609375,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 4.833984375,
+    "min": 3.46630859375,
+    "max": 9.5703125,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 3.27099609375,
+    "min": 2.978515625,
+    "max": 5.71337890625,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 2.78271484375,
+    "min": 2.490234375,
+    "max": 3.22265625,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 5.37109375,
+    "min": 3.41796875,
+    "max": 11.474609375,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 51.41552734375,
+    "min": 43.1640625,
+    "max": 79.78515625,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 8.30078125,
+    "min": 6.8359375,
+    "max": 17.91943359375,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 33.30029296875,
+    "min": 24.951171875,
+    "max": 56.4453125,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 10.498046875,
+    "min": 10.39990234375,
+    "max": 10.84033203125,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 1.36767578125,
+    "min": 1.31787109375,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 4.83447265625,
+    "min": 4.73583984375,
+    "max": 4.97998046875,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 5.56640625,
+    "min": 5.46923828125,
+    "max": 5.6640625,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 1.36669921875,
+    "min": 1.31787109375,
+    "max": 1.41552734375,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 12.841796875,
+    "min": 12.59814453125,
+    "max": 13.28173828125,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 13.76904296875,
+    "min": 13.671875,
+    "max": 14.01318359375,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 8.15380859375,
+    "min": 7.95849609375,
+    "max": 8.544921875,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 13.8671875,
+    "min": 13.720703125,
+    "max": 14.16015625,
+    "sink": 1
+   }
+  ]
+ },
+ "desktop-chrome-upstream": {
+  "label": "desktop-chrome",
+  "mode": "upstream",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 3.41796875,
+    "min": 2.685546875,
+    "max": 8.984375046566129,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 5.078125046566129,
+    "min": 3.5644532181322575,
+    "max": 6.4453124068677425,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 2.5878907181322575,
+    "min": 1.953125,
+    "max": 24.804687593132257,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 8.544921875,
+    "min": 8.496093563735485,
+    "max": 8.7890625,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 10.058593703433871,
+    "min": 9.863281156867743,
+    "max": 10.107421781867743,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 8.642578031867743,
+    "min": 8.398437406867743,
+    "max": 8.7890625,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 8.935546968132257,
+    "min": 8.837890578433871,
+    "max": 9.033203125,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 7.32421875,
+    "min": 7.2265625931322575,
+    "max": 7.421875139698386,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 10.595703031867743,
+    "min": 10.546874953433871,
+    "max": 10.693359421566129,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 1.46484375,
+    "min": 1.4160156715661287,
+    "max": 1.5136718284338713,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 5.2246092818677425,
+    "min": 5.175781203433871,
+    "max": 5.37109375,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 5.712890764698386,
+    "min": 5.566406296566129,
+    "max": 6.005859235301614,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 1.416015438735485,
+    "min": 1.3671873603016138,
+    "max": 1.5136718284338713,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 17.38281245343387,
+    "min": 16.894531436264515,
+    "max": 17.919921781867743,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 18.408203264698386,
+    "min": 18.164062639698386,
+    "max": 19.33593745343387,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 19.23828129656613,
+    "min": 18.896484514698386,
+    "max": 19.775390625,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 76.80664071813226,
+    "min": 74.60937486030161,
+    "max": 79.39453120343387,
+    "sink": 1
+   }
+  ]
+ },
+ "desktop-chrome-wasm-base": {
+  "label": "desktop-chrome",
+  "mode": "wasm-base",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 2.490234375,
+    "min": 2.09912109375,
+    "max": 5.51708984375,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 3.41796875,
+    "min": 3.125,
+    "max": 10.44970703125,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 3.173828125,
+    "min": 3.07568359375,
+    "max": 6.93310546875,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 11.669921875,
+    "min": 11.474609375,
+    "max": 18.212890625,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 20.703125,
+    "min": 20.41064453125,
+    "max": 21.43603515625,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 12.6953125,
+    "min": 12.64697265625,
+    "max": 13.32958984375,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 17.7734375,
+    "min": 17.43212890625,
+    "max": 18.45751953125,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 7.17822265625,
+    "min": 7.12890625,
+    "max": 7.47021484375,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 9.37451171875,
+    "min": 9.033203125,
+    "max": 9.47314453125,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 1.3671875,
+    "min": 1.36669921875,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 1.56201171875,
+    "min": 1.46484375,
+    "max": 1.66015625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 2.490234375,
+    "min": 2.44140625,
+    "max": 2.63671875,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 1.75732421875,
+    "min": 1.66015625,
+    "max": 1.75830078125,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 16.25927734375,
+    "min": 15.869140625,
+    "max": 16.796875,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 24.4140625,
+    "min": 23.2421875,
+    "max": 25.9765625,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 23.09619140625,
+    "min": 22.36279296875,
+    "max": 23.29052734375,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 43.408203125,
+    "min": 42.578125,
+    "max": 45.26318359375,
+    "sink": 1
+   }
+  ]
+ },
+ "desktop-chrome-wasm-opt": {
+  "label": "desktop-chrome",
+  "mode": "wasm-opt",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 1.41650390625,
+    "min": 1.220703125,
+    "max": 14.599609375,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 1.953125,
+    "min": 1.80615234375,
+    "max": 3.51513671875,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 1.904296875,
+    "min": 1.61083984375,
+    "max": 2.734375,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 1.26953125,
+    "min": 1.12255859375,
+    "max": 1.708984375,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 1.27001953125,
+    "min": 1.220703125,
+    "max": 1.31884765625,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 8.447265625,
+    "min": 8.349609375,
+    "max": 8.93505859375,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 0.92822265625,
+    "min": 0.87841796875,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 6.298828125,
+    "min": 6.24951171875,
+    "max": 6.44580078125,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 7.8125,
+    "min": 7.71435546875,
+    "max": 8.0078125,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 1.12255859375,
+    "min": 1.07373046875,
+    "max": 1.171875,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 0.92822265625,
+    "min": 0.87841796875,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 2.001953125,
+    "min": 1.953125,
+    "max": 2.05126953125,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 0.927734375,
+    "min": 0.92724609375,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 12.25537109375,
+    "min": 12.10986328125,
+    "max": 12.890625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 14.11083984375,
+    "min": 13.81787109375,
+    "max": 14.35595703125,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 3.857421875,
+    "min": 3.759765625,
+    "max": 4.05224609375,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 13.96435546875,
+    "min": 13.720703125,
+    "max": 14.25732421875,
+    "sink": 1
+   }
+  ]
+ },
+ "desktop-firefox-first-js-opt": {
+  "label": "desktop-firefox-first",
+  "mode": "js-opt",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:161.0) Gecko/20100101 Firefox/161.0",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 2.9296875,
+    "min": 2.44140625,
+    "max": 3.41796875,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 12.6953125,
+    "min": 12.20703125,
+    "max": 13.18359375,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 1.953125,
+    "min": 1.953125,
+    "max": 2.44140625,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 3.41796875,
+    "min": 3.41796875,
+    "max": 3.90625,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 8.7890625,
+    "min": 7.8125,
+    "max": 8.7890625,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 2.44140625,
+    "min": 2.44140625,
+    "max": 2.9296875,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 3.41796875,
+    "min": 3.41796875,
+    "max": 4.39453125,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 9.765625,
+    "min": 9.765625,
+    "max": 10.7421875,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 11.23046875,
+    "min": 10.7421875,
+    "max": 11.71875,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 7.32421875,
+    "min": 6.8359375,
+    "max": 8.30078125,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 11.23046875,
+    "min": 11.23046875,
+    "max": 11.71875,
+    "sink": 1
+   }
+  ]
+ },
+ "desktop-firefox-js-base": {
+  "label": "desktop-firefox",
+  "mode": "js-base",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:161.0) Gecko/20100101 Firefox/161.0",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 1.953125,
+    "min": 1.46484375,
+    "max": 2.44140625,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 2.9296875,
+    "min": 2.44140625,
+    "max": 2.9296875,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 8.30078125,
+    "min": 8.30078125,
+    "max": 8.7890625,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 2.44140625,
+    "min": 1.953125,
+    "max": 2.44140625,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 3.41796875,
+    "min": 2.9296875,
+    "max": 3.90625,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 6.8359375,
+    "min": 5.859375,
+    "max": 7.32421875,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 2.9296875,
+    "min": 2.44140625,
+    "max": 3.41796875,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 3.41796875,
+    "min": 3.41796875,
+    "max": 3.90625,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 3.90625,
+    "min": 3.41796875,
+    "max": 4.39453125,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 10.7421875,
+    "min": 10.25390625,
+    "max": 11.23046875,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 18.06640625,
+    "min": 17.08984375,
+    "max": 18.5546875,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 14.16015625,
+    "min": 13.671875,
+    "max": 15.625,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 70.80078125,
+    "min": 69.3359375,
+    "max": 87.890625,
+    "sink": 1
+   }
+  ]
+ },
+ "desktop-firefox-js-opt": {
+  "label": "desktop-firefox",
+  "mode": "js-opt",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:161.0) Gecko/20100101 Firefox/161.0",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 2.9296875,
+    "min": 2.44140625,
+    "max": 3.41796875,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 12.6953125,
+    "min": 12.20703125,
+    "max": 13.18359375,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 1.953125,
+    "min": 1.953125,
+    "max": 2.9296875,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 3.41796875,
+    "min": 2.9296875,
+    "max": 3.90625,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 8.30078125,
+    "min": 7.8125,
+    "max": 8.7890625,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 0.9765625,
+    "min": 0.9765625,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 2.44140625,
+    "min": 2.44140625,
+    "max": 3.41796875,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 3.90625,
+    "min": 3.41796875,
+    "max": 4.39453125,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 10.25390625,
+    "min": 9.765625,
+    "max": 10.25390625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 10.7421875,
+    "min": 10.7421875,
+    "max": 11.23046875,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 7.32421875,
+    "min": 6.8359375,
+    "max": 7.8125,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 11.71875,
+    "min": 11.23046875,
+    "max": 12.20703125,
+    "sink": 1
+   }
+  ]
+ },
+ "desktop-firefox-upstream": {
+  "label": "desktop-firefox",
+  "mode": "upstream",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:161.0) Gecko/20100101 Firefox/161.0",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 1.953125,
+    "min": 1.46484375,
+    "max": 2.44140625,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 2.9296875,
+    "min": 2.44140625,
+    "max": 3.41796875,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 8.30078125,
+    "min": 7.8125,
+    "max": 8.7890625,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 1.953125,
+    "min": 1.953125,
+    "max": 2.44140625,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 3.41796875,
+    "min": 2.9296875,
+    "max": 3.90625,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 8.7890625,
+    "min": 8.30078125,
+    "max": 9.27734375,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 3.90625,
+    "min": 3.90625,
+    "max": 4.8828125,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 4.8828125,
+    "min": 4.39453125,
+    "max": 5.37109375,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 10.25390625,
+    "min": 10.25390625,
+    "max": 10.7421875,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 16.6015625,
+    "min": 16.11328125,
+    "max": 17.08984375,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 14.16015625,
+    "min": 12.6953125,
+    "max": 42.48046875,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 64.453125,
+    "min": 63.4765625,
+    "max": 66.40625,
+    "sink": 1
+   }
+  ]
+ },
+ "desktop-firefox-wasm-base": {
+  "label": "desktop-firefox",
+  "mode": "wasm-base",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:161.0) Gecko/20100101 Firefox/161.0",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 5.859375,
+    "min": 5.859375,
+    "max": 6.34765625,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 6.34765625,
+    "min": 5.859375,
+    "max": 6.34765625,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 6.34765625,
+    "min": 5.859375,
+    "max": 6.8359375,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 16.11328125,
+    "min": 15.625,
+    "max": 17.08984375,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 19.53125,
+    "min": 19.04296875,
+    "max": 19.53125,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 24.4140625,
+    "min": 23.92578125,
+    "max": 25.390625,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 17.08984375,
+    "min": 16.6015625,
+    "max": 17.578125,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 9.765625,
+    "min": 9.27734375,
+    "max": 10.25390625,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 17.578125,
+    "min": 17.08984375,
+    "max": 18.06640625,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 5.859375,
+    "min": 5.859375,
+    "max": 6.34765625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 6.34765625,
+    "min": 5.859375,
+    "max": 6.8359375,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 9.27734375,
+    "min": 8.30078125,
+    "max": 9.765625,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 6.8359375,
+    "min": 6.34765625,
+    "max": 7.8125,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 27.34375,
+    "min": 26.3671875,
+    "max": 35.15625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 34.1796875,
+    "min": 33.203125,
+    "max": 35.64453125,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 30.76171875,
+    "min": 29.78515625,
+    "max": 31.25,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 86.42578125,
+    "min": 83.984375,
+    "max": 89.35546875,
+    "sink": 1
+   }
+  ]
+ },
+ "desktop-firefox-wasm-opt": {
+  "label": "desktop-firefox",
+  "mode": "wasm-opt",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:161.0) Gecko/20100101 Firefox/161.0",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 2.44140625,
+    "min": 2.44140625,
+    "max": 2.9296875,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 11.71875,
+    "min": 11.23046875,
+    "max": 12.20703125,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 1.953125,
+    "min": 1.46484375,
+    "max": 2.44140625,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 5.859375,
+    "min": 5.37109375,
+    "max": 5.859375,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 11.23046875,
+    "min": 10.7421875,
+    "max": 11.71875,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 2.9296875,
+    "min": 2.44140625,
+    "max": 2.9296875,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 0.9765625,
+    "min": 0.9765625,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 13.671875,
+    "min": 12.6953125,
+    "max": 14.16015625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 17.08984375,
+    "min": 16.6015625,
+    "max": 17.578125,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 5.37109375,
+    "min": 4.8828125,
+    "max": 5.37109375,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 34.66796875,
+    "min": 33.69140625,
+    "max": 36.62109375,
+    "sink": 1
+   }
+  ]
+ },
+ "desktop-safari-first-js-opt": {
+  "label": "desktop-safari-first",
+  "mode": "js-opt",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Safari/605.1.15",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 6.8359375,
+    "min": 6.8359375,
+    "max": 7.32421875,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 2.9296875,
+    "min": 2.44140625,
+    "max": 2.9296875,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 4.8828125,
+    "min": 4.8828125,
+    "max": 5.37109375,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 0.9765625,
+    "min": 0.9765625,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 7.32421875,
+    "min": 7.32421875,
+    "max": 7.8125,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 8.30078125,
+    "min": 8.30078125,
+    "max": 8.7890625,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 1.953125,
+    "min": 1.953125,
+    "max": 2.44140625,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 8.7890625,
+    "min": 8.30078125,
+    "max": 8.7890625,
+    "sink": 1
+   }
+  ]
+ },
+ "desktop-safari-first-wasm-base": {
+  "label": "desktop-safari-first",
+  "mode": "wasm-base",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Safari/605.1.15",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 2.9296875,
+    "min": 2.9296875,
+    "max": 3.41796875,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 4.39453125,
+    "min": 4.39453125,
+    "max": 4.8828125,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 3.90625,
+    "min": 3.41796875,
+    "max": 3.90625,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 12.20703125,
+    "min": 11.71875,
+    "max": 12.6953125,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 18.06640625,
+    "min": 17.578125,
+    "max": 19.04296875,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 20.99609375,
+    "min": 20.99609375,
+    "max": 21.97265625,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 15.13671875,
+    "min": 14.6484375,
+    "max": 15.625,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 11.71875,
+    "min": 11.23046875,
+    "max": 12.20703125,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 19.04296875,
+    "min": 18.5546875,
+    "max": 19.04296875,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 4.8828125,
+    "min": 4.8828125,
+    "max": 5.37109375,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 2.9296875,
+    "min": 2.9296875,
+    "max": 3.41796875,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 5.859375,
+    "min": 5.37109375,
+    "max": 6.34765625,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 4.39453125,
+    "min": 3.90625,
+    "max": 4.8828125,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 25.87890625,
+    "min": 25.390625,
+    "max": 26.85546875,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 33.69140625,
+    "min": 32.71484375,
+    "max": 34.1796875,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 19.04296875,
+    "min": 18.06640625,
+    "max": 19.53125,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 76.66015625,
+    "min": 75.1953125,
+    "max": 78.125,
+    "sink": 1
+   }
+  ]
+ },
+ "desktop-safari-js-base": {
+  "label": "desktop-safari",
+  "mode": "js-base",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Safari/605.1.15",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 0.9765625,
+    "min": 0.9765625,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 6.8359375,
+    "min": 6.34765625,
+    "max": 7.32421875,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 1.953125,
+    "min": 1.46484375,
+    "max": 1.953125,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 2.9296875,
+    "min": 2.44140625,
+    "max": 2.9296875,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 4.8828125,
+    "min": 4.8828125,
+    "max": 5.37109375,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 0.9765625,
+    "min": 0.9765625,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 7.32421875,
+    "min": 6.8359375,
+    "max": 7.8125,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 8.30078125,
+    "min": 8.30078125,
+    "max": 8.7890625,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 2.9296875,
+    "min": 2.44140625,
+    "max": 2.9296875,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 8.7890625,
+    "min": 8.30078125,
+    "max": 9.27734375,
+    "sink": 1
+   }
+  ]
+ },
+ "desktop-safari-js-opt": {
+  "label": "desktop-safari",
+  "mode": "js-opt",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Safari/605.1.15",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 6.8359375,
+    "min": 6.34765625,
+    "max": 7.32421875,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 2.9296875,
+    "min": 2.44140625,
+    "max": 4.39453125,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 4.8828125,
+    "min": 4.8828125,
+    "max": 5.37109375,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 0.9765625,
+    "min": 0.9765625,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 7.8125,
+    "min": 7.32421875,
+    "max": 7.8125,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 8.7890625,
+    "min": 8.30078125,
+    "max": 9.27734375,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 1.953125,
+    "min": 1.953125,
+    "max": 2.44140625,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 8.7890625,
+    "min": 8.7890625,
+    "max": 9.27734375,
+    "sink": 1
+   }
+  ]
+ },
+ "desktop-safari-upstream": {
+  "label": "desktop-safari",
+  "mode": "upstream",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Safari/605.1.15",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 0.9765625,
+    "min": 0.9765625,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 6.8359375,
+    "min": 6.8359375,
+    "max": 7.32421875,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 1.953125,
+    "min": 1.46484375,
+    "max": 1.953125,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 2.9296875,
+    "min": 2.44140625,
+    "max": 2.9296875,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 5.37109375,
+    "min": 4.8828125,
+    "max": 5.37109375,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 2.9296875,
+    "min": 2.44140625,
+    "max": 3.41796875,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 0.9765625,
+    "min": 0.9765625,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 7.32421875,
+    "min": 6.8359375,
+    "max": 7.8125,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 8.30078125,
+    "min": 7.8125,
+    "max": 8.7890625,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 5.859375,
+    "min": 5.37109375,
+    "max": 6.34765625,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 27.34375,
+    "min": 26.3671875,
+    "max": 29.296875,
+    "sink": 1
+   }
+  ]
+ },
+ "desktop-safari-wasm-base": {
+  "label": "desktop-safari",
+  "mode": "wasm-base",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Safari/605.1.15",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 3.41796875,
+    "min": 2.9296875,
+    "max": 3.41796875,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 4.39453125,
+    "min": 4.39453125,
+    "max": 4.8828125,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 3.90625,
+    "min": 3.41796875,
+    "max": 3.90625,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 12.20703125,
+    "min": 11.71875,
+    "max": 12.6953125,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 18.06640625,
+    "min": 17.578125,
+    "max": 18.5546875,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 21.484375,
+    "min": 20.99609375,
+    "max": 22.4609375,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 15.13671875,
+    "min": 14.6484375,
+    "max": 16.11328125,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 11.23046875,
+    "min": 10.7421875,
+    "max": 11.71875,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 18.5546875,
+    "min": 18.5546875,
+    "max": 19.04296875,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 4.8828125,
+    "min": 4.8828125,
+    "max": 5.37109375,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 2.9296875,
+    "min": 2.9296875,
+    "max": 3.41796875,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 5.859375,
+    "min": 5.37109375,
+    "max": 6.8359375,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 4.39453125,
+    "min": 3.90625,
+    "max": 4.8828125,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 25.87890625,
+    "min": 25.390625,
+    "max": 26.85546875,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 33.203125,
+    "min": 32.71484375,
+    "max": 34.1796875,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 19.53125,
+    "min": 18.06640625,
+    "max": 20.5078125,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 78.125,
+    "min": 75.68359375,
+    "max": 79.1015625,
+    "sink": 1
+   }
+  ]
+ },
+ "desktop-safari-wasm-opt": {
+  "label": "desktop-safari",
+  "mode": "wasm-opt",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Safari/605.1.15",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 2.44140625,
+    "min": 1.953125,
+    "max": 2.44140625,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 0.9765625,
+    "min": 0.9765625,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 3.41796875,
+    "min": 3.41796875,
+    "max": 3.90625,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 13.671875,
+    "min": 13.18359375,
+    "max": 13.671875,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 1.46484375,
+    "min": 1.46484375,
+    "max": 1.953125,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 8.30078125,
+    "min": 7.8125,
+    "max": 8.7890625,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 14.16015625,
+    "min": 13.671875,
+    "max": 14.6484375,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 2.44140625,
+    "min": 2.44140625,
+    "max": 2.9296875,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 3.41796875,
+    "min": 3.41796875,
+    "max": 3.90625,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 0.9765625,
+    "min": 0.9765625,
+    "max": 1.46484375,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 19.53125,
+    "min": 19.53125,
+    "max": 20.5078125,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 22.4609375,
+    "min": 21.97265625,
+    "max": 23.92578125,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 4.39453125,
+    "min": 3.90625,
+    "max": 4.8828125,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 45.8984375,
+    "min": 44.43359375,
+    "max": 46.38671875,
+    "sink": 1
+   }
+  ]
+ },
+ "ff-v2-js-opt2": {
+  "label": "ff-v2",
+  "mode": "js-opt2",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:161.0) Gecko/20100101 Firefox/161.0",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.48828125,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 2.9296875,
+    "min": 2.44140625,
+    "max": 2.9296875,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 3.41796875,
+    "min": 2.9296875,
+    "max": 3.90625,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 12.20703125,
+    "min": 11.71875,
+    "max": 13.18359375,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 3.41796875,
+    "min": 2.9296875,
+    "max": 3.90625,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 3.41796875,
+    "min": 3.41796875,
+    "max": 3.90625,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 8.30078125,
+    "min": 7.8125,
+    "max": 8.7890625,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 2.9296875,
+    "min": 2.44140625,
+    "max": 2.9296875,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 3.90625,
+    "min": 3.41796875,
+    "max": 3.90625,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 0.9765625,
+    "min": 0.48828125,
+    "max": 0.9765625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 10.25390625,
+    "min": 9.765625,
+    "max": 10.7421875,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 10.7421875,
+    "min": 10.7421875,
+    "max": 11.23046875,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 6.8359375,
+    "min": 6.34765625,
+    "max": 7.32421875,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 11.71875,
+    "min": 11.23046875,
+    "max": 12.20703125,
+    "sink": 1
+   }
+  ]
+ },
+ "ios-native-base": {
+  "label": "ios",
+  "mode": "native-base",
+  "userAgent": "3.14.0-315.3.beta (beta) (Thu Oct 22 14:42:43 2026 -0700) on \"ios_arm64\"",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.58251953125,
+    "min": 0.58056640625,
+    "max": 0.58984375,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 0.6259765625,
+    "min": 0.6259765625,
+    "max": 0.630859375,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 0.6416015625,
+    "min": 0.64111328125,
+    "max": 0.646484375,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 5.32470703125,
+    "min": 5.3115234375,
+    "max": 5.34033203125,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 5.33349609375,
+    "min": 5.32568359375,
+    "max": 5.34814453125,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 8.57177734375,
+    "min": 8.20458984375,
+    "max": 8.91796875,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 7.96142578125,
+    "min": 7.67138671875,
+    "max": 8.28271484375,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 3.34423828125,
+    "min": 3.2783203125,
+    "max": 3.3466796875,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 6.19580078125,
+    "min": 6.12646484375,
+    "max": 6.30419921875,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 0.80419921875,
+    "min": 0.8037109375,
+    "max": 0.8076171875,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 0.75439453125,
+    "min": 0.75341796875,
+    "max": 0.759765625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 0.92626953125,
+    "min": 0.916015625,
+    "max": 0.95166015625,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 5.41650390625,
+    "min": 5.40234375,
+    "max": 5.43115234375,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 12.35400390625,
+    "min": 11.8994140625,
+    "max": 12.63330078125,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 13.49267578125,
+    "min": 12.98193359375,
+    "max": 14.2763671875,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 19.35107421875,
+    "min": 18.91162109375,
+    "max": 20.01806640625,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 67.66943359375,
+    "min": 67.10498046875,
+    "max": 68.20361328125,
+    "sink": 1
+   }
+  ]
+ },
+ "ios-native-opt": {
+  "label": "ios",
+  "mode": "native-opt",
+  "userAgent": "3.14.0-315.3.beta (beta) (Thu Oct 22 14:42:43 2026 -0700) on \"ios_arm64\"",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.59521484375,
+    "min": 0.58935546875,
+    "max": 0.62109375,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 0.62890625,
+    "min": 0.6259765625,
+    "max": 0.63623046875,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 0.642578125,
+    "min": 0.64111328125,
+    "max": 0.6494140625,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 0.60546875,
+    "min": 0.6044921875,
+    "max": 0.615234375,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 0.6689453125,
+    "min": 0.646484375,
+    "max": 0.68603515625,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 6.388671875,
+    "min": 6.34912109375,
+    "max": 6.484375,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 1.20751953125,
+    "min": 1.08642578125,
+    "max": 1.3017578125,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 3.35205078125,
+    "min": 3.2998046875,
+    "max": 3.4140625,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 4.75048828125,
+    "min": 4.71630859375,
+    "max": 4.8486328125,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 0.814453125,
+    "min": 0.80810546875,
+    "max": 0.83251953125,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 0.75634765625,
+    "min": 0.75537109375,
+    "max": 0.7626953125,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 0.962890625,
+    "min": 0.9541015625,
+    "max": 0.9990234375,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 0.6943359375,
+    "min": 0.6923828125,
+    "max": 0.72314453125,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 7.44140625,
+    "min": 7.384765625,
+    "max": 7.69287109375,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 7.97802734375,
+    "min": 7.72119140625,
+    "max": 8.04150390625,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 4.08642578125,
+    "min": 4.07373046875,
+    "max": 4.09814453125,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 26.60888671875,
+    "min": 26.1259765625,
+    "max": 27.6484375,
+    "sink": 1
+   }
+  ]
+ },
+ "macos-frames": {
+  "label": "macos",
+  "mode": "frames",
+  "frames": 657,
+  "warmupFrames": 120,
+  "buildP50Us": 686,
+  "buildP95Us": 1082,
+  "buildMaxUs": 3135,
+  "rasterP50Us": 1269,
+  "rasterP95Us": 1833,
+  "rasterMaxUs": 3350,
+  "totalP95Us": 3620,
+  "over8ms": 0
+ },
+ "macos-native-base": {
+  "label": "macos",
+  "mode": "native-base",
+  "userAgent": "3.14.0-315.3.beta (beta) (Thu Oct 22 14:42:43 2026 -0700) on \"macos_arm64\"",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.66845703125,
+    "min": 0.65234375,
+    "max": 0.72607421875,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 0.7109375,
+    "min": 0.693359375,
+    "max": 0.7412109375,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 0.7734375,
+    "min": 0.72900390625,
+    "max": 0.8115234375,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 4.841796875,
+    "min": 4.71533203125,
+    "max": 4.96630859375,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 4.93603515625,
+    "min": 4.77978515625,
+    "max": 5.05419921875,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 10.244140625,
+    "min": 10.17578125,
+    "max": 10.59619140625,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 11.6904296875,
+    "min": 11.48486328125,
+    "max": 12.26611328125,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 3.7138671875,
+    "min": 3.669921875,
+    "max": 3.75732421875,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 9.47314453125,
+    "min": 9.40478515625,
+    "max": 10.181640625,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 0.9580078125,
+    "min": 0.92578125,
+    "max": 1.03466796875,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 0.89892578125,
+    "min": 0.88134765625,
+    "max": 0.91650390625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 1.2392578125,
+    "min": 1.23779296875,
+    "max": 1.24169921875,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 4.603515625,
+    "min": 4.578125,
+    "max": 4.728515625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 14.87060546875,
+    "min": 14.59619140625,
+    "max": 15.130859375,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 15.8251953125,
+    "min": 15.58056640625,
+    "max": 16.44921875,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 21.30126953125,
+    "min": 21.09423828125,
+    "max": 22.33447265625,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 85.19970703125,
+    "min": 82.41357421875,
+    "max": 87.09619140625,
+    "sink": 1
+   }
+  ]
+ },
+ "macos-native-opt": {
+  "label": "macos",
+  "mode": "native-opt",
+  "userAgent": "3.14.0-315.3.beta (beta) (Thu Oct 22 14:42:43 2026 -0700) on \"macos_arm64\"",
+  "lines": [
+   {
+    "case": "linear",
+    "ns": 0.6787109375,
+    "min": 0.65869140625,
+    "max": 0.71484375,
+    "sink": 1
+   },
+   {
+    "case": "quad.inOut",
+    "ns": 0.69091796875,
+    "min": 0.6904296875,
+    "max": 0.693359375,
+    "sink": 1
+   },
+   {
+    "case": "cubic.inOut",
+    "ns": 0.69921875,
+    "min": 0.69921875,
+    "max": 0.7021484375,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.3",
+    "ns": 1.13427734375,
+    "min": 1.12890625,
+    "max": 1.1552734375,
+    "sink": 1
+   },
+   {
+    "case": "poly.inOut.3",
+    "ns": 0.8349609375,
+    "min": 0.79833984375,
+    "max": 0.9013671875,
+    "sink": 1
+   },
+   {
+    "case": "poly.in.2.5",
+    "ns": 8.28515625,
+    "min": 8.15625,
+    "max": 9.009765625,
+    "sink": 1
+   },
+   {
+    "case": "poly.out.4",
+    "ns": 1.32861328125,
+    "min": 1.32861328125,
+    "max": 1.33154296875,
+    "sink": 1
+   },
+   {
+    "case": "sin.inOut",
+    "ns": 3.68408203125,
+    "min": 3.64453125,
+    "max": 3.7099609375,
+    "sink": 1
+   },
+   {
+    "case": "exp.inOut",
+    "ns": 6.4658203125,
+    "min": 6.3984375,
+    "max": 6.6640625,
+    "sink": 1
+   },
+   {
+    "case": "circle.inOut",
+    "ns": 0.92919921875,
+    "min": 0.92578125,
+    "max": 0.94775390625,
+    "sink": 1
+   },
+   {
+    "case": "bounce.out",
+    "ns": 0.8818359375,
+    "min": 0.869140625,
+    "max": 0.90673828125,
+    "sink": 1
+   },
+   {
+    "case": "bounce.inOut",
+    "ns": 1.23828125,
+    "min": 1.2373046875,
+    "max": 1.240234375,
+    "sink": 1
+   },
+   {
+    "case": "back.inOut",
+    "ns": 0.83935546875,
+    "min": 0.83349609375,
+    "max": 0.86279296875,
+    "sink": 1
+   },
+   {
+    "case": "elastic.out",
+    "ns": 9.64501953125,
+    "min": 9.369140625,
+    "max": 10.541015625,
+    "sink": 1
+   },
+   {
+    "case": "elastic.inOut",
+    "ns": 10.66357421875,
+    "min": 10.31591796875,
+    "max": 10.87890625,
+    "sink": 1
+   },
+   {
+    "case": "create.poly",
+    "ns": 5.388671875,
+    "min": 5.3125,
+    "max": 5.48095703125,
+    "sink": 1
+   },
+   {
+    "case": "create.elastic",
+    "ns": 35.755859375,
+    "min": 33.880859375,
+    "max": 38.138671875,
+    "sink": 1
+   }
+  ]
+ }
+}
