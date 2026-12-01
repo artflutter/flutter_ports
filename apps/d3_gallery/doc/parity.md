@@ -28,31 +28,31 @@ Canonical source: `https://observablehq.com/@d3/gallery@1120` (14 categories, 17
 - [ ] Arc tween — `@d3/arc-tween`
 
 ## Interaction (9)
-- [ ] Versor dragging — `@d3/versor-dragging`
-- [ ] Index chart — `@d3/index-chart/2`
-- [ ] Sequences sunburst — `@kerryrodden/sequences-sunburst`
-- [ ] Brushable scatterplot — `@d3/brushable-scatterplot`
-- [ ] Brushable scatterplot matrix — `@d3/brushable-scatterplot-matrix`
-- [ ] Pannable chart — `@d3/pannable-chart`
-- [ ] Zoomable area chart — `@d3/zoomable-area-chart`
-- [ ] Zoomable bar chart — `@d3/zoomable-bar-chart`
-- [ ] Seamless zoomable map tiles — `@d3/seamless-zoomable-map-tiles`
+- [x] Versor dragging — `@d3/versor-dragging`
+- [x] Index chart — `@d3/index-chart/2`
+- [x] Sequences sunburst — `@kerryrodden/sequences-sunburst`
+- [x] Brushable scatterplot — `@d3/brushable-scatterplot`
+- [x] Brushable scatterplot matrix — `@d3/brushable-scatterplot-matrix`
+- [x] Pannable chart — `@d3/pannable-chart`
+- [x] Zoomable area chart — `@d3/zoomable-area-chart`
+- [x] Zoomable bar chart — `@d3/zoomable-bar-chart`
+- [x] Seamless zoomable map tiles — `@d3/seamless-zoomable-map-tiles`
 
 ## Analysis (14)
-- [ ] Moving average — `@d3/moving-average`
-- [ ] Bollinger bands — `@d3/bollinger-bands/2`
-- [ ] Box plot — `@d3/box-plot/2`
-- [ ] Histogram — `@d3/histogram/2`
-- [ ] Kernel density estimation — `@d3/kernel-density-estimation`
-- [ ] Density contours — `@d3/density-contours`
+- [x] Moving average — `@d3/moving-average`
+- [x] Bollinger bands — `@d3/bollinger-bands/2`
+- [x] Box plot — `@d3/box-plot/2`
+- [x] Histogram — `@d3/histogram/2`
+- [x] Kernel density estimation — `@d3/kernel-density-estimation`
+- [x] Density contours — `@d3/density-contours`
 - [x] Volcano contours — `@d3/volcano-contours/2`
-- [ ] Contours — `@d3/contours`
-- [ ] Hexbin — `@d3/hexbin`
-- [ ] Hexbin (area) — `@d3/hexbin-area`
-- [ ] Hexbin map — `@d3/hexbin-map`
-- [ ] Q–Q plot — `@d3/q-q-plot`
-- [ ] Normal quantile plot — `@d3/normal-quantile-plot`
-- [ ] Parallel sets — `@d3/parallel-sets`
+- [x] Contours — `@d3/contours`
+- [x] Hexbin — `@d3/hexbin`
+- [x] Hexbin (area) — `@d3/hexbin-area`
+- [x] Hexbin map — `@d3/hexbin-map`
+- [x] Q–Q plot — `@d3/q-q-plot`
+- [x] Normal quantile plot — `@d3/normal-quantile-plot`
+- [x] Parallel sets — `@d3/parallel-sets`
 
 ## Hierarchies (14)
 - [x] Treemap — `@d3/treemap/2`

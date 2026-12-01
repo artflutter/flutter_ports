@@ -1,19 +1,19 @@
 // Original code, not ported from D3: central catalog of D3 Gallery examples.
 
+import 'package:d3_gallery/src/catalog/analysis_catalog.dart';
 import 'package:d3_gallery/src/catalog/annotation_catalog.dart';
 import 'package:d3_gallery/src/catalog/areas_catalog.dart';
 import 'package:d3_gallery/src/catalog/bars_catalog.dart';
 import 'package:d3_gallery/src/catalog/dots_catalog.dart';
 import 'package:d3_gallery/src/catalog/essays_catalog.dart';
 import 'package:d3_gallery/src/catalog/hierarchies_catalog.dart';
+import 'package:d3_gallery/src/catalog/interaction_catalog.dart';
 import 'package:d3_gallery/src/catalog/lines_catalog.dart';
 import 'package:d3_gallery/src/catalog/networks_catalog.dart';
 import 'package:d3_gallery/src/catalog/radial_catalog.dart';
 import 'package:d3_gallery/src/charts/bar_chart_race_chart.dart';
-import 'package:d3_gallery/src/charts/volcano_contours_chart.dart';
 import 'package:d3_gallery/src/charts/voronoi_chart.dart';
 import 'package:d3_gallery/src/charts/world_map_chart.dart';
-import 'package:d3_gallery/src/charts/zoomable_scatterplot_chart.dart';
 import 'package:d3_gallery/src/gallery_model.dart';
 
 /// Ordered registry of visualizations in the D3 Gallery, covering all 14
@@ -32,8 +32,6 @@ GalleryChartEntry? galleryEntryBySlug(String? slug) {
 
 List<GalleryChartEntry> _buildCatalog() {
   late final GalleryChartEntry barChartRace;
-  late final GalleryChartEntry zoomableScatterplot;
-  late final GalleryChartEntry volcanoContours;
   late final GalleryChartEntry worldMap;
   late final GalleryChartEntry voronoi;
 
@@ -48,31 +46,6 @@ List<GalleryChartEntry> _buildCatalog() {
     modules: const ['d3-ease', 'd3-interpolate', 'd3-scale', 'd3-format'],
     thumbnailBuilder: (_) => const BarChartRaceThumbnail(),
     pageBuilder: (_) => BarChartRacePage(entry: barChartRace),
-  );
-
-  zoomableScatterplot = GalleryChartEntry(
-    slug: 'zoomable-scatterplot',
-    title: 'Zoomable scatterplot',
-    subtitle:
-        'Pan and zoom 2D points with live rescaled X/Y axes and gridlines.',
-    category: GalleryCategory.interaction,
-    observablePath: '@d3/zoomable-scatterplot',
-    sourceFile: 'lib/src/charts/zoomable_scatterplot_chart.dart',
-    modules: const ['d3-zoom', 'd3-scale', 'd3-axis', 'd3-random'],
-    thumbnailBuilder: (_) => const ZoomableScatterplotThumbnail(),
-    pageBuilder: (_) => ZoomableScatterplotPage(entry: zoomableScatterplot),
-  );
-
-  volcanoContours = GalleryChartEntry(
-    slug: 'volcano-contours',
-    title: 'Volcano contours',
-    subtitle: 'Marching-squares elevation isolines with perceptual colormaps.',
-    category: GalleryCategory.analysis,
-    observablePath: '@d3/volcano-contours/2',
-    sourceFile: 'lib/src/charts/volcano_contours_chart.dart',
-    modules: const ['d3-contour', 'd3-scale-chromatic'],
-    thumbnailBuilder: (_) => const VolcanoContoursThumbnail(),
-    pageBuilder: (_) => VolcanoContoursPage(entry: volcanoContours),
   );
 
   worldMap = GalleryChartEntry(
@@ -103,8 +76,8 @@ List<GalleryChartEntry> _buildCatalog() {
 
   return List<GalleryChartEntry>.unmodifiable([
     barChartRace,
-    zoomableScatterplot,
-    volcanoContours,
+    ...buildInteractionCatalog(),
+    ...buildAnalysisCatalog(),
     ...buildHierarchiesCatalog(),
     ...buildNetworksCatalog(),
     ...buildBarsCatalog(),
