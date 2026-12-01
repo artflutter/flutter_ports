@@ -2,11 +2,15 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_d3_drag_port/d3_drag.dart';
 
 /// A repaint notifier and narrow event listenable around a typed behavior.
+///
+/// Widget-lifecycle notifications during build wait until the end of the frame.
+/// The underlying behavior's event listeners remain synchronous.
 final class D3DragController<T>(
   /// The pure Dart behavior owned by the caller.
   final DragBehavior<T> behavior,
@@ -20,6 +24,8 @@ final class D3DragController<T>(
   final String _namespace = '__flutter_drag_${_nextId++}';
   DragEvent<T>? _value;
   bool _disposed = false;
+  WidgetsBinding? _binding;
+  bool _notificationPending = false;
 
   @override
   DragEvent<T>? get value => _value;
@@ -27,6 +33,17 @@ final class D3DragController<T>(
   void _receive(DragEvent<T> event) {
     if (_disposed) return;
     _value = event;
+    final binding = _binding;
+    if (binding != null &&
+        binding.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      if (_notificationPending) return;
+      _notificationPending = true;
+      binding.addPostFrameCallback((_) {
+        _notificationPending = false;
+        if (!_disposed) notifyListeners();
+      });
+      return;
+    }
     notifyListeners();
   }
 
@@ -80,8 +97,15 @@ class _D3DragGestureDetectorState<T>() extends State<D3DragGestureDetector<T>> {
   bool _tickerEnabled = true;
 
   @override
+  void initState() {
+    super.initState();
+    widget.controller._binding = WidgetsBinding.instance;
+  }
+
+  @override
   void didUpdateWidget(D3DragGestureDetector<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
+    widget.controller._binding = WidgetsBinding.instance;
     if (oldWidget.controller != widget.controller || !widget.enabled) {
       _recognizer.cancelAll();
     }

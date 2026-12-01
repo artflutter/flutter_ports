@@ -6,6 +6,42 @@ import 'package:flutter_d3_drag_port/flutter_d3_drag_port.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('offstage cancellation can update a sibling readout', (
+    tester,
+  ) async {
+    final behavior = drag<int>(subjectPosition: (_) => (0, 0));
+    final controller = D3DragController(behavior);
+    addTearDown(controller.dispose);
+    final child = Column(
+      children: [
+        D3DragGestureDetector(
+          controller: controller,
+          datum: 1,
+          key: const ValueKey('drag'),
+          child: const SizedBox(width: 200, height: 200),
+        ),
+        ValueListenableBuilder<DragEvent<int>?>(
+          valueListenable: controller,
+          builder: (_, e, _) => Text(e?.type.name ?? '-'),
+        ),
+      ],
+    );
+    Widget host(bool enabled) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: TickerMode(enabled: enabled, child: child),
+    );
+    await tester.pumpWidget(host(true));
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('drag'))),
+    );
+    await tester.pump();
+    expect(behavior.active, 1);
+    await tester.pumpWidget(host(false));
+    expect(behavior.active, 0);
+    expect(tester.takeException(), isNull);
+    await gesture.up();
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   testWidgets('programmatic cancellation never produces an associated click', (
     tester,
   ) async {
