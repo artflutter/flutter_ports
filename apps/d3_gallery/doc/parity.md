@@ -160,28 +160,28 @@ Canonical source: `https://observablehq.com/@d3/gallery@1120` (14 categories, 17
 - [x] Color legend — `@d3/color-legend`
 
 ## Maps (22)
-- [ ] Choropleth — `@d3/choropleth/2`
-- [ ] Bivariate choropleth — `@d3/bivariate-choropleth`
-- [ ] State choropleth — `@d3/us-state-choropleth/2`
-- [ ] World choropleth — `@d3/world-choropleth/2`
+- [x] Choropleth — `@d3/choropleth/2`
+- [x] Bivariate choropleth — `@d3/bivariate-choropleth`
+- [x] State choropleth — `@d3/us-state-choropleth/2`
+- [x] World choropleth — `@d3/world-choropleth/2`
 - [x] World map — `@d3/world-map`
-- [ ] Projection transitions — `@d3/projection-transitions`
-- [ ] Projection comparison — `@d3/projection-comparison`
-- [ ] Antimeridian cutting — `@d3/antimeridian-cutting`
-- [ ] Tissot’s indicatrix — `@d3/tissots-indicatrix`
-- [ ] Web Mercator tiles — `@d3/web-mercator-tiles`
-- [ ] Raster tiles — `@d3/raster-tiles`
-- [ ] Vector tiles — `@d3/vector-tiles`
-- [ ] Clipped map tiles — `@d3/clipped-map-tiles`
-- [ ] Raster & vector — `@d3/raster-vector`
-- [ ] Vector field — `@d3/vector-field`
-- [ ] GeoTIFF contours — `@d3/geotiff-contours-ii`
-- [ ] U.S. airports voronoi — `@d3/us-airports-voronoi`
-- [ ] World airports voronoi — `@d3/world-airports-voronoi`
-- [ ] Solar terminator — `@d3/solar-terminator`
-- [ ] Solar path — `@d3/solar-path`
-- [ ] Star map — `@d3/star-map`
-- [ ] Non-contiguous cartogram — `@d3/non-contiguous-cartogram`
+- [x] Projection transitions — `@d3/projection-transitions`
+- [x] Projection comparison — `@d3/projection-comparison`
+- [x] Antimeridian cutting — `@d3/antimeridian-cutting`
+- [x] Tissot’s indicatrix — `@d3/tissots-indicatrix`
+- [x] Web Mercator tiles — `@d3/web-mercator-tiles`
+- [x] Raster tiles — `@d3/raster-tiles`
+- [x] Vector tiles — `@d3/vector-tiles`
+- [x] Clipped map tiles — `@d3/clipped-map-tiles`
+- [x] Raster & vector — `@d3/raster-vector`
+- [x] Vector field — `@d3/vector-field`
+- [x] GeoTIFF contours — `@d3/geotiff-contours-ii`
+- [x] U.S. airports voronoi — `@d3/us-airports-voronoi`
+- [x] World airports voronoi — `@d3/world-airports-voronoi`
+- [x] Solar terminator — `@d3/solar-terminator`
+- [x] Solar path — `@d3/solar-path`
+- [x] Star map — `@d3/star-map`
+- [x] Non-contiguous cartogram — `@d3/non-contiguous-cartogram`
 
 ## Essays (4)
 - [x] d3.packEnclose — `@d3/d3-packenclose`

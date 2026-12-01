@@ -66,5 +66,6 @@ flutter:
     - lib/src/charts/hierarchies/
     - lib/src/charts/interaction/
     - lib/src/charts/lines/
+    - lib/src/charts/maps/
     - lib/src/charts/networks/
     - lib/src/charts/radial/

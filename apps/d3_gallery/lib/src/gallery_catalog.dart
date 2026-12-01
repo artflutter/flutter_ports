@@ -10,10 +10,10 @@ import 'package:d3_gallery/src/catalog/essays_catalog.dart';
 import 'package:d3_gallery/src/catalog/hierarchies_catalog.dart';
 import 'package:d3_gallery/src/catalog/interaction_catalog.dart';
 import 'package:d3_gallery/src/catalog/lines_catalog.dart';
+import 'package:d3_gallery/src/catalog/maps_catalog.dart';
 import 'package:d3_gallery/src/catalog/networks_catalog.dart';
 import 'package:d3_gallery/src/catalog/radial_catalog.dart';
 import 'package:d3_gallery/src/charts/voronoi_chart.dart';
-import 'package:d3_gallery/src/charts/world_map_chart.dart';
 import 'package:d3_gallery/src/gallery_model.dart';
 
 /// Ordered registry of visualizations in the D3 Gallery, covering all 14
@@ -31,21 +31,7 @@ GalleryChartEntry? galleryEntryBySlug(String? slug) {
 }
 
 List<GalleryChartEntry> _buildCatalog() {
-  late final GalleryChartEntry worldMap;
   late final GalleryChartEntry voronoi;
-
-  worldMap = GalleryChartEntry(
-    slug: 'world-map',
-    title: 'World map',
-    subtitle:
-        'Interactive spherical projections with rotatable orthographic globe.',
-    category: GalleryCategory.maps,
-    observablePath: '@d3/world-map',
-    sourceFile: 'lib/src/charts/world_map_chart.dart',
-    modules: const ['d3-geo', 'd3-path'],
-    thumbnailBuilder: (_) => const WorldMapThumbnail(),
-    pageBuilder: (_) => WorldMapPage(entry: worldMap),
-  );
 
   voronoi = GalleryChartEntry(
     slug: 'voronoi-diagram',
@@ -72,7 +58,7 @@ List<GalleryChartEntry> _buildCatalog() {
     ...buildDotsCatalog(),
     ...buildRadialCatalog(),
     ...buildAnnotationCatalog(),
-    worldMap,
+    ...buildMapsCatalog(),
     ...buildEssaysCatalog(),
     voronoi,
   ]);
