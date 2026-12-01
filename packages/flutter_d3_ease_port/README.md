@@ -74,8 +74,8 @@ A curve maps 0 to 0 and 1 to 1. The back and elastic easings leave `[0, 1]` betw
 - `pow`, `sin`, `cos`, `asin` and `sqrt` are `dart:math`: on native platforms and WebAssembly, the
   last bit can differ from V8.
 
-See the [native API decision](../flutter_d3_port/doc/adr/0031-ease-native-forms.md) and the
-[differences](doc/differences.md).
+See the [native API decision](https://github.com/artflutter/flutter_ports/blob/main/packages/flutter_d3_port/doc/adr/0031-ease-native-forms.md) and the
+[differences](https://github.com/artflutter/flutter_ports/blob/main/packages/flutter_d3_ease_port/doc/differences.md).
 
 Try the [interactive easing lab](https://artflutter.github.io/flutter_ports/d3/beta/?tab=ease):
 pick one of the ten families and a form, tune the exponent, the overshoot, the amplitude and the
@@ -83,7 +83,7 @@ period, and compare the motion of the In, Out and InOut forms with linear time.
 
 ## Performance
 
-The full results, the method and the raw data are in [doc/performance.md](doc/performance.md).
+The full results, the method and the raw data are in [doc/performance.md](https://github.com/artflutter/flutter_ports/blob/main/packages/flutter_d3_ease_port/doc/performance.md).
 
 <!-- performance-summary -->
 
@@ -113,7 +113,7 @@ Firefox and Safari clamp their timer, so their values are multiples of about 0.4
 
 The demo page draws at 120 Hz with no frame over 8.33 ms in a profile build: on an M3 Max the
 build p95 is 1.08 ms and the raster p95 1.83 ms; on a Pixel 8a, 3.50 ms and 4.96 ms. A frame of
-the animation rebuilds no control and builds no path. [doc/performance.md](doc/performance.md)
+the animation rebuilds no control and builds no path. [doc/performance.md](https://github.com/artflutter/flutter_ports/blob/main/packages/flutter_d3_ease_port/doc/performance.md)
 lists the cases that are slower on some JS engines, with their causes.
 
 ## License
