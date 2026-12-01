@@ -95,7 +95,9 @@ class _GradientEncodingThumbPainter({required final Color axisColor})
     final lineGen = line<_SfTempPoint>()
       ..x = ((d, _, _) => x(d.date))
       ..y = ((d, _, _) => y(d.tempF))
-      ..curve = curveMonotoneX;
+      // Straight segments: the cubic curve costs raster time and its
+      // smoothing is invisible at thumbnail size.
+      ..curve = curveLinear;
 
     canvas
       ..drawLine(

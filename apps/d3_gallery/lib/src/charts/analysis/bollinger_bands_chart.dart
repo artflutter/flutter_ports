@@ -94,6 +94,19 @@ List<_BollingerRow> _computeBollinger(int n, double k) {
   return out;
 }
 
+/// The y scale of the detail chart for [rows].
+ScaleLinear<double> _pageYScale(List<_BollingerRow> rows, double plotH) {
+  var lo = double.infinity;
+  var hi = double.negativeInfinity;
+  for (final r in rows) {
+    if (r.close < lo) lo = r.close;
+    if (r.close > hi) hi = r.close;
+    if (r.lower.isFinite && r.lower < lo) lo = r.lower;
+    if (r.upper.isFinite && r.upper > hi) hi = r.upper;
+  }
+  return scaleLinear(domain: [lo - 4, hi + 4], range: [plotH, 0])..nice();
+}
+
 /// Live miniature thumbnail for the Bollinger bands gallery card.
 class const BollingerBandsThumbnail({super.key}) extends StatelessWidget {
   /// Creates a [BollingerBandsThumbnail].
@@ -452,15 +465,27 @@ class _BollingerBandsPageState() extends State<BollingerBandsPage> {
               onTapDown: (d) => updateHover(d.localPosition),
               child: CustomPaint(
                 size: size,
-                painter: _BollingerChartPainter(
+                foregroundPainter: _BollingerHoverPainter(
                   rows: _rows,
-                  showEnvelope: _showEnvelope,
                   upperColor: upperColor,
                   midColor: midColor,
                   lowerColor: lowerColor,
                   hoveredIndex: _hoveredIndex,
                   colorScheme: scheme,
-                  axisCache: _axisCache,
+                ),
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    size: size,
+                    painter: _BollingerChartPainter(
+                      rows: _rows,
+                      showEnvelope: _showEnvelope,
+                      upperColor: upperColor,
+                      midColor: midColor,
+                      lowerColor: lowerColor,
+                      colorScheme: scheme,
+                      axisCache: _axisCache,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -506,12 +531,9 @@ class _BollingerChartPainter({
   required final Color upperColor,
   required final Color midColor,
   required final Color lowerColor,
-  required final ValueNotifier<int?> hoveredIndex,
   required final ColorScheme colorScheme,
   required final AxisPaintCache axisCache,
 }) extends CustomPainter {
-  this : super(repaint: hoveredIndex);
-
   static final d3fmt.NumberFormat _yFmt = d3fmt.format(r'$,.0f');
 
   @override
@@ -528,15 +550,7 @@ class _BollingerChartPainter({
       domain: [rows.first.date, rows.last.date],
       range: [0, plotW],
     );
-    var lo = double.infinity;
-    var hi = double.negativeInfinity;
-    for (final r in rows) {
-      if (r.close < lo) lo = r.close;
-      if (r.close > hi) hi = r.close;
-      if (r.lower.isFinite && r.lower < lo) lo = r.lower;
-      if (r.upper.isFinite && r.upper > hi) hi = r.upper;
-    }
-    final y = scaleLinear(domain: [lo - 4, hi + 4], range: [plotH, 0])..nice();
+    final y = _pageYScale(rows, plotH);
 
     final domainColor = colorScheme.onSurface.withValues(alpha: 0.65);
     final gridColor = colorScheme.outlineVariant.withValues(alpha: 0.5);
@@ -650,44 +664,8 @@ class _BollingerChartPainter({
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.75
           ..strokeJoin = StrokeJoin.round,
-      );
-
-    final idx = hoveredIndex.value;
-    if (idx != null) {
-      final r = rows[idx];
-      final px = x(r.date);
-      canvas.drawLine(
-        Offset(px, 0),
-        Offset(px, plotH),
-        Paint()
-          ..color = colorScheme.outline
-          ..strokeWidth = 1,
-      );
-      if (r.middle.isFinite) {
-        canvas
-          ..drawCircle(Offset(px, y(r.upper)), 3.5, Paint()..color = upperColor)
-          ..drawCircle(Offset(px, y(r.middle)), 3.5, Paint()..color = midColor)
-          ..drawCircle(
-            Offset(px, y(r.lower)),
-            3.5,
-            Paint()..color = lowerColor,
-          );
-      }
-      final py = y(r.close);
-      canvas
-        ..drawCircle(
-          Offset(px, py),
-          5.5,
-          Paint()..color = colorScheme.surfaceContainerLowest,
-        )
-        ..drawCircle(
-          Offset(px, py),
-          3.8,
-          Paint()..color = colorScheme.onSurface,
-        );
-    }
-
-    canvas.restore();
+      )
+      ..restore();
   }
 
   @override
@@ -697,5 +675,71 @@ class _BollingerChartPainter({
       upperColor != oldDelegate.upperColor ||
       midColor != oldDelegate.midColor ||
       lowerColor != oldDelegate.lowerColor ||
+      colorScheme != oldDelegate.colorScheme;
+}
+
+/// Hover rule and markers, repainted alone on each pointer move.
+class _BollingerHoverPainter({
+  required final List<_BollingerRow> rows,
+  required final Color upperColor,
+  required final Color midColor,
+  required final Color lowerColor,
+  required final ValueNotifier<int?> hoveredIndex,
+  required final ColorScheme colorScheme,
+}) extends CustomPainter {
+  this : super(repaint: hoveredIndex);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final idx = hoveredIndex.value;
+    if (idx == null) return;
+    const marginLeft = 58.0;
+    const marginRight = 22.0;
+    const marginTop = 26.0;
+    const marginBottom = 36.0;
+
+    final plotW = math.max<double>(40, size.width - marginLeft - marginRight);
+    final plotH = math.max<double>(40, size.height - marginTop - marginBottom);
+    final x = scaleUtc(
+      domain: [rows.first.date, rows.last.date],
+      range: [0, plotW],
+    );
+    final y = _pageYScale(rows, plotH);
+    final r = rows[idx];
+    final px = x(r.date);
+    canvas
+      ..save()
+      ..translate(marginLeft, marginTop)
+      ..drawLine(
+        Offset(px, 0),
+        Offset(px, plotH),
+        Paint()
+          ..color = colorScheme.outline
+          ..strokeWidth = 1,
+      );
+    if (r.middle.isFinite) {
+      canvas
+        ..drawCircle(Offset(px, y(r.upper)), 3.5, Paint()..color = upperColor)
+        ..drawCircle(Offset(px, y(r.middle)), 3.5, Paint()..color = midColor)
+        ..drawCircle(Offset(px, y(r.lower)), 3.5, Paint()..color = lowerColor);
+    }
+    final py = y(r.close);
+    canvas
+      ..drawCircle(
+        Offset(px, py),
+        5.5,
+        Paint()..color = colorScheme.surfaceContainerLowest,
+      )
+      ..drawCircle(Offset(px, py), 3.8, Paint()..color = colorScheme.onSurface)
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _BollingerHoverPainter oldDelegate) =>
+      rows != oldDelegate.rows ||
+      upperColor != oldDelegate.upperColor ||
+      midColor != oldDelegate.midColor ||
+      lowerColor != oldDelegate.lowerColor ||
+      hoveredIndex != oldDelegate.hoveredIndex ||
       colorScheme != oldDelegate.colorScheme;
 }

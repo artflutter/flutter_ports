@@ -139,6 +139,12 @@ class const QqPlotThumbnail({super.key}) extends StatelessWidget {
 
 class _QqThumbnailPainter({required final ColorScheme colorScheme})
     extends CustomPainter {
+  static final List<_QuantilePoint> _points = () {
+    final data = _batchDatasets[_BatchPair.batch1vs3]!;
+    return _computeQuantilePoints(data.xs, data.ys, 28);
+  }();
+  static final (double, double) _domain = _sharedDomain(_points);
+
   @override
   void paint(Canvas canvas, Size size) {
     const pad = 10.0;
@@ -148,9 +154,8 @@ class _QqThumbnailPainter({required final ColorScheme colorScheme})
     final ox = (size.width - side) / 2;
     final oy = (size.height - side) / 2;
 
-    final data = _batchDatasets[_BatchPair.batch1vs3]!;
-    final pts = _computeQuantilePoints(data.xs, data.ys, 28);
-    final (d0, d1) = _sharedDomain(pts);
+    final pts = _points;
+    final (d0, d1) = _domain;
 
     final x = scaleLinear(domain: [d0, d1], range: [ox, ox + side]);
     final y = scaleLinear(domain: [d0, d1], range: [oy + side, oy]);
@@ -212,6 +217,7 @@ class _QqPlotPageState() extends State<QqPlotPage> {
   _BatchPair _pair = _BatchPair.batch1vs2;
   int _quantileCount = 45;
   bool _showQuartileLine = true;
+  late List<_QuantilePoint> _points = _computePoints();
   final ValueNotifier<int?> _hoveredIndex = ValueNotifier<int?>(null);
   final AxisPaintCache _axisCache = AxisPaintCache();
 
@@ -225,11 +231,16 @@ class _QqPlotPageState() extends State<QqPlotPage> {
     super.dispose();
   }
 
+  List<_QuantilePoint> _computePoints() {
+    final data = _batchDatasets[_pair]!;
+    return _computeQuantilePoints(data.xs, data.ys, _quantileCount);
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final data = _batchDatasets[_pair]!;
-    final points = _computeQuantilePoints(data.xs, data.ys, _quantileCount);
+    final points = _points;
 
     return GalleryChartScaffold(
       entry: widget.entry,
@@ -245,7 +256,10 @@ class _QqPlotPageState() extends State<QqPlotPage> {
               selected: _pair == p,
               onSelected: (_) {
                 _hoveredIndex.value = null;
-                setState(() => _pair = p);
+                setState(() {
+                  _pair = p;
+                  _points = _computePoints();
+                });
               },
             ),
           FilterChip(
@@ -270,7 +284,10 @@ class _QqPlotPageState() extends State<QqPlotPage> {
                   divisions: 15,
                   onChanged: (v) {
                     _hoveredIndex.value = null;
-                    setState(() => _quantileCount = v.round());
+                    setState(() {
+                      _quantileCount = v.round();
+                      _points = _computePoints();
+                    });
                   },
                 ),
               ),

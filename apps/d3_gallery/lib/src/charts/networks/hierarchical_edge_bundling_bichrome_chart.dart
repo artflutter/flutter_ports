@@ -144,6 +144,39 @@ void _drawBichromePath(
   }
 }
 
+/// The edge through the radial [nodes] as a polyline: d3 `curveBundle` with
+/// [beta], whose cubic B-spline is sampled at [steps] points per span, so a
+/// thumbnail strokes only line segments.
+List<Offset> _bundlePolyline(List<Offset> nodes, double beta, {int steps = 3}) {
+  final n = nodes.length;
+  if (n < 3) return nodes;
+  final p0 = nodes.first;
+  final d = nodes.last - p0;
+  final q = [
+    for (var i = 0; i < n; i++)
+      nodes[i] * beta + (p0 + d * (i / (n - 1))) * (1 - beta),
+  ];
+  final c = [q.first, ...q, q.last];
+  final out = <Offset>[q.first];
+  for (var k = 0; k + 3 < c.length; k++) {
+    final a = c[k];
+    final b = c[k + 1];
+    final cc = c[k + 2];
+    final dd = c[k + 3];
+    for (var s = k == 0 ? 0 : 1; s <= steps; s++) {
+      final t = s / steps;
+      final t2 = t * t;
+      final t3 = t2 * t;
+      final wa = (1 - t) * (1 - t) * (1 - t);
+      final wb = 3 * t3 - 6 * t2 + 4;
+      final wc = -3 * t3 + 3 * t2 + 3 * t + 1;
+      out.add((a * wa + b * wb + cc * wc + dd * t3) / 6);
+    }
+  }
+  out.add(q.last);
+  return out;
+}
+
 /// Static miniature thumbnail for the Bichrome hierarchical edge bundling card.
 class const HierarchicalEdgeBundlingBichromeThumbnail({super.key})
     extends StatelessWidget {
@@ -161,39 +194,82 @@ class const HierarchicalEdgeBundlingBichromeThumbnail({super.key})
 
 class _BichromeThumbnailPainter({required final Color dotColor})
     extends CustomPainter {
+  static const int _segments = 5;
+
+  /// The edges as one polyline path per gradient step, and all leaves as one
+  /// dot path, for the last thumbnail radius.
+  static final Map<double, (List<Path>, Path)> _pathsByRadius = {};
+
+  static (List<Path>, Path) _pathsFor(double radius) {
+    final cached = _pathsByRadius[radius];
+    if (cached != null) return cached;
+    final (leaves, edges) = _layoutBichrome(radius);
+    final stepPaths = List<Path>.generate(_segments, (_) => Path());
+    for (final e in edges) {
+      final line = Path()
+        ..addPolygon(
+          _bundlePolyline([
+            for (final node in e.pathNodes)
+              Offset(math.sin(node.x) * node.y, -math.cos(node.x) * node.y),
+          ], 0.85),
+          false,
+        );
+      for (final metric in line.computeMetrics()) {
+        final totalLen = metric.length;
+        if (totalLen <= 0) continue;
+        for (var i = 0; i < _segments; i++) {
+          stepPaths[i].addPath(
+            metric.extractPath(
+              i / _segments * totalLen,
+              (i + 1) / _segments * totalLen,
+            ),
+            Offset.zero,
+          );
+        }
+      }
+    }
+    final dotPath = Path();
+    for (final leaf in leaves) {
+      final a = leaf.x - math.pi / 2;
+      dotPath.addOval(
+        Rect.fromCircle(
+          center: Offset(math.cos(a) * leaf.y, math.sin(a) * leaf.y),
+          radius: 1.5,
+        ),
+      );
+    }
+    _pathsByRadius
+      ..clear()
+      ..[radius] = (stepPaths, dotPath);
+    return (stepPaths, dotPath);
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final radius = math.min(size.width, size.height) * 0.42;
-    final (leaves, edges) = _layoutBichrome(radius);
-    final lineGen = d3s.lineRadial<d3h.HierarchyPointNode<_BichromeNode>>()
-      ..curve = d3s.curveBundle.beta(0.85).call
-      ..angle = ((d, _, _) => d.x)
-      ..radius = ((d, _, _) => d.y);
+    final (stepPaths, dotPath) = _pathsFor(radius);
 
     canvas
       ..save()
       ..translate(size.width / 2, size.height / 2);
 
-    for (final e in edges) {
-      _drawBichromePath(
-        canvas,
-        lineGen.toUiPath(e.pathNodes),
-        segments: 5,
-        strokeWidth: 0.9,
-        alpha: 0.42,
-      );
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.9
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < _segments; i++) {
+      final color = Color.lerp(
+        _kOutgoingColor,
+        _kIncomingColor,
+        (i + 0.5) / _segments,
+      )!;
+      paint.color = color.withValues(alpha: 0.42);
+      canvas.drawPath(stepPaths[i], paint);
     }
 
-    final dotPaint = Paint()..color = dotColor.withValues(alpha: 0.68);
-    for (final leaf in leaves) {
-      final a = leaf.x - math.pi / 2;
-      canvas.drawCircle(
-        Offset(math.cos(a) * leaf.y, math.sin(a) * leaf.y),
-        1.5,
-        dotPaint,
-      );
-    }
-    canvas.restore();
+    canvas
+      ..drawPath(dotPath, Paint()..color = dotColor.withValues(alpha: 0.68))
+      ..restore();
   }
 
   @override

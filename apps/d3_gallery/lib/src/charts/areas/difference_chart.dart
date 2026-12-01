@@ -49,6 +49,51 @@ final List<_CityTemp> _cityTemps = _buildCityTemperatures();
 const Color _sfWarmerColor = Color(0xFFEA8A3B);
 const Color _nyWarmerColor = Color(0xFF4B83C3);
 
+/// Builds the step-curve regions between San Francisco and New York directly:
+/// one polygon for each run of days with the same sign, filled once per color.
+///
+/// This draws the same shapes as clipping `area()` paths against each other,
+/// without the two clip paths. `curveStep` puts each step halfway between two
+/// days, so day `i` spans from the previous midpoint to the next one.
+(Path, Path) _stepDifferencePaths(
+  double Function(_CityTemp d) px,
+  double Function(double v) py,
+) {
+  final sfWarmer = Path();
+  final nyWarmer = Path();
+  final n = _cityTemps.length;
+  final xs = [for (final d in _cityTemps) px(d)];
+  double left(int i) => i == 0 ? xs[0] : (xs[i - 1] + xs[i]) * 0.5;
+  double right(int i) => i == n - 1 ? xs[n - 1] : (xs[i] + xs[i + 1]) * 0.5;
+  bool warmer(int i) => _cityTemps[i].sf >= _cityTemps[i].ny;
+
+  var start = 0;
+  while (start < n) {
+    final sign = warmer(start);
+    var end = start;
+    while (end + 1 < n && warmer(end + 1) == sign) {
+      end++;
+    }
+    final path = (sign ? sfWarmer : nyWarmer)
+      ..moveTo(left(start), py(_cityTemps[start].sf));
+    for (var i = start; i <= end; i++) {
+      final ySf = py(_cityTemps[i].sf);
+      path
+        ..lineTo(left(i), ySf)
+        ..lineTo(right(i), ySf);
+    }
+    for (var i = end; i >= start; i--) {
+      final yNy = py(_cityTemps[i].ny);
+      path
+        ..lineTo(right(i), yNy)
+        ..lineTo(left(i), yNy);
+    }
+    path.close();
+    start = end + 1;
+  }
+  return (sfWarmer, nyWarmer);
+}
+
 /// Live miniature thumbnail for the Difference chart gallery card.
 class const DifferenceChartThumbnail({super.key}) extends StatelessWidget {
   /// Creates a [DifferenceChartThumbnail].
@@ -77,45 +122,10 @@ class _DifferenceThumbnailPainter({required final Color strokeColor})
     );
     final y = scaleLinear(domain: [15, 96], range: [pad + h, pad]);
 
-    final clipAbove =
-        (area<_CityTemp>()
-              ..x = ((d, _, _) => x(d.date))
-              ..y0Const(pad)
-              ..y1 = ((d, _, _) => y(d.ny))
-              ..curve = curveStep)
-            .toUiPath(_cityTemps);
-    final clipBelow =
-        (area<_CityTemp>()
-              ..x = ((d, _, _) => x(d.date))
-              ..y0Const(pad + h)
-              ..y1 = ((d, _, _) => y(d.ny))
-              ..curve = curveStep)
-            .toUiPath(_cityTemps);
-
-    final sfToBottom =
-        (area<_CityTemp>()
-              ..x = ((d, _, _) => x(d.date))
-              ..y0Const(pad + h)
-              ..y1 = ((d, _, _) => y(d.sf))
-              ..curve = curveStep)
-            .toUiPath(_cityTemps);
-    final sfToTop =
-        (area<_CityTemp>()
-              ..x = ((d, _, _) => x(d.date))
-              ..y0Const(pad)
-              ..y1 = ((d, _, _) => y(d.sf))
-              ..curve = curveStep)
-            .toUiPath(_cityTemps);
-
+    final (sfWarmer, nyWarmer) = _stepDifferencePaths((d) => x(d.date), y.call);
     canvas
-      ..save()
-      ..clipPath(clipAbove)
-      ..drawPath(sfToBottom, Paint()..color = _sfWarmerColor)
-      ..restore()
-      ..save()
-      ..clipPath(clipBelow)
-      ..drawPath(sfToTop, Paint()..color = _nyWarmerColor)
-      ..restore();
+      ..drawPath(sfWarmer, Paint()..color = _sfWarmerColor)
+      ..drawPath(nyWarmer, Paint()..color = _nyWarmerColor);
 
     final sfLine = line<_CityTemp>()
       ..x = ((d, _, _) => x(d.date))
@@ -388,53 +398,72 @@ class _DifferenceChartPainter({
 
     final curve = smoothCurve ? curveMonotoneX : curveStep;
 
-    final clipAbove =
-        (area<_CityTemp>()
-              ..x = ((d, _, _) => x(d.date))
-              ..y0Const(0)
-              ..y1 = ((d, _, _) => y(d.ny))
-              ..curve = curve)
-            .toUiPath(_cityTemps);
-    final clipBelow =
-        (area<_CityTemp>()
-              ..x = ((d, _, _) => x(d.date))
-              ..y0Const(plotHeight)
-              ..y1 = ((d, _, _) => y(d.ny))
-              ..curve = curve)
-            .toUiPath(_cityTemps);
-
-    final sfToBottom =
-        (area<_CityTemp>()
-              ..x = ((d, _, _) => x(d.date))
-              ..y0Const(plotHeight)
-              ..y1 = ((d, _, _) => y(d.sf))
-              ..curve = curve)
-            .toUiPath(_cityTemps);
-    final sfToTop =
-        (area<_CityTemp>()
-              ..x = ((d, _, _) => x(d.date))
-              ..y0Const(0)
-              ..y1 = ((d, _, _) => y(d.sf))
-              ..curve = curve)
-            .toUiPath(_cityTemps);
-
     canvas
       ..save()
-      ..translate(marginLeft, marginTop)
-      ..save()
-      ..clipPath(clipAbove)
-      ..drawPath(
-        sfToBottom,
-        Paint()..color = _sfWarmerColor.withValues(alpha: 0.85),
-      )
-      ..restore()
-      ..save()
-      ..clipPath(clipBelow)
-      ..drawPath(
-        sfToTop,
-        Paint()..color = _nyWarmerColor.withValues(alpha: 0.85),
-      )
-      ..restore();
+      ..translate(marginLeft, marginTop);
+
+    if (smoothCurve) {
+      final clipAbove =
+          (area<_CityTemp>()
+                ..x = ((d, _, _) => x(d.date))
+                ..y0Const(0)
+                ..y1 = ((d, _, _) => y(d.ny))
+                ..curve = curve)
+              .toUiPath(_cityTemps);
+      final clipBelow =
+          (area<_CityTemp>()
+                ..x = ((d, _, _) => x(d.date))
+                ..y0Const(plotHeight)
+                ..y1 = ((d, _, _) => y(d.ny))
+                ..curve = curve)
+              .toUiPath(_cityTemps);
+
+      final sfToBottom =
+          (area<_CityTemp>()
+                ..x = ((d, _, _) => x(d.date))
+                ..y0Const(plotHeight)
+                ..y1 = ((d, _, _) => y(d.sf))
+                ..curve = curve)
+              .toUiPath(_cityTemps);
+      final sfToTop =
+          (area<_CityTemp>()
+                ..x = ((d, _, _) => x(d.date))
+                ..y0Const(0)
+                ..y1 = ((d, _, _) => y(d.sf))
+                ..curve = curve)
+              .toUiPath(_cityTemps);
+
+      canvas
+        ..save()
+        ..clipPath(clipAbove)
+        ..drawPath(
+          sfToBottom,
+          Paint()..color = _sfWarmerColor.withValues(alpha: 0.85),
+        )
+        ..restore()
+        ..save()
+        ..clipPath(clipBelow)
+        ..drawPath(
+          sfToTop,
+          Paint()..color = _nyWarmerColor.withValues(alpha: 0.85),
+        )
+        ..restore();
+    } else {
+      // Step curve: fill the same regions directly, without clip paths.
+      final (sfWarmer, nyWarmer) = _stepDifferencePaths(
+        (d) => x(d.date),
+        y.call,
+      );
+      canvas
+        ..drawPath(
+          sfWarmer,
+          Paint()..color = _sfWarmerColor.withValues(alpha: 0.85),
+        )
+        ..drawPath(
+          nyWarmer,
+          Paint()..color = _nyWarmerColor.withValues(alpha: 0.85),
+        );
+    }
 
     if (showNyLine) {
       final nyLine = line<_CityTemp>()

@@ -223,12 +223,13 @@ class _MultiLineThumbnailPainter({
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0;
 
-    for (var i = 0; i < _allMetros.length; i++) {
-      if (i == 0) continue;
-      canvas.drawPath(lineGen.toUiPath(_allMetros[i].values), mutedPaint);
+    // All muted series share one paint: one path, one draw.
+    final muted = Path();
+    for (var i = 1; i < _allMetros.length; i++) {
+      muted.addPath(lineGen.toUiPath(_allMetros[i].values), Offset.zero);
     }
-
     canvas
+      ..drawPath(muted, mutedPaint)
       ..drawPath(
         lineGen.toUiPath(_allMetros.first.values),
         Paint()

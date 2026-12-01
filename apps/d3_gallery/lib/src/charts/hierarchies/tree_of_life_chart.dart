@@ -305,6 +305,29 @@ Path _buildSteppedPolarArc(double angle0, double r0, double angle1, double r1) {
   return path;
 }
 
+/// Adds the stepped polar connector of [_buildSteppedPolarArc] to [path],
+/// with the arc as straight pieces of about 4 px, for a small thumbnail.
+void _addSteppedPolarPolyline(
+  Path path,
+  double angle0,
+  double r0,
+  double angle1,
+  double r1,
+) {
+  final a0 = angle0 - math.pi / 2;
+  final a1 = angle1 - math.pi / 2;
+  path.moveTo(r0 * math.cos(a0), r0 * math.sin(a0));
+  final sweep = a1 - a0;
+  if (r0 > 0.5 && sweep.abs() > 1e-6) {
+    final steps = math.max(1, (sweep.abs() * r0 / 4).ceil());
+    for (var k = 1; k <= steps; k++) {
+      final a = a0 + sweep * k / steps;
+      path.lineTo(r0 * math.cos(a), r0 * math.sin(a));
+    }
+  }
+  path.lineTo(r1 * math.cos(a1), r1 * math.sin(a1));
+}
+
 String _phyloKey(HierarchyNode<_PhyloNode> node) =>
     node.ancestors().reversed.map((n) => n.data.name).join(' / ');
 
@@ -324,11 +347,30 @@ class const TreeOfLifeThumbnail({super.key}) extends StatelessWidget {
 
 class _TreeOfLifeThumbnailPainter({required final ColorScheme colorScheme})
     extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
+  static Size? _cachedSize;
+  static Map<_LifeDomain?, Path> _paths = const {};
+
+  /// The links of [size] in one path per domain.
+  static Map<_LifeDomain?, Path> _pathsFor(Size size) {
+    if (size == _cachedSize) return _paths;
     final r = math.min(size.width, size.height) * 0.43;
     final layout = _computeTreeOfLife(r);
+    final paths = <_LifeDomain?, Path>{};
+    for (final link in layout.root.links()) {
+      _addSteppedPolarPolyline(
+        paths[layout.domains[link.target]] ??= Path(),
+        link.source.x,
+        layout.branchRadii[link.source] ?? 0,
+        link.target.x,
+        layout.branchRadii[link.target] ?? 0,
+      );
+    }
+    _cachedSize = size;
+    return _paths = paths;
+  }
 
+  @override
+  void paint(Canvas canvas, Size size) {
     canvas
       ..save()
       ..translate(size.width / 2, size.height / 2);
@@ -338,17 +380,9 @@ class _TreeOfLifeThumbnailPainter({required final ColorScheme colorScheme})
       ..strokeWidth = 1.05
       ..strokeCap = StrokeCap.round;
 
-    for (final link in layout.root.links()) {
-      final r0 = layout.branchRadii[link.source] ?? 0;
-      final r1 = layout.branchRadii[link.target] ?? 0;
-      paint.color = _domainColor(
-        layout.domains[link.target],
-        colorScheme,
-      ).withValues(alpha: 0.85);
-      canvas.drawPath(
-        _buildSteppedPolarArc(link.source.x, r0, link.target.x, r1),
-        paint,
-      );
+    for (final MapEntry(key: domain, value: path) in _pathsFor(size).entries) {
+      paint.color = _domainColor(domain, colorScheme).withValues(alpha: 0.85);
+      canvas.drawPath(path, paint);
     }
 
     canvas.restore();

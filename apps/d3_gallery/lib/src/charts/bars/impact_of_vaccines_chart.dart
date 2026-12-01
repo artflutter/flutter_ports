@@ -1,6 +1,8 @@
 // Original code, not ported from D3: The Impact of Vaccines (@d3/the-impact-of-vaccines).
 
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:d3_gallery/src/gallery_model.dart';
 import 'package:d3_gallery/src/widgets/gallery_chart_frame.dart';
@@ -151,7 +153,13 @@ Map<String, List<double?>> _buildMeaslesData() {
   return out;
 }
 
-List<String> _sortedStates(_StateSort sort) {
+final Map<_StateSort, List<String>> _sortedStatesCache = {};
+
+/// The states in the order of [sort], computed once per order.
+List<String> _sortedStates(_StateSort sort) =>
+    _sortedStatesCache.putIfAbsent(sort, () => _sortStates(sort));
+
+List<String> _sortStates(_StateSort sort) {
   final list = List<String>.of(_statesAlphabetical);
   if (sort == _StateSort.byPeak) {
     double peakOf(String state) {
@@ -171,6 +179,52 @@ ScaleSequentialPow<Color> _makeColorScale() => scaleSequentialSqrt<Color>(
   interpolatePuRd.toUiColorInterpolator(),
   domain: const [0, 2600],
 )..clamp = true;
+
+/// Writes the two triangles of the rectangle [l], [t], [r], [b] as quad
+/// number [quad] into [positions] (12 floats per quad).
+void _putQuad(
+  Float32List positions,
+  int quad,
+  double l,
+  double t,
+  double r,
+  double b,
+) {
+  final p = quad * 12;
+  positions[p] = l;
+  positions[p + 1] = t;
+  positions[p + 2] = r;
+  positions[p + 3] = t;
+  positions[p + 4] = r;
+  positions[p + 5] = b;
+  positions[p + 6] = l;
+  positions[p + 7] = t;
+  positions[p + 8] = r;
+  positions[p + 9] = b;
+  positions[p + 10] = l;
+  positions[p + 11] = b;
+}
+
+/// The vertex colors (6 per cell) of the rows [states], with [missingColor]
+/// for a year with no data.
+Int32List _cellColors(
+  List<String> states,
+  Color missingColor,
+  ScaleSequentialPow<Color> color,
+) {
+  final colors = Int32List(states.length * _yearCount * 6);
+  final missing = missingColor.toARGB32();
+  var i = 0;
+  for (final state in states) {
+    final row = _measlesByState[state]!;
+    for (var c = 0; c < _yearCount; c++) {
+      final v = row[c];
+      colors.fillRange(i, i + 6, v == null ? missing : color(v).toARGB32());
+      i += 6;
+    }
+  }
+  return colors;
+}
 
 /// Live miniature thumbnail for the Impact of Vaccines gallery card.
 class const ImpactOfVaccinesThumbnail({super.key}) extends StatelessWidget {
@@ -194,6 +248,15 @@ class _VaccinesThumbnailPainter({
 }) extends CustomPainter {
   static final ScaleSequentialPow<Color> _color = _makeColorScale();
 
+  /// Sample 26 rows for crisp thumbnail rendering.
+  static final List<String> _states = [
+    for (var i = 0; i < _statesAlphabetical.length; i += 2)
+      _statesAlphabetical[i],
+  ];
+
+  /// The cell mesh of the last thumbnail size and missing color.
+  static final Map<(Size, Color), ui.Vertices> _verticesByKey = {};
+
   @override
   void paint(Canvas canvas, Size size) {
     const padX = 6.0;
@@ -201,31 +264,31 @@ class _VaccinesThumbnailPainter({
     final w = math.max<double>(1, size.width - padX * 2);
     final h = math.max<double>(1, size.height - padY * 2);
 
-    // Sample 26 rows for crisp thumbnail rendering.
-    final states = [
-      for (var i = 0; i < _statesAlphabetical.length; i += 2)
-        _statesAlphabetical[i],
-    ];
     final cellW = w / _yearCount;
-    final cellH = h / states.length;
-    final paint = Paint()..style = PaintingStyle.fill;
+    final cellH = h / _states.length;
 
-    for (var r = 0; r < states.length; r++) {
-      final row = _measlesByState[states[r]]!;
-      for (var c = 0; c < _yearCount; c++) {
-        final v = row[c];
-        paint.color = v == null ? missingColor : _color(v);
-        canvas.drawRect(
-          Rect.fromLTWH(
-            padX + c * cellW,
-            padY + r * cellH,
-            cellW + 0.3,
-            cellH + 0.2,
-          ),
-          paint,
-        );
+    final key = (size, missingColor);
+    var vertices = _verticesByKey[key];
+    if (vertices == null) {
+      final positions = Float32List(_states.length * _yearCount * 12);
+      var q = 0;
+      for (var r = 0; r < _states.length; r++) {
+        for (var c = 0; c < _yearCount; c++) {
+          final l = padX + c * cellW;
+          final t = padY + r * cellH;
+          _putQuad(positions, q++, l, t, l + cellW + 0.3, t + cellH + 0.2);
+        }
       }
+      vertices = ui.Vertices.raw(
+        ui.VertexMode.triangles,
+        positions,
+        colors: _cellColors(_states, missingColor, _color),
+      );
+      _verticesByKey
+        ..clear()
+        ..[key] = vertices;
     }
+    canvas.drawVertices(vertices, BlendMode.dst, Paint());
 
     final vacX = padX + (_vaccineYear - _firstYear) * cellW;
     canvas.drawLine(
@@ -422,9 +485,13 @@ class _ImpactOfVaccinesPageState() extends State<ImpactOfVaccinesPage> {
                 painter: _VaccinesHeatmapPainter(
                   states: states,
                   showMarker: _showMarker,
-                  hovered: _hovered,
                   colorScheme: scheme,
                   axisCache: _axisCache,
+                ),
+                foregroundPainter: _VaccinesHoverPainter(
+                  states: states,
+                  hovered: _hovered,
+                  colorScheme: scheme,
                 ),
               ),
             ),
@@ -443,13 +510,14 @@ class _ImpactOfVaccinesPageState() extends State<ImpactOfVaccinesPage> {
 class _VaccinesHeatmapPainter({
   required final List<String> states,
   required final bool showMarker,
-  required final ValueNotifier<_HoveredCell?> hovered,
   required final ColorScheme colorScheme,
   required final AxisPaintCache axisCache,
 }) extends CustomPainter {
-  this : super(repaint: hovered);
-
   static final ScaleSequentialPow<Color> _color = _makeColorScale();
+
+  /// The cell mesh of the last size, row order and missing color.
+  static final Map<(Size, List<String>, Color), ui.Vertices> _verticesByKey =
+      {};
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -512,32 +580,35 @@ class _VaccinesHeatmapPainter({
       ),
     );
 
-    // Paint heatmap cells.
+    // Paint heatmap cells as one vertex mesh.
     final cellW = plotW / _yearCount;
     final cellH = y.bandwidth;
-    final fillPaint = Paint()..style = PaintingStyle.fill;
     final missingColor = colorScheme.surfaceContainerHighest.withValues(
       alpha: 0.55,
     );
-
-    for (final state in states) {
-      final by = y(state);
-      if (by == null) continue;
-      final row = _measlesByState[state]!;
-      for (var yi = 0; yi < _yearCount; yi++) {
-        final v = row[yi];
-        fillPaint.color = v == null ? missingColor : _color(v);
-        canvas.drawRect(
-          Rect.fromLTWH(
-            marginLeft + yi * cellW,
-            marginTop + by,
-            math.max(0.6, cellW - 0.5),
-            math.max(1, cellH),
-          ),
-          fillPaint,
-        );
+    final key = (size, states, missingColor);
+    var vertices = _verticesByKey[key];
+    if (vertices == null) {
+      final positions = Float32List(states.length * _yearCount * 12);
+      final w = math.max<double>(0.6, cellW - 0.5);
+      final h = math.max<double>(1, cellH);
+      for (var si = 0; si < states.length; si++) {
+        final t = marginTop + (y(states[si]) ?? 0);
+        for (var yi = 0; yi < _yearCount; yi++) {
+          final l = marginLeft + yi * cellW;
+          _putQuad(positions, si * _yearCount + yi, l, t, l + w, t + h);
+        }
       }
+      vertices = ui.Vertices.raw(
+        ui.VertexMode.triangles,
+        positions,
+        colors: _cellColors(states, missingColor, _color),
+      );
+      _verticesByKey
+        ..clear()
+        ..[key] = vertices;
     }
+    canvas.drawVertices(vertices, BlendMode.dst, Paint());
 
     // 1963 vaccine introduction vertical marker & label.
     if (showMarker) {
@@ -564,27 +635,53 @@ class _VaccinesHeatmapPainter({
       final labelX = math.min(marginLeft + plotW - label.width, vx + 6);
       label.paint(canvas, Offset(labelX, marginTop - 36));
     }
-
-    // Highlight hovered cell.
-    if (hovered.value case final cell?) {
-      final by = y(cell.state);
-      if (by != null) {
-        final cx = marginLeft + (cell.year - _firstYear) * cellW;
-        canvas.drawRect(
-          Rect.fromLTWH(cx, marginTop + by, cellW, cellH),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.8
-            ..color = colorScheme.onSurface,
-        );
-      }
-    }
   }
 
   @override
   bool shouldRepaint(covariant _VaccinesHeatmapPainter oldDelegate) =>
       states != oldDelegate.states ||
       showMarker != oldDelegate.showMarker ||
+      colorScheme != oldDelegate.colorScheme;
+}
+
+/// Draws the border of the hovered cell over the heatmap, so a hover
+/// repaints only this layer.
+class _VaccinesHoverPainter({
+  required final List<String> states,
+  required final ValueNotifier<_HoveredCell?> hovered,
+  required final ColorScheme colorScheme,
+}) extends CustomPainter {
+  this : super(repaint: hovered);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cell = hovered.value;
+    if (cell == null) return;
+    const marginLeft = 128.0;
+    const marginRight = 22.0;
+    const marginTop = 44.0;
+    const marginBottom = 16.0;
+    final plotW = math.max<double>(40, size.width - marginLeft - marginRight);
+    final plotH = math.max<double>(40, size.height - marginTop - marginBottom);
+    final y = scaleBand<String>(domain: states, range: [0, plotH])
+      ..paddingInner = 0.08;
+    final by = y(cell.state);
+    if (by == null) return;
+    final cellW = plotW / _yearCount;
+    final cx = marginLeft + (cell.year - _firstYear) * cellW;
+    canvas.drawRect(
+      Rect.fromLTWH(cx, marginTop + by, cellW, y.bandwidth),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.8
+        ..color = colorScheme.onSurface,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _VaccinesHoverPainter oldDelegate) =>
+      states != oldDelegate.states ||
+      hovered != oldDelegate.hovered ||
       colorScheme != oldDelegate.colorScheme;
 }
 

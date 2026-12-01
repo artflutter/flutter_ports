@@ -1,6 +1,8 @@
 // Original code, not ported from D3: Clipped topographic map tiles.
 
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:d3_gallery/src/gallery_model.dart';
 import 'package:d3_gallery/src/widgets/gallery_chart_frame.dart';
@@ -370,7 +372,6 @@ class const ClippedMapTilesThumbnail({super.key}) extends StatelessWidget {
         zoomFactor: 1,
         centerLon: 0,
         centerLat: 10,
-        hoverGeo: null,
         colorScheme: scheme,
         compact: true,
       ),
@@ -398,8 +399,18 @@ class _ClippedMapTilesPageState() extends State<ClippedMapTilesPage> {
   double _zoomFactor = 1.15;
   double _centerLon = 0;
   double _centerLat = 12;
-  d3g.GeoPosition? _hoverGeo;
+
+  /// The hovered position: a pointer move repaints the marker and the
+  /// readout only, never the tiles.
+  final ValueNotifier<d3g.GeoPosition?> _hoverGeo =
+      ValueNotifier<d3g.GeoPosition?>(null);
   Size _lastSize = const Size(760, 480);
+
+  @override
+  void dispose() {
+    _hoverGeo.dispose();
+    super.dispose();
+  }
 
   void _handleHover(Offset localPosition) {
     final proj = _buildProjection(
@@ -412,16 +423,16 @@ class _ClippedMapTilesPageState() extends State<ClippedMapTilesPage> {
     );
     final inv = proj.invert((localPosition.dx, localPosition.dy));
     if (inv == null || !inv.$1.isFinite || !inv.$2.isFinite) {
-      if (_hoverGeo != null) setState(() => _hoverGeo = null);
+      _hoverGeo.value = null;
       return;
     }
     if (inv.$2.abs() > 85.0) return;
     final fwd = proj(inv);
     if (fwd == null || (Offset(fwd.$1, fwd.$2) - localPosition).distance > 6) {
-      if (_hoverGeo != null) setState(() => _hoverGeo = null);
+      _hoverGeo.value = null;
       return;
     }
-    setState(() => _hoverGeo = inv);
+    _hoverGeo.value = inv;
   }
 
   @override
@@ -453,7 +464,7 @@ class _ClippedMapTilesPageState() extends State<ClippedMapTilesPage> {
               selected: _projectionKind == kind,
               onSelected: (_) => setState(() {
                 _projectionKind = kind;
-                _hoverGeo = null;
+                _hoverGeo.value = null;
               }),
             ),
           IconButton.outlined(
@@ -481,14 +492,14 @@ class _ClippedMapTilesPageState() extends State<ClippedMapTilesPage> {
           ),
         ],
       ),
-      readout: Builder(
-        builder: (context) {
+      readout: ValueListenableBuilder<d3g.GeoPosition?>(
+        valueListenable: _hoverGeo,
+        builder: (context, h, _) {
           final style = theme.textTheme.bodySmall?.copyWith(
             fontFamily: 'monospace',
             color: scheme.onSurfaceVariant,
           );
           final modeLabel = _clipToLand ? 'Clipped to land' : 'Full tiles';
-          final h = _hoverGeo;
           if (h == null) {
             return Text(
               '$modeLabel · ${_projectionKind.label} '
@@ -515,7 +526,7 @@ class _ClippedMapTilesPageState() extends State<ClippedMapTilesPage> {
           return MouseRegion(
             cursor: SystemMouseCursors.grab,
             onHover: (e) => _handleHover(e.localPosition),
-            onExit: (_) => setState(() => _hoverGeo = null),
+            onExit: (_) => _hoverGeo.value = null,
             child: GestureDetector(
               onPanUpdate: (details) {
                 setState(() {
@@ -537,9 +548,16 @@ class _ClippedMapTilesPageState() extends State<ClippedMapTilesPage> {
                   zoomFactor: _zoomFactor,
                   centerLon: _centerLon,
                   centerLat: _centerLat,
-                  hoverGeo: _hoverGeo,
                   colorScheme: scheme,
                   compact: false,
+                ),
+                foregroundPainter: _ClippedTilesHoverPainter(
+                  hoverGeo: _hoverGeo,
+                  projectionKind: _projectionKind,
+                  zoomFactor: _zoomFactor,
+                  centerLon: _centerLon,
+                  centerLat: _centerLat,
+                  colorScheme: scheme,
                 ),
               ),
             ),
@@ -556,13 +574,65 @@ class _ClippedMapTilesPageState() extends State<ClippedMapTilesPage> {
   }
 }
 
+/// The topographic cells of [viewport] as one triangle mesh: two triangles
+/// and one color for each cell.
+ui.Vertices? _buildTileCells(
+  d3g.GeoProjection proj,
+  Rect viewport, {
+  required double cellPx,
+  required bool dark,
+}) {
+  final positions = <double>[];
+  final colors = <int>[];
+  final size = cellPx + 0.6;
+  for (var y = viewport.top; y < viewport.bottom; y += cellPx) {
+    for (var x = viewport.left; x < viewport.right; x += cellPx) {
+      final cx = x + cellPx * 0.5;
+      final cy = y + cellPx * 0.5;
+      final inv = proj.invert((cx, cy));
+      if (inv == null || !inv.$1.isFinite || !inv.$2.isFinite) continue;
+      if (inv.$2.abs() > 85.0) continue;
+
+      final h0 = _topoField(inv.$1, inv.$2);
+      final hE = _topoField(inv.$1 + 1.4, inv.$2);
+      final hS = _topoField(inv.$1, (inv.$2 - 1.4).clamp(-85.0, 85.0));
+      final shade = 1.0 - (hE - h0) * 1.6 - (hS - h0) * 1.6;
+
+      // Subtle topographic contour banding
+      final contour = ((h0 * 10.0) % 1.0) < 0.08 ? 0.90 : 1.0;
+      final argb = _topoColor(h0, shade * contour, dark: dark).toARGB32();
+      final x1 = x + size;
+      final y1 = y + size;
+      positions.addAll(<double>[x, y, x1, y, x1, y1, x, y, x1, y1, x, y1]);
+      for (var k = 0; k < 6; ++k) {
+        colors.add(argb);
+      }
+    }
+  }
+  if (colors.isEmpty) return null;
+  return ui.Vertices.raw(
+    ui.VertexMode.triangles,
+    Float32List.fromList(positions),
+    colors: Int32List.fromList(colors),
+  );
+}
+
+/// The thumbnail geometry: a fixed view, projected once for each size.
+final class _ThumbnailTiles({
+  required final Path sphere,
+  required final Path land,
+  required final ui.Vertices? cells,
+});
+
+final Map<(Size, bool), _ThumbnailTiles> _thumbnailTiles =
+    <(Size, bool), _ThumbnailTiles>{};
+
 class _ClippedTilesPainter({
   required final bool clipToLand,
   required final _ClipProjection projectionKind,
   required final double zoomFactor,
   required final double centerLon,
   required final double centerLat,
-  required final d3g.GeoPosition? hoverGeo,
   required final ColorScheme colorScheme,
   required final bool compact,
 }) extends CustomPainter {
@@ -570,97 +640,111 @@ class _ClippedTilesPainter({
   void paint(Canvas canvas, Size size) {
     final dark = colorScheme.brightness == Brightness.dark;
     final pad = compact ? 6.0 : 18.0;
-    final proj = _buildProjection(
-      projectionKind,
-      size,
-      pad: pad,
-      zoomFactor: zoomFactor,
-      centerLon: centerLon,
-      centerLat: centerLat,
-    );
-    final path = d3g.geoPath(proj);
-
-    final oceanBg = dark ? const Color(0xFF0C1A2B) : const Color(0xFFF0F7FD);
-    final gratColor = dark
-        ? Colors.white.withValues(alpha: 0.13)
-        : const Color(0xFF64748B).withValues(alpha: 0.24);
-    final coastColor = dark ? const Color(0xFF94A3B8) : const Color(0xFF334155);
-    final tileLineColor = dark
-        ? Colors.white.withValues(alpha: 0.24)
-        : const Color(0xFF0F172A).withValues(alpha: 0.22);
-
-    final spherePath = path.toUiPath(_sphere);
-    final landPath = path.toUiPath(_worldLand);
     final viewport = Rect.fromLTWH(
       pad,
       pad,
       math.max<double>(20, size.width - pad * 2),
       math.max<double>(20, size.height - pad * 2),
     );
+    final cellPx = compact ? 6.5 : 8.5;
+
+    final oceanBg = dark ? const Color(0xFF0C1A2B) : const Color(0xFFF0F7FD);
+    final coastColor = dark ? const Color(0xFF94A3B8) : const Color(0xFF334155);
+
+    final Path spherePath;
+    final Path landPath;
+    final ui.Vertices? cells;
+    Path? graticulePath;
+    if (compact) {
+      final key = (size, dark);
+      var tiles = _thumbnailTiles[key];
+      if (tiles == null) {
+        if (_thumbnailTiles.length > 8) _thumbnailTiles.clear();
+        final proj = _buildProjection(
+          projectionKind,
+          size,
+          pad: pad,
+          zoomFactor: zoomFactor,
+          centerLon: centerLon,
+          centerLat: centerLat,
+        );
+        final path = d3g.geoPath(proj);
+        tiles = _thumbnailTiles[key] = _ThumbnailTiles(
+          sphere: path.toUiPath(_sphere),
+          land: path.toUiPath(_worldLand),
+          cells: _buildTileCells(proj, viewport, cellPx: cellPx, dark: dark),
+        );
+      }
+      spherePath = tiles.sphere;
+      landPath = tiles.land;
+      cells = tiles.cells;
+    } else {
+      final proj = _buildProjection(
+        projectionKind,
+        size,
+        pad: pad,
+        zoomFactor: zoomFactor,
+        centerLon: centerLon,
+        centerLat: centerLat,
+      );
+      final path = d3g.geoPath(proj);
+      spherePath = path.toUiPath(_sphere);
+      landPath = path.toUiPath(_worldLand);
+      graticulePath = path.toUiPath(_graticule);
+      cells = _buildTileCells(proj, viewport, cellPx: cellPx, dark: dark);
+    }
 
     canvas
       ..save()
       ..clipRect(viewport)
       ..clipPath(spherePath)
-      ..drawPath(spherePath, Paint()..color = oceanBg)
-      ..drawPath(
-        path.toUiPath(_graticule),
+      ..drawPath(spherePath, Paint()..color = oceanBg);
+    // The graticule and the tile seams are thin separators: a thumbnail
+    // leaves them out.
+    if (graticulePath != null) {
+      canvas.drawPath(
+        graticulePath,
         Paint()
-          ..color = gratColor
+          ..color = dark
+              ? Colors.white.withValues(alpha: 0.13)
+              : const Color(0xFF64748B).withValues(alpha: 0.24)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.45 : 0.75,
-      )
-      // Paint textured topographic map tiles, optionally clipped to landPath.
-      ..save();
+          ..strokeWidth = 0.75,
+      );
+    }
+    // Paint textured topographic map tiles, optionally clipped to landPath.
+    canvas.save();
     if (clipToLand) {
       canvas.clipPath(landPath);
     }
 
-    final cellPx = compact ? 6.5 : 8.5;
-    final tileStepPx = compact ? 44.0 : 96.0;
-    final cellPaint = Paint();
+    if (cells != null) {
+      canvas.drawVertices(cells, BlendMode.dst, Paint());
+    }
 
-    for (var y = viewport.top; y < viewport.bottom; y += cellPx) {
-      for (var x = viewport.left; x < viewport.right; x += cellPx) {
-        final cx = x + cellPx * 0.5;
-        final cy = y + cellPx * 0.5;
-        final inv = proj.invert((cx, cy));
-        if (inv == null || !inv.$1.isFinite || !inv.$2.isFinite) continue;
-        if (inv.$2.abs() > 85.0) continue;
-
-        final h0 = _topoField(inv.$1, inv.$2);
-        final hE = _topoField(inv.$1 + 1.4, inv.$2);
-        final hS = _topoField(inv.$1, (inv.$2 - 1.4).clamp(-85.0, 85.0));
-        final shade = 1.0 - (hE - h0) * 1.6 - (hS - h0) * 1.6;
-
-        // Subtle topographic contour banding
-        final contour = ((h0 * 10.0) % 1.0) < 0.08 ? 0.90 : 1.0;
-        cellPaint.color = _topoColor(h0, shade * contour, dark: dark);
-        canvas.drawRect(
-          Rect.fromLTWH(x, y, cellPx + 0.6, cellPx + 0.6),
-          cellPaint,
+    if (!compact) {
+      // Tile seam lines inside the clipped (or full) tile region
+      const tileStepPx = 96.0;
+      final tileGridPaint = Paint()
+        ..color = dark
+            ? Colors.white.withValues(alpha: 0.24)
+            : const Color(0xFF0F172A).withValues(alpha: 0.22)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.9;
+      for (var tx = viewport.left; tx <= viewport.right; tx += tileStepPx) {
+        canvas.drawLine(
+          Offset(tx, viewport.top),
+          Offset(tx, viewport.bottom),
+          tileGridPaint,
         );
       }
-    }
-
-    // Tile seam lines inside the clipped (or full) tile region
-    final tileGridPaint = Paint()
-      ..color = tileLineColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = compact ? 0.6 : 0.9;
-    for (var tx = viewport.left; tx <= viewport.right; tx += tileStepPx) {
-      canvas.drawLine(
-        Offset(tx, viewport.top),
-        Offset(tx, viewport.bottom),
-        tileGridPaint,
-      );
-    }
-    for (var ty = viewport.top; ty <= viewport.bottom; ty += tileStepPx) {
-      canvas.drawLine(
-        Offset(viewport.left, ty),
-        Offset(viewport.right, ty),
-        tileGridPaint,
-      );
+      for (var ty = viewport.top; ty <= viewport.bottom; ty += tileStepPx) {
+        canvas.drawLine(
+          Offset(viewport.left, ty),
+          Offset(viewport.right, ty),
+          tileGridPaint,
+        );
+      }
     }
 
     canvas
@@ -672,28 +756,7 @@ class _ClippedTilesPainter({
           ..color = coastColor
           ..style = PaintingStyle.stroke
           ..strokeWidth = compact ? 0.75 : 1.15,
-      );
-
-    if (!compact) {
-      if (hoverGeo case final hovered?) {
-        final pt = proj(hovered);
-        if (pt != null) {
-          final pos = Offset(pt.$1, pt.$2);
-          canvas
-            ..drawCircle(
-              pos,
-              5,
-              Paint()
-                ..color = colorScheme.primary
-                ..style = PaintingStyle.stroke
-                ..strokeWidth = 1.8,
-            )
-            ..drawCircle(pos, 2.2, Paint()..color = colorScheme.primary);
-        }
-      }
-    }
-
-    canvas
+      )
       ..restore()
       ..drawPath(
         spherePath,
@@ -711,6 +774,65 @@ class _ClippedTilesPainter({
       zoomFactor != oldDelegate.zoomFactor ||
       centerLon != oldDelegate.centerLon ||
       centerLat != oldDelegate.centerLat ||
+      colorScheme != oldDelegate.colorScheme;
+}
+
+/// The hover marker over the tiles, clipped to the viewport and the sphere.
+class _ClippedTilesHoverPainter({
+  required final ValueNotifier<d3g.GeoPosition?> hoverGeo,
+  required final _ClipProjection projectionKind,
+  required final double zoomFactor,
+  required final double centerLon,
+  required final double centerLat,
+  required final ColorScheme colorScheme,
+}) extends CustomPainter {
+  this : super(repaint: hoverGeo);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final hovered = hoverGeo.value;
+    if (hovered == null) return;
+    const pad = 18.0;
+    final proj = _buildProjection(
+      projectionKind,
+      size,
+      pad: pad,
+      zoomFactor: zoomFactor,
+      centerLon: centerLon,
+      centerLat: centerLat,
+    );
+    final pt = proj(hovered);
+    if (pt == null) return;
+    final pos = Offset(pt.$1, pt.$2);
+    canvas
+      ..save()
+      ..clipRect(
+        Rect.fromLTWH(
+          pad,
+          pad,
+          math.max<double>(20, size.width - pad * 2),
+          math.max<double>(20, size.height - pad * 2),
+        ),
+      )
+      ..clipPath(d3g.geoPath(proj).toUiPath(_sphere))
+      ..drawCircle(
+        pos,
+        5,
+        Paint()
+          ..color = colorScheme.primary
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.8,
+      )
+      ..drawCircle(pos, 2.2, Paint()..color = colorScheme.primary)
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _ClippedTilesHoverPainter oldDelegate) =>
       hoverGeo != oldDelegate.hoverGeo ||
+      projectionKind != oldDelegate.projectionKind ||
+      zoomFactor != oldDelegate.zoomFactor ||
+      centerLon != oldDelegate.centerLon ||
+      centerLat != oldDelegate.centerLat ||
       colorScheme != oldDelegate.colorScheme;
 }

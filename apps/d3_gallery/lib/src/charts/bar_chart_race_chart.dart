@@ -322,12 +322,18 @@ class _RaceBarPainter({
       barPaint.color = _palette[b.colorIndex % _palette.length].withValues(
         alpha: 0.88,
       );
+      final barRect = Rect.fromLTWH(padLeft, by, bw, barH);
+      // The thumbnail uses a uniform 2 px radius: a simple rounded rect is a
+      // cheap analytic shape, while one with only the right corners rounded
+      // is drawn as a path.
       canvas.drawRRect(
-        RRect.fromRectAndCorners(
-          Rect.fromLTWH(padLeft, by, bw, barH),
-          topRight: Radius.circular(compact ? 2 : 5),
-          bottomRight: Radius.circular(compact ? 2 : 5),
-        ),
+        compact
+            ? RRect.fromRectAndRadius(barRect, const Radius.circular(2))
+            : RRect.fromRectAndCorners(
+                barRect,
+                topRight: const Radius.circular(5),
+                bottomRight: const Radius.circular(5),
+              ),
         barPaint,
       );
 

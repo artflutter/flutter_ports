@@ -411,7 +411,47 @@ d3g.GeoProjection _makeGeoTiffProjection(
           0,
         )
         ..fitExtent(((pad, pad), (pad + w, pad + h)), _sphere);
+  // A coarser resampling is invisible at thumbnail size.
+  if (compact) proj.precision = 2;
   return proj;
+}
+
+/// The projected paths of one view of the map.
+final class _GeoTiffPaths({
+  required final Path sphere,
+  required final List<Path> bands,
+  required final Path? graticule,
+  required final Path coastlines,
+});
+
+_GeoTiffPaths _buildGeoTiffPaths(
+  List<_GeoContourBand> bands,
+  d3g.GeoProjection proj, {
+  required bool compact,
+}) {
+  final path = d3g.geoPath(proj);
+  return _GeoTiffPaths(
+    sphere: path.toUiPath(_sphere),
+    bands: <Path>[for (final band in bands) path.toUiPath(band.geometry)],
+    // The graticule is a thin separator: a thumbnail leaves it out.
+    graticule: compact ? null : path.toUiPath(_graticule),
+    coastlines: path.toUiPath(_coastlines),
+  );
+}
+
+/// The thumbnail paths by size: the thumbnail view is fixed, so its six
+/// copies project the contours once.
+final Map<Size, _GeoTiffPaths> _thumbnailPaths = <Size, _GeoTiffPaths>{};
+
+_GeoTiffPaths _thumbnailGeoTiffPaths(Size size) {
+  final cached = _thumbnailPaths[size];
+  if (cached != null) return cached;
+  if (_thumbnailPaths.length > 8) _thumbnailPaths.clear();
+  return _thumbnailPaths[size] = _buildGeoTiffPaths(
+    _thumbContours,
+    _makeGeoTiffProjection(_GeoTiffProjection.naturalEarth, 0, 0, size, true),
+    compact: true,
+  );
 }
 
 Color Function(double) _tempColorInterpolator(_GeoTiffPalette palette) {
@@ -439,7 +479,6 @@ class const GeoTiffContoursThumbnail({super.key}) extends StatelessWidget {
         palette: _GeoTiffPalette.rdBu,
         lambda: 0,
         phi: 0,
-        hoverPos: null,
         colorScheme: scheme,
         compact: true,
       ),
@@ -631,10 +670,10 @@ class _GeoTiffContoursPageState() extends State<GeoTiffContoursPage> {
                   palette: _palette,
                   lambda: _lambda,
                   phi: _phi,
-                  hoverPos: _probe,
                   colorScheme: scheme,
                   compact: false,
                 ),
+                foregroundPainter: _GeoTiffProbePainter(probe: _probe),
               ),
             ),
           );
@@ -663,17 +702,19 @@ class _GeoTiffContoursPainter({
   required final _GeoTiffPalette palette,
   required final double lambda,
   required final double phi,
-  required final ValueNotifier<_TempProbe?>? hoverPos,
   required final ColorScheme colorScheme,
   required final bool compact,
 }) extends CustomPainter {
-  this : super(repaint: hoverPos);
-
   @override
   void paint(Canvas canvas, Size size) {
-    final proj = _makeGeoTiffProjection(mode, lambda, phi, size, compact);
-    final path = d3g.geoPath(proj);
-    final spherePath = path.toUiPath(_sphere);
+    final paths = compact
+        ? _thumbnailGeoTiffPaths(size)
+        : _buildGeoTiffPaths(
+            bands,
+            _makeGeoTiffProjection(mode, lambda, phi, size, compact),
+            compact: false,
+          );
+    final spherePath = paths.sphere;
     final interp = _tempColorInterpolator(palette);
 
     final minV = bands.isEmpty ? -35.0 : bands.first.value;
@@ -688,30 +729,32 @@ class _GeoTiffContoursPainter({
     final fillPaint = Paint()..style = PaintingStyle.fill;
     final contourStroke = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = compact ? 0.35 : 0.55
+      ..strokeWidth = 0.55
       ..color = Colors.black.withValues(alpha: 0.16);
 
-    for (final band in bands) {
-      final t = ((band.value - minV) / span).clamp(0.0, 1.0);
-      final bandPath = path.toUiPath(band.geometry);
+    for (var i = 0; i < bands.length; ++i) {
+      final t = ((bands[i].value - minV) / span).clamp(0.0, 1.0);
+      final bandPath = paths.bands[i];
       fillPaint.color = interp(t);
-      canvas
-        ..drawPath(bandPath, fillPaint)
-        ..drawPath(bandPath, contourStroke);
+      canvas.drawPath(bandPath, fillPaint);
+      // The thin contour lines are separators: a thumbnail leaves them out.
+      if (!compact) canvas.drawPath(bandPath, contourStroke);
     }
 
     // Subtle graticule.
-    canvas
-      ..drawPath(
-        path.toUiPath(_graticule),
+    if (paths.graticule case final graticule?) {
+      canvas.drawPath(
+        graticule,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.35 : 0.5
+          ..strokeWidth = 0.5
           ..color = Colors.white.withValues(alpha: 0.2),
-      )
+      );
+    }
+    canvas
       // Coastline overlay.
       ..drawPath(
-        path.toUiPath(_coastlines),
+        paths.coastlines,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = compact ? 0.65 : 1.05
@@ -727,24 +770,6 @@ class _GeoTiffContoursPainter({
           ..strokeWidth = compact ? 0.9 : 1.3
           ..color = colorScheme.onSurface.withValues(alpha: 0.5),
       );
-
-    final probe = hoverPos?.value;
-    if (!compact && probe != null) {
-      canvas
-        ..drawCircle(
-          probe.screen,
-          6,
-          Paint()
-            ..color = Colors.white
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2,
-        )
-        ..drawCircle(
-          probe.screen,
-          3.2,
-          Paint()..color = Colors.black.withValues(alpha: 0.85),
-        );
-    }
 
     if (!compact) {
       _paintLegend(canvas, size, interp, minV, maxV);
@@ -826,4 +851,34 @@ class _GeoTiffContoursPainter({
       lambda != oldDelegate.lambda ||
       phi != oldDelegate.phi ||
       colorScheme != oldDelegate.colorScheme;
+}
+
+/// The probe marker over the map: a pointer move repaints it alone.
+class _GeoTiffProbePainter({required final ValueNotifier<_TempProbe?> probe})
+    extends CustomPainter {
+  this : super(repaint: probe);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = probe.value;
+    if (p == null) return;
+    canvas
+      ..drawCircle(
+        p.screen,
+        6,
+        Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      )
+      ..drawCircle(
+        p.screen,
+        3.2,
+        Paint()..color = Colors.black.withValues(alpha: 0.85),
+      );
+  }
+
+  @override
+  bool shouldRepaint(covariant _GeoTiffProbePainter oldDelegate) =>
+      probe != oldDelegate.probe;
 }

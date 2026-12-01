@@ -223,6 +223,37 @@ Path _buildOrthogonalRoundedPath({
   return path;
 }
 
+/// Adds the orthogonal connector of [_buildOrthogonalRoundedPath] to [path]
+/// with straight 45° corners in place of the curved ones, for a small
+/// thumbnail.
+void _addOrthogonalChamferedPath(
+  Path path, {
+  required Offset start,
+  required Offset end,
+  required double laneX,
+  required double maxCorner,
+}) {
+  path.moveTo(start.dx, start.dy);
+  final dy = end.dy - start.dy;
+  if (dy.abs() < 1.0) {
+    path.lineTo(end.dx, end.dy);
+    return;
+  }
+
+  final dx1 = (laneX - start.dx).abs();
+  final dx2 = (end.dx - laneX).abs();
+  final c1 = math.min(maxCorner, math.min(dx1 * 0.48, dy.abs() * 0.48));
+  final c2 = math.min(maxCorner, math.min(dx2 * 0.48, dy.abs() * 0.48));
+  final signY = dy > 0 ? 1.0 : -1.0;
+
+  path
+    ..lineTo(laneX - c1, start.dy)
+    ..lineTo(laneX, start.dy + signY * c1)
+    ..lineTo(laneX, end.dy - signY * c2)
+    ..lineTo(laneX + c2, end.dy)
+    ..lineTo(end.dx, end.dy);
+}
+
 double _distanceToOrthogonalLink({
   required Offset p,
   required Offset start,
@@ -283,10 +314,43 @@ class _TangledTreeThumbnailPainter({
   required final Color nodeColor,
 }) extends CustomPainter {
   static final List<Color> _palette = schemeTableau10.toUiColors();
+  static Size? _cachedSize;
+  static (List<(int, Path)>, Path) _paths = (const [], Path());
+
+  /// One connector path per bundle (with its color index) and one path of
+  /// all node bars, for [size].
+  static (List<(int, Path)>, Path) _pathsFor(Size size) {
+    if (size == _cachedSize) return _paths;
+    final layout = _computeTangledLayout(size, compact: true);
+    final bundles = <(int, Path)>[];
+    for (final bundle in layout.bundles) {
+      final path = Path();
+      for (final parent in bundle.parents) {
+        for (final child in bundle.children) {
+          _addOrthogonalChamferedPath(
+            path,
+            start: Offset(parent.x + 2, parent.y),
+            end: Offset(child.x - 2, child.y),
+            laneX: bundle.laneX,
+            maxCorner: 6,
+          );
+        }
+      }
+      bundles.add((bundle.colorIndex, path));
+    }
+    final bars = Path();
+    for (final node in layout.nodes) {
+      bars
+        ..moveTo(node.x - 2.5, node.y)
+        ..lineTo(node.x + 2.5, node.y);
+    }
+    _cachedSize = size;
+    return _paths = (bundles, bars);
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
-    final layout = _computeTangledLayout(size, compact: true);
+    final (bundles, bars) = _pathsFor(size);
     final casingPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
@@ -297,35 +361,24 @@ class _TangledTreeThumbnailPainter({
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 1.6;
 
-    for (final bundle in layout.bundles) {
-      final color = _palette[bundle.colorIndex % _palette.length];
-      linkPaint.color = color.withValues(alpha: 0.88);
-      for (final parent in bundle.parents) {
-        for (final child in bundle.children) {
-          final path = _buildOrthogonalRoundedPath(
-            start: Offset(parent.x + 2, parent.y),
-            end: Offset(child.x - 2, child.y),
-            laneX: bundle.laneX,
-            maxCorner: 6,
-          );
-          canvas
-            ..drawPath(path, casingPaint)
-            ..drawPath(path, linkPaint);
-        }
-      }
+    // One casing and one colored stroke per bundle, in bundle order.
+    for (final (colorIndex, path) in bundles) {
+      linkPaint.color = _palette[colorIndex % _palette.length].withValues(
+        alpha: 0.88,
+      );
+      canvas
+        ..drawPath(path, casingPaint)
+        ..drawPath(path, linkPaint);
     }
 
-    final barPaint = Paint()
-      ..color = nodeColor
-      ..strokeWidth = 2.6
-      ..strokeCap = StrokeCap.round;
-    for (final node in layout.nodes) {
-      canvas.drawLine(
-        Offset(node.x - 2.5, node.y),
-        Offset(node.x + 2.5, node.y),
-        barPaint,
-      );
-    }
+    canvas.drawPath(
+      bars,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..color = nodeColor
+        ..strokeWidth = 2.6
+        ..strokeCap = StrokeCap.round,
+    );
   }
 
   @override

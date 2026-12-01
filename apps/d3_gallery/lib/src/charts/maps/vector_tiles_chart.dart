@@ -738,8 +738,119 @@ void _paintVectorTiles(
       ? const Color(0xFF38BDF8).withValues(alpha: 0.32)
       : const Color(0xFF0284C7).withValues(alpha: 0.34);
 
-  final wrapBundles = <int, _VectorWrapBundle>{};
+  // The tiles of one world copy draw the same layer paths: draw them once
+  // for each copy, clipped to the union of its tiles.
+  final wrapRects = <int, Rect>{};
+  for (var iy = iyMin; iy <= iyMax; iy++) {
+    for (var ix = ixMin; ix <= ixMax; ix++) {
+      final tx = ((ix % n) + n) % n;
+      final tileRect = Rect.fromLTWH(
+        transform.x + ix * tilePx,
+        transform.y + iy * tilePx,
+        tilePx,
+        tilePx,
+      );
+      wrapRects.update(
+        (ix - tx) ~/ n,
+        (rect) => rect.expandToInclude(tileRect),
+        ifAbsent: () => tileRect,
+      );
+    }
+  }
 
+  // The projection cuts the geometry to the view (with a margin wider than
+  // any stroke), so the paths hold only what shows.
+  final view = (Offset.zero & size).inflate(8);
+  final wrapBundles = <int, _VectorWrapBundle>{};
+  for (final MapEntry(key: wrapIndex, value: wrapRect) in wrapRects.entries) {
+    final worldOriginX = transform.x + wrapIndex * worldPx;
+    final proj = d3g.geoMercator()
+      ..scale = worldPx / (2 * math.pi)
+      ..translate = (worldOriginX + worldPx * 0.5, transform.y + worldPx * 0.5)
+      ..clipExtent = ((view.left, view.top), (view.right, view.bottom));
+    final pathGen = d3g.geoPath(proj);
+    final bundle = wrapBundles[wrapIndex] = _VectorWrapBundle(
+      land: pathGen.toUiPath(_landLayer),
+      parks: pathGen.toUiPath(_parksLayer),
+      rivers: pathGen.toUiPath(_riversLayer),
+      roads: pathGen.toUiPath(_roadsLayer),
+      proj: proj,
+    );
+
+    canvas
+      ..save()
+      ..clipRect(wrapRect);
+
+    if (layers.contains(_VectorLayer.land)) {
+      canvas
+        ..drawPath(bundle.land, Paint()..color = landFill)
+        ..drawPath(bundle.parks, Paint()..color = parkFill)
+        ..drawPath(
+          bundle.land,
+          Paint()
+            ..color = landStroke
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = compact ? 0.7 : 1.1,
+        );
+    }
+
+    if (layers.contains(_VectorLayer.water)) {
+      canvas.drawPath(
+        bundle.rivers,
+        Paint()
+          ..color = riverColor.withValues(alpha: 0.85)
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = compact ? 1.0 : 1.7,
+      );
+    }
+
+    if (layers.contains(_VectorLayer.roads)) {
+      canvas
+        ..drawPath(
+          bundle.roads,
+          Paint()
+            ..color = roadCasing
+            ..style = PaintingStyle.stroke
+            ..strokeCap = StrokeCap.round
+            ..strokeJoin = StrokeJoin.round
+            ..strokeWidth = compact ? 2.1 : 3.4,
+        )
+        ..drawPath(
+          bundle.roads,
+          Paint()
+            ..color = roadCore
+            ..style = PaintingStyle.stroke
+            ..strokeCap = StrokeCap.round
+            ..strokeJoin = StrokeJoin.round
+            ..strokeWidth = compact ? 1.1 : 1.9,
+        );
+    }
+
+    // The thumbnail has no labels: its city dots are two paths for each
+    // world copy.
+    if (compact && layers.contains(_VectorLayer.cities)) {
+      final halos = Path();
+      final dots = Path();
+      for (final city in _cities) {
+        if (city.minZoom > 2) continue;
+        final pt = bundle.proj((city.lon, city.lat));
+        if (pt == null) continue;
+        final pos = Offset(pt.$1, pt.$2);
+        if (!view.contains(pos)) continue;
+        halos.addOval(Rect.fromCircle(center: pos, radius: 2.5));
+        dots.addOval(Rect.fromCircle(center: pos, radius: 1.6));
+      }
+      canvas
+        ..drawPath(halos, Paint()..color = colorScheme.surfaceContainerLowest)
+        ..drawPath(dots, Paint()..color = colorScheme.error);
+    }
+
+    canvas.restore();
+  }
+
+  // The grid lines of all tiles, one path: each line stays inside its tile.
+  final grid = Path();
   for (var iy = iyMin; iy <= iyMax; iy++) {
     for (var ix = ixMin; ix <= ixMax; ix++) {
       final tx = ((ix % n) + n) % n;
@@ -751,130 +862,79 @@ void _paintVectorTiles(
         tilePx,
       );
 
-      final bundle = wrapBundles.putIfAbsent(wrapIndex, () {
-        final worldOriginX = transform.x + wrapIndex * worldPx;
-        final proj = d3g.geoMercator()
-          ..scale = worldPx / (2 * math.pi)
-          ..translate = (
-            worldOriginX + worldPx * 0.5,
-            transform.y + worldPx * 0.5,
-          );
-        final pathGen = d3g.geoPath(proj);
-        return _VectorWrapBundle(
-          land: pathGen.toUiPath(_landLayer),
-          parks: pathGen.toUiPath(_parksLayer),
-          rivers: pathGen.toUiPath(_riversLayer),
-          roads: pathGen.toUiPath(_roadsLayer),
-          proj: proj,
-        );
-      });
-
-      canvas
-        ..save()
-        ..clipRect(tileRect);
-
-      if (layers.contains(_VectorLayer.land)) {
+      if (!compact && layers.contains(_VectorLayer.cities)) {
+        final bundle = wrapBundles[wrapIndex]!;
         canvas
-          ..drawPath(bundle.land, Paint()..color = landFill)
-          ..drawPath(bundle.parks, Paint()..color = parkFill)
-          ..drawPath(
-            bundle.land,
-            Paint()
-              ..color = landStroke
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = compact ? 0.7 : 1.1,
-          );
-      }
-
-      if (layers.contains(_VectorLayer.water)) {
-        canvas.drawPath(
-          bundle.rivers,
-          Paint()
-            ..color = riverColor.withValues(alpha: 0.85)
-            ..style = PaintingStyle.stroke
-            ..strokeCap = StrokeCap.round
-            ..strokeWidth = compact ? 1.0 : 1.7,
-        );
-      }
-
-      if (layers.contains(_VectorLayer.roads)) {
-        canvas
-          ..drawPath(
-            bundle.roads,
-            Paint()
-              ..color = roadCasing
-              ..style = PaintingStyle.stroke
-              ..strokeCap = StrokeCap.round
-              ..strokeJoin = StrokeJoin.round
-              ..strokeWidth = compact ? 2.1 : 3.4,
-          )
-          ..drawPath(
-            bundle.roads,
-            Paint()
-              ..color = roadCore
-              ..style = PaintingStyle.stroke
-              ..strokeCap = StrokeCap.round
-              ..strokeJoin = StrokeJoin.round
-              ..strokeWidth = compact ? 1.1 : 1.9,
-          );
-      }
-
-      if (layers.contains(_VectorLayer.cities)) {
+          ..save()
+          ..clipRect(tileRect);
         final dotFill = Paint()..color = colorScheme.error;
         final dotHalo = Paint()..color = colorScheme.surfaceContainerLowest;
         for (final city in _cities) {
-          if (!compact && z < city.minZoom) continue;
-          if (compact && city.minZoom > 2) continue;
+          if (z < city.minZoom) continue;
           final pt = bundle.proj((city.lon, city.lat));
           if (pt == null) continue;
           final pos = Offset(pt.$1, pt.$2);
           if (!tileRect.inflate(64).contains(pos)) continue;
           canvas
-            ..drawCircle(pos, compact ? 2.5 : 4.2, dotHalo)
-            ..drawCircle(pos, compact ? 1.6 : 2.7, dotFill);
+            ..drawCircle(pos, 4.2, dotHalo)
+            ..drawCircle(pos, 2.7, dotFill);
 
-          if (!compact) {
-            final tp = TextPainter(
-              text: TextSpan(
-                text: city.name,
-                style: TextStyle(
-                  color: colorScheme.onSurface,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w600,
-                ),
+          final tp = TextPainter(
+            text: TextSpan(
+              text: city.name,
+              style: TextStyle(
+                color: colorScheme.onSurface,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
               ),
-              textDirection: TextDirection.ltr,
-            )..layout();
-            final bgRect = RRect.fromRectAndRadius(
-              Rect.fromLTWH(
-                pos.dx + 5,
-                pos.dy - tp.height * 0.5 - 1.5,
-                tp.width + 6,
-                tp.height + 3,
+            ),
+            textDirection: TextDirection.ltr,
+          )..layout();
+          final bgRect = RRect.fromRectAndRadius(
+            Rect.fromLTWH(
+              pos.dx + 5,
+              pos.dy - tp.height * 0.5 - 1.5,
+              tp.width + 6,
+              tp.height + 3,
+            ),
+            const Radius.circular(3),
+          );
+          canvas.drawRRect(
+            bgRect,
+            Paint()
+              ..color = colorScheme.surfaceContainerLowest.withValues(
+                alpha: 0.82,
               ),
-              const Radius.circular(3),
-            );
-            canvas.drawRRect(
-              bgRect,
-              Paint()
-                ..color = colorScheme.surfaceContainerLowest.withValues(
-                  alpha: 0.82,
-                ),
-            );
-            tp.paint(canvas, Offset(pos.dx + 8, pos.dy - tp.height * 0.5));
-          }
+          );
+          tp.paint(canvas, Offset(pos.dx + 8, pos.dy - tp.height * 0.5));
         }
+        canvas.restore();
       }
 
       if (layers.contains(_VectorLayer.tileGrid)) {
-        canvas.drawRect(
-          tileRect.deflate(0.5),
-          Paint()
-            ..color = gridColor
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = compact ? 0.65 : 1.0,
-        );
-        if (!compact && tilePx >= 76) {
+        grid.addRect(tileRect.deflate(0.5));
+      }
+    }
+  }
+
+  if (layers.contains(_VectorLayer.tileGrid)) {
+    canvas.drawPath(
+      grid,
+      Paint()
+        ..color = gridColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = compact ? 0.65 : 1.0,
+    );
+    if (!compact && tilePx >= 76) {
+      for (var iy = iyMin; iy <= iyMax; iy++) {
+        for (var ix = ixMin; ix <= ixMax; ix++) {
+          final tx = ((ix % n) + n) % n;
+          final tileRect = Rect.fromLTWH(
+            transform.x + ix * tilePx,
+            transform.y + iy * tilePx,
+            tilePx,
+            tilePx,
+          );
           final tp = TextPainter(
             text: TextSpan(
               text: '$z/$tx/$iy',
@@ -905,8 +965,6 @@ void _paintVectorTiles(
           tp.paint(canvas, Offset(tileRect.left + 9.5, tileRect.top + 7.5));
         }
       }
-
-      canvas.restore();
     }
   }
 }

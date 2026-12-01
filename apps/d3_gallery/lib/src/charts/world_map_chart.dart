@@ -396,8 +396,17 @@ class _WorldMapPainter({
   required final ColorScheme colorScheme,
   required final bool compact,
 }) extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
+  static Size? _compactSize;
+  static (Path, Path?, Path)? _compactPaths;
+
+  /// The sphere, graticule and land paths. The thumbnail has fixed inputs:
+  /// its paths depend on the size only, and it drops the faint sub-pixel
+  /// graticule.
+  (Path, Path?, Path) _paths(Size size) {
+    if (compact) {
+      final cached = _compactPaths;
+      if (cached != null && _compactSize == size) return cached;
+    }
     final pad = compact ? 6.0 : 24.0;
     final w = math.max<double>(20, size.width - pad * 2);
     final h = math.max<double>(20, size.height - pad * 2);
@@ -405,9 +414,24 @@ class _WorldMapPainter({
     final projection = _makeProjection(mode)
       ..rotate = (lambda, phi, 0)
       ..fitExtent(((pad, pad), (pad + w, pad + h)), _sphere);
+    // The thumbnail resamples coarser: fewer path points, no visible change.
+    if (compact) projection.precision = 1;
     final path = d3g.geoPath(projection);
+    final paths = (
+      path.toUiPath(_sphere),
+      showGraticule && !compact ? path.toUiPath(_graticule10) : null,
+      path.toUiPath(_worldLand),
+    );
+    if (compact) {
+      _compactSize = size;
+      _compactPaths = paths;
+    }
+    return paths;
+  }
 
-    final spherePath = path.toUiPath(_sphere);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final (spherePath, graticulePath, landPath) = _paths(size);
     final dark = colorScheme.brightness == Brightness.dark;
     final oceanColor = dark ? const Color(0xFF13263E) : const Color(0xFFDBEAFE);
     final landColor = dark ? const Color(0xFF4ADE80) : const Color(0xFF2F855A);
@@ -417,33 +441,37 @@ class _WorldMapPainter({
 
     canvas.drawPath(spherePath, Paint()..color = oceanColor);
 
-    if (showGraticule) {
+    if (graticulePath != null) {
       canvas.drawPath(
-        path.toUiPath(_graticule10),
+        graticulePath,
         Paint()
           ..color = graticuleColor
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.5 : 0.75,
+          ..strokeWidth = 0.75,
       );
     }
 
-    final landPath = path.toUiPath(_worldLand);
-    canvas
-      ..drawPath(landPath, Paint()..color = landColor.withValues(alpha: 0.85))
-      ..drawPath(
+    canvas.drawPath(
+      landPath,
+      Paint()..color = landColor.withValues(alpha: 0.85),
+    );
+    // The thumbnail drops the sub-pixel coastline separator.
+    if (!compact) {
+      canvas.drawPath(
         landPath,
         Paint()
           ..color = colorScheme.surfaceContainerLowest.withValues(alpha: 0.65)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.6 : 1.0,
-      )
-      ..drawPath(
-        spherePath,
-        Paint()
-          ..color = colorScheme.onSurface.withValues(alpha: 0.45)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 1.0 : 1.4,
+          ..strokeWidth = 1.0,
       );
+    }
+    canvas.drawPath(
+      spherePath,
+      Paint()
+        ..color = colorScheme.onSurface.withValues(alpha: 0.45)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = compact ? 1.0 : 1.4,
+    );
   }
 
   @override

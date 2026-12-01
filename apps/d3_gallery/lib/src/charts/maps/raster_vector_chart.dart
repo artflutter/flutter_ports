@@ -1,6 +1,8 @@
 // Original code, not ported from D3: Hybrid raster and vector tiles map.
 
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:d3_gallery/src/gallery_model.dart';
 import 'package:d3_gallery/src/widgets/gallery_chart_frame.dart';
@@ -440,6 +442,13 @@ class _HybridThumbPainter({required final ColorScheme colorScheme})
       showTileGrid: false,
       colorScheme: colorScheme,
       compact: true,
+      frame: _thumbnailFrames.putIfAbsent(
+        (size, colorScheme.brightness == Brightness.dark),
+        () {
+          if (_thumbnailFrames.length > 8) _thumbnailFrames.clear();
+          return _HybridFrame();
+        },
+      ),
     );
   }
 
@@ -681,6 +690,62 @@ class _HybridPainter({
       colorScheme != oldDelegate.colorScheme;
 }
 
+/// The elevation and the hillshade of each cell of one tile.
+final class _TileCells({
+  required final Float64List elevation,
+  required final Float64List shade,
+});
+
+/// Tile cells by zoom, tile and cell count: a pan, a zoom or an opacity
+/// frame samples the relief only for the tiles that it has not seen.
+final Map<(int, int, int, int), _TileCells> _tileCellCache =
+    <(int, int, int, int), _TileCells>{};
+
+_TileCells _tileCells(int z, int tx, int ty, int cellsPerTile) {
+  final key = (z, tx, ty, cellsPerTile);
+  final cached = _tileCellCache[key];
+  if (cached != null) return cached;
+  if (_tileCellCache.length > 512) _tileCellCache.clear();
+  final n = 1 << z;
+  final du = 1.0 / (n * cellsPerTile);
+  final elevation = Float64List(cellsPerTile * cellsPerTile);
+  final shade = Float64List(cellsPerTile * cellsPerTile);
+  for (var cy = 0; cy < cellsPerTile; cy++) {
+    final uy = (ty + (cy + 0.5) / cellsPerTile) / n;
+    for (var cx = 0; cx < cellsPerTile; cx++) {
+      final ux = (tx + (cx + 0.5) / cellsPerTile) / n;
+      final (lon, lat) = _unitToLonLat(ux, uy);
+      final (lonE, latE) = _unitToLonLat(ux + du, uy);
+      final (lonS, latS) = _unitToLonLat(ux, (uy + du).clamp(0.0, 1.0));
+      final e0 = _reliefElevation(lon, lat);
+      final eE = _reliefElevation(lonE, latE);
+      final eS = _reliefElevation(lonS, latS);
+      final i = cy * cellsPerTile + cx;
+      elevation[i] = e0;
+      shade[i] = 1.0 - (eE - e0) / 5600.0 - (eS - e0) / 5600.0;
+    }
+  }
+  return _tileCellCache[key] = _TileCells(elevation: elevation, shade: shade);
+}
+
+/// The geometry of one view that a repaint at the same view reuses: the
+/// relief cells as one triangle mesh and the vector paths of each world
+/// copy.
+final class _HybridFrame() {
+  /// The relief mesh, built at the first paint.
+  ui.Vertices? cells;
+
+  /// Whether [cells] is built.
+  bool cellsBuilt = false;
+
+  /// The vector paths by world copy.
+  final Map<int, _HybridWrapBundle> wrapBundles = <int, _HybridWrapBundle>{};
+}
+
+/// The thumbnail frames by size and brightness: the thumbnail view is fixed.
+final Map<(Size, bool), _HybridFrame> _thumbnailFrames =
+    <(Size, bool), _HybridFrame>{};
+
 final class const _HybridWrapBundle({
   required final Path land,
   required final Path borders,
@@ -697,7 +762,9 @@ void _paintHybridMap(
   required bool showTileGrid,
   required ColorScheme colorScheme,
   required bool compact,
+  _HybridFrame? frame,
 }) {
+  final view = frame ?? _HybridFrame();
   final dark = colorScheme.brightness == Brightness.dark;
   final baseBg = dark ? const Color(0xFF0B1626) : const Color(0xFFEAF3FC);
   canvas.drawRect(Offset.zero & size, Paint()..color = baseBg);
@@ -719,11 +786,12 @@ void _paintHybridMap(
       .floor()
       .clamp(compact ? 6 : 8, compact ? 14 : 18);
 
-  final wrapBundles = <int, _HybridWrapBundle>{};
-  final cellPaint = Paint();
+  final wrapBundles = view.wrapBundles;
 
-  // Layer 1: Shaded-relief raster tiles
-  if (rasterOpacity > 0.01) {
+  // Layer 1: Shaded-relief raster tiles. The thumbnail draws one rect per
+  // cell; the page draws one triangle mesh for all cells.
+  if (rasterOpacity > 0.01 && compact) {
+    final cellPaint = Paint();
     for (var iy = iyMin; iy <= iyMax; iy++) {
       for (var ix = ixMin; ix <= ixMax; ix++) {
         final tx = ((ix % n) + n) % n;
@@ -737,26 +805,18 @@ void _paintHybridMap(
           ..save()
           ..clipRect(tileRect);
 
+        final cells = _tileCells(z, tx, iy, cellsPerTile);
         final stepPx = tilePx / cellsPerTile;
-        final du = 1.0 / (n * cellsPerTile);
         for (var cy = 0; cy < cellsPerTile; cy++) {
           final cellTop = tileRect.top + cy * stepPx;
           if (cellTop > size.height || cellTop + stepPx < 0) continue;
-          final uy = (iy + (cy + 0.5) / cellsPerTile) / n;
           for (var cx = 0; cx < cellsPerTile; cx++) {
             final cellLeft = tileRect.left + cx * stepPx;
             if (cellLeft > size.width || cellLeft + stepPx < 0) continue;
-            final ux = (tx + (cx + 0.5) / cellsPerTile) / n;
-            final (lon, lat) = _unitToLonLat(ux, uy);
-            final (lonE, latE) = _unitToLonLat(ux + du, uy);
-            final (lonS, latS) = _unitToLonLat(ux, (uy + du).clamp(0.0, 1.0));
-            final e0 = _reliefElevation(lon, lat);
-            final eE = _reliefElevation(lonE, latE);
-            final eS = _reliefElevation(lonS, latS);
-            final shade = 1.0 - (eE - e0) / 5600.0 - (eS - e0) / 5600.0;
+            final i = cy * cellsPerTile + cx;
             cellPaint.color = _reliefColor(
-              e0,
-              shade,
+              cells.elevation[i],
+              cells.shade[i],
               dark: dark,
             ).withValues(alpha: rasterOpacity);
             canvas.drawRect(
@@ -767,6 +827,26 @@ void _paintHybridMap(
         }
         canvas.restore();
       }
+    }
+  } else if (rasterOpacity > 0.01) {
+    if (!view.cellsBuilt) {
+      view
+        ..cellsBuilt = true
+        ..cells = _buildReliefCells(
+          size,
+          transform: transform,
+          z: z,
+          cellsPerTile: cellsPerTile,
+          ixMin: ixMin,
+          ixMax: ixMax,
+          iyMin: iyMin,
+          iyMax: iyMax,
+          rasterOpacity: rasterOpacity,
+          dark: dark,
+        );
+    }
+    if (view.cells case final cells?) {
+      canvas.drawVertices(cells, BlendMode.dst, Paint());
     }
   }
 
@@ -931,4 +1011,69 @@ void _paintHybridMap(
       }
     }
   }
+}
+
+ui.Vertices? _buildReliefCells(
+  Size size, {
+  required ZoomTransform transform,
+  required int z,
+  required int cellsPerTile,
+  required int ixMin,
+  required int ixMax,
+  required int iyMin,
+  required int iyMax,
+  required double rasterOpacity,
+  required bool dark,
+}) {
+  final n = 1 << z;
+  final stepPx = _tileBase * transform.k / n / cellsPerTile;
+  final positions = <double>[];
+  final colors = <int>[];
+  for (var iy = iyMin; iy <= iyMax; iy++) {
+    for (var ix = ixMin; ix <= ixMax; ix++) {
+      final tx = ((ix % n) + n) % n;
+      final cells = _tileCells(z, tx, iy, cellsPerTile);
+      for (var cy = 0; cy < cellsPerTile; cy++) {
+        // Edges from whole cell indexes: neighbor cells and tiles share
+        // them exactly, so the mesh has no seam and no double alpha.
+        final top = transform.y + (iy * cellsPerTile + cy) * stepPx;
+        final bottom = transform.y + (iy * cellsPerTile + cy + 1) * stepPx;
+        if (top > size.height || bottom < 0) continue;
+        for (var cx = 0; cx < cellsPerTile; cx++) {
+          final left = transform.x + (ix * cellsPerTile + cx) * stepPx;
+          final right = transform.x + (ix * cellsPerTile + cx + 1) * stepPx;
+          if (left > size.width || right < 0) continue;
+          final i = cy * cellsPerTile + cx;
+          final argb = _reliefColor(
+            cells.elevation[i],
+            cells.shade[i],
+            dark: dark,
+          ).withValues(alpha: rasterOpacity).toARGB32();
+          positions.addAll(<double>[
+            left,
+            top,
+            right,
+            top,
+            right,
+            bottom,
+            left,
+            top,
+            right,
+            bottom,
+            left,
+            bottom,
+          ]);
+          for (var k = 0; k < 6; ++k) {
+            colors.add(argb);
+          }
+        }
+      }
+    }
+  }
+  if (colors.isEmpty) return null;
+  return ui.Vertices.raw(
+    ui.VertexMode.triangles,
+    Float32List.fromList(positions),
+    colors: Int32List.fromList(colors),
+  );
 }

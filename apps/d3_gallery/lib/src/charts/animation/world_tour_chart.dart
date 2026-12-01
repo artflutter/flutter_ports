@@ -844,44 +844,52 @@ class _WorldTourPainter({
       ..rotate = rotation
       ..fitExtent(((pad, pad), (pad + w, pad + h)), _sphere);
     final path = d3g.geoPath(proj);
-    final spherePath = path.toUiPath(_sphere);
     final dark = colorScheme.brightness == Brightness.dark;
 
     final center = Offset(size.width * 0.5, size.height * 0.5);
     final r = proj.scale;
-    canvas
-      ..drawPath(
-        spherePath,
-        Paint()
-          ..shader = RadialGradient(
-            center: const Alignment(-0.28, -0.28),
-            radius: 1.05,
-            colors: dark
-                ? const [Color(0xFF1E3A5F), Color(0xFF0B1628)]
-                : const [Color(0xFFEFF6FF), Color(0xFFBFDBFE)],
-          ).createShader(Rect.fromCircle(center: center, radius: r)),
-      )
-      ..drawPath(
+    // The orthographic sphere outline is the circle of radius `scale` at the
+    // projection center: draw it as a circle, not as a resampled polygon.
+    final (sx, sy) = proj.translate;
+    final sphereCenter = Offset(sx, sy);
+    canvas.drawCircle(
+      sphereCenter,
+      r,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-0.28, -0.28),
+          radius: 1.05,
+          colors: dark
+              ? const [Color(0xFF1E3A5F), Color(0xFF0B1628)]
+              : const [Color(0xFFEFF6FF), Color(0xFFBFDBFE)],
+        ).createShader(Rect.fromCircle(center: center, radius: r)),
+    );
+    // The thumbnail leaves out the thin graticule and land separators, which
+    // are sub-pixel at card size.
+    if (!compact) {
+      canvas.drawPath(
         path.toUiPath(_graticule10),
         Paint()
           ..color = (dark ? Colors.white : const Color(0xFF64748B)).withValues(
             alpha: dark ? 0.14 : 0.24,
           )
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.45 : 0.75,
+          ..strokeWidth = 0.75,
       );
+    }
 
     final landPath = path.toUiPath(_worldLand);
     final landColor = dark ? const Color(0xFF475569) : const Color(0xFFCBD5E1);
-    canvas
-      ..drawPath(landPath, Paint()..color = landColor)
-      ..drawPath(
+    canvas.drawPath(landPath, Paint()..color = landColor);
+    if (!compact) {
+      canvas.drawPath(
         landPath,
         Paint()
           ..color = colorScheme.surface.withValues(alpha: 0.5)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.5 : 0.8,
+          ..strokeWidth = 0.8,
       );
+    }
 
     // Highlight active country polygon.
     final activeColor = dark
@@ -935,8 +943,9 @@ class _WorldTourPainter({
         ..drawCircle(pt, compact ? 1.6 : 2.7, Paint()..color = activeColor);
     }
 
-    canvas.drawPath(
-      spherePath,
+    canvas.drawCircle(
+      sphereCenter,
+      r,
       Paint()
         ..color = colorScheme.onSurface.withValues(alpha: 0.45)
         ..style = PaintingStyle.stroke

@@ -266,6 +266,7 @@ List<_PlacedWord> _layoutWordCloud({
     final stepSign = rng.nextBool() ? 1.0 : -1.0;
 
     Rect? chosen;
+    var lastHit = -1;
     const maxSteps = 900;
     for (var step = 0; step < maxSteps; step++) {
       final t = step * 0.22 * stepSign;
@@ -286,11 +287,13 @@ List<_PlacedWord> _layoutWordCloud({
       }
 
       final padded = candidate.inflate(pad);
-      var overlaps = false;
-      for (final other in placed) {
-        if (padded.overlaps(other.bounds)) {
+      // The word that blocked the last step most often blocks this one too:
+      // test it first (same answer, far fewer tests).
+      var overlaps = lastHit >= 0 && padded.overlaps(placed[lastHit].bounds);
+      for (var k = 0; !overlaps && k < placed.length; k++) {
+        if (padded.overlaps(placed[k].bounds)) {
           overlaps = true;
-          break;
+          lastHit = k;
         }
       }
       if (!overlaps) {
@@ -316,6 +319,46 @@ List<_PlacedWord> _layoutWordCloud({
   return placed;
 }
 
+final Map<
+  (_WordCorpus, _OrientationMode, _CloudPalette, int, bool, int, int),
+  List<_PlacedWord>
+>
+_layoutCache = {};
+
+/// [_layoutWordCloud] keyed by its inputs and the size quantized to 8 px:
+/// thumbnail copies and later page visits reuse the text layout and the
+/// spiral placement.
+List<_PlacedWord> _cachedWordCloud({
+  required _WordCorpus corpus,
+  required Size size,
+  required _OrientationMode orientation,
+  required _CloudPalette palette,
+  required int seed,
+  required bool compact,
+}) {
+  final key = (
+    corpus,
+    orientation,
+    palette,
+    seed,
+    compact,
+    (size.width / 8).round(),
+    (size.height / 8).round(),
+  );
+  final cached = _layoutCache.remove(key);
+  if (cached != null) return _layoutCache[key] = cached;
+  final words = _layoutWordCloud(
+    words: _corpora[corpus]!,
+    size: size,
+    orientation: orientation,
+    palette: palette,
+    seed: seed,
+    compact: compact,
+  );
+  if (_layoutCache.length >= 12) _layoutCache.remove(_layoutCache.keys.first);
+  return _layoutCache[key] = words;
+}
+
 /// Live miniature thumbnail for the Word cloud gallery card.
 class const WordCloudThumbnail({super.key}) extends StatelessWidget {
   /// Creates a [WordCloudThumbnail].
@@ -327,8 +370,8 @@ class const WordCloudThumbnail({super.key}) extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = Size(constraints.maxWidth, constraints.maxHeight);
-        final words = _layoutWordCloud(
-          words: _corpora[_WordCorpus.d3]!,
+        final words = _cachedWordCloud(
+          corpus: _WordCorpus.d3,
           size: size,
           orientation: _OrientationMode.mixed,
           palette: _CloudPalette.tableau10,
@@ -378,8 +421,8 @@ class _WordCloudPageState() extends State<WordCloudPage> {
     final key = '$_corpus|$_orientation|$_palette|$_seed|$qw|$qh';
     if (key != _cacheKey) {
       _cacheKey = key;
-      _cachedWords = _layoutWordCloud(
-        words: _corpora[_corpus]!,
+      _cachedWords = _cachedWordCloud(
+        corpus: _corpus,
         size: size,
         orientation: _orientation,
         palette: _palette,

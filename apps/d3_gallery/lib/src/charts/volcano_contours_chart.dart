@@ -94,33 +94,36 @@ class _VolcanoThumbPainter() extends CustomPainter {
   )(_volcanoValues);
   static final Color Function(double) _interp = interpolateTurbo
       .toUiColorInterpolator();
+  static final List<Color> _colors = () {
+    final minV = _levels.first.value;
+    final span = math.max<double>(1e-6, _levels.last.value - minV);
+    return [
+      for (final c in _levels)
+        _interp(((c.value - minV) / span).clamp(0.0, 1.0)),
+    ];
+  }();
+  static Size? _pathSize;
+  static List<ui.Path> _paths = const [];
 
   @override
   void paint(Canvas canvas, Size size) {
-    final sx = size.width / _gridW;
-    final sy = size.height / _gridH;
-    final minV = _levels.first.value;
-    final maxV = _levels.last.value;
-    final span = math.max<double>(1e-6, maxV - minV);
-
+    if (_pathSize != size) {
+      final sx = size.width / _gridW;
+      final sy = size.height / _gridH;
+      _paths = [for (final c in _levels) _contourToPath(c, sx, sy, 0, 0)];
+      _pathSize = size;
+    }
     final fillPaint = Paint()..style = PaintingStyle.fill;
-    final strokePaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.5
-      ..color = Colors.black.withValues(alpha: 0.25);
 
     canvas
       ..save()
       ..clipRRect(
         RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(6)),
       );
-    for (final c in _levels) {
-      final t = ((c.value - minV) / span).clamp(0.0, 1.0);
-      final path = _contourToPath(c, sx, sy, 0, 0);
-      fillPaint.color = _interp(t);
-      canvas
-        ..drawPath(path, fillPaint)
-        ..drawPath(path, strokePaint);
+    // The thin dark separators between levels are invisible at card size.
+    for (var i = 0; i < _paths.length; i++) {
+      fillPaint.color = _colors[i];
+      canvas.drawPath(_paths[i], fillPaint);
     }
     canvas.restore();
   }
@@ -146,15 +149,18 @@ class _VolcanoContoursPageState() extends State<VolcanoContoursPage> {
   int _thresholds = 18;
   _ContourPalette _palette = _ContourPalette.turbo;
   bool _smooth = true;
+  late List<ContourMultiPolygon> _computed = _computeContours();
+
+  List<ContourMultiPolygon> _computeContours() => contours(
+    size: (_gridW, _gridH),
+    smooth: _smooth,
+    thresholdsCount: _thresholds,
+  )(_volcanoValues);
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final computed = contours(
-      size: (_gridW, _gridH),
-      smooth: _smooth,
-      thresholdsCount: _thresholds,
-    )(_volcanoValues);
+    final computed = _computed;
 
     return GalleryChartScaffold(
       entry: widget.entry,
@@ -184,7 +190,10 @@ class _VolcanoContoursPageState() extends State<VolcanoContoursPage> {
                   min: 6,
                   max: 28,
                   divisions: 22,
-                  onChanged: (v) => setState(() => _thresholds = v.round()),
+                  onChanged: (v) => setState(() {
+                    _thresholds = v.round();
+                    _computed = _computeContours();
+                  }),
                 ),
               ),
               Text(
@@ -197,7 +206,10 @@ class _VolcanoContoursPageState() extends State<VolcanoContoursPage> {
           FilterChip(
             label: const Text('Smooth'),
             selected: _smooth,
-            onSelected: (v) => setState(() => _smooth = v),
+            onSelected: (v) => setState(() {
+              _smooth = v;
+              _computed = _computeContours();
+            }),
           ),
         ],
       ),
@@ -256,15 +268,18 @@ class _VolcanoChartPainter({
       ..strokeWidth = 0.7
       ..color = Colors.black.withValues(alpha: 0.26);
 
+    // The level lines do not cross, so one stroke over all fills draws the
+    // same lines as one stroke after each fill.
+    final strokePath = ui.Path();
     for (final c in levels) {
       final t = ((c.value - minV) / span).clamp(0.0, 1.0);
       final path = _contourToPath(c, scale, scale, ox, oy);
       fillPaint.color = interp(t);
-      canvas
-        ..drawPath(path, fillPaint)
-        ..drawPath(path, strokePaint);
+      canvas.drawPath(path, fillPaint);
+      strokePath.addPath(path, Offset.zero);
     }
     canvas
+      ..drawPath(strokePath, strokePaint)
       ..restore()
       ..drawRRect(
         RRect.fromRectAndRadius(rect, const Radius.circular(10)),

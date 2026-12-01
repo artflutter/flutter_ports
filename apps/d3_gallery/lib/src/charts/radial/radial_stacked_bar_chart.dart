@@ -572,6 +572,83 @@ List<StackSeries<_StateAgePop, String>> _computeStack() {
   return gen(_usStates);
 }
 
+final Map<(double, double, double), List<List<Path?>>> _wedgePathCache = {};
+
+/// The wedge of each state in each age group (null for a state off the band
+/// scale), for one outer radius, inner ratio and pad angle.
+List<List<Path?>> _wedgePaths(
+  List<StackSeries<_StateAgePop, String>> series, {
+  required double outerR,
+  required double innerRatio,
+  required double padAngle,
+}) {
+  final key = (outerR, innerRatio, padAngle);
+  final cached = _wedgePathCache[key];
+  if (cached != null) return cached;
+  final innerR = outerR * innerRatio;
+  final x = scaleBand<String>(
+    domain: [for (final s in _usStates) s.code],
+    range: [0, math.pi * 2],
+  )..align = 0;
+  final y = scaleRadial(domain: [0, _maxStateTotal], range: [innerR, outerR]);
+  final arcGen = arc<StackPoint<_StateAgePop>>()
+    ..padAngleConst(padAngle)
+    ..padRadiusConst(innerR);
+  final bw = x.bandwidth;
+  final wedges = <List<Path?>>[
+    for (final s in series)
+      [
+        for (final pt in s.points)
+          if (x(pt.data.code) case final startAngle?)
+            (arcGen
+                  ..innerRadiusConst(y(pt.y0))
+                  ..outerRadiusConst(y(pt.y1))
+                  ..startAngleConst(startAngle)
+                  ..endAngleConst(startAngle + bw))
+                .toUiPath(pt)
+          else
+            null,
+      ],
+  ];
+  if (_wedgePathCache.length >= 8) {
+    _wedgePathCache.remove(_wedgePathCache.keys.first);
+  }
+  return _wedgePathCache[key] = wedges;
+}
+
+final Map<(double, double, double), List<Path>> _seriesPathCache = {};
+
+/// The wedges of each age group merged into one path (wedges of one group
+/// never overlap), for one outer radius, inner ratio and pad angle.
+List<Path> _seriesPaths(
+  List<StackSeries<_StateAgePop, String>> series, {
+  required double outerR,
+  required double innerRatio,
+  required double padAngle,
+}) {
+  final key = (outerR, innerRatio, padAngle);
+  final cached = _seriesPathCache[key];
+  if (cached != null) return cached;
+  final wedges = _wedgePaths(
+    series,
+    outerR: outerR,
+    innerRatio: innerRatio,
+    padAngle: padAngle,
+  );
+  final paths = <Path>[];
+  for (final group in wedges) {
+    final merged = Path();
+    for (final wedge in group) {
+      if (wedge != null) merged.addPath(wedge, Offset.zero);
+    }
+    paths.add(merged);
+  }
+  if (_seriesPathCache.length >= 8) {
+    _seriesPathCache.remove(_seriesPathCache.keys.first);
+  }
+  return _seriesPathCache[key] = paths;
+}
+
 /// Live miniature thumbnail for the Radial Stacked Bar gallery card.
 class const RadialStackedBarThumbnail({super.key}) extends StatelessWidget {
   /// Creates a [RadialStackedBarThumbnail].
@@ -599,13 +676,6 @@ class _RadialStackedBarThumbnailPainter({required final Color ringColor})
     final outerR = math.min(size.width, size.height) * 0.45;
     final innerR = outerR * 0.28;
 
-    final x = scaleBand<String>(
-      domain: [for (final s in _usStates) s.code],
-      range: [0, math.pi * 2],
-    )..align = 0;
-
-    final y = scaleRadial(domain: [0, _maxStateTotal], range: [innerR, outerR]);
-
     canvas
       ..save()
       ..translate(size.width / 2, size.height / 2)
@@ -618,25 +688,17 @@ class _RadialStackedBarThumbnailPainter({required final Color ringColor})
           ..strokeWidth = 0.8,
       );
 
-    final arcGen = arc<StackPoint<_StateAgePop>>()
-      ..padAngleConst(0.01)
-      ..padRadiusConst(innerR);
+    // One path per age group.
+    final paths = _seriesPaths(
+      _series,
+      outerR: outerR,
+      innerRatio: 0.28,
+      padAngle: 0.01,
+    );
     final paint = Paint()..style = PaintingStyle.fill;
-    final bw = x.bandwidth;
-
     for (var sIdx = 0; sIdx < _series.length; sIdx++) {
       paint.color = _colors[sIdx];
-      final series = _series[sIdx];
-      for (final pt in series.points) {
-        final startAngle = x(pt.data.code);
-        if (startAngle == null) continue;
-        arcGen
-          ..innerRadiusConst(y(pt.y0))
-          ..outerRadiusConst(y(pt.y1))
-          ..startAngleConst(startAngle)
-          ..endAngleConst(startAngle + bw);
-        canvas.drawPath(arcGen.toUiPath(pt), paint);
-      }
+      canvas.drawPath(paths[sIdx], paint);
     }
 
     canvas.restore();
@@ -819,6 +881,32 @@ class _RadialStackedBarPainter({
 
   static final d3fmt.NumberFormat _tickFmt = d3fmt.format('.2s');
 
+  /// Laid-out state codes in the plain style, by state, kept while the text
+  /// color holds: a hover lays out only the hovered code.
+  static final List<TextPainter?> _codeLabels = List<TextPainter?>.filled(
+    _usStates.length,
+    null,
+  );
+  static Color? _codeLabelColor;
+
+  static TextPainter _codeLabel(int i, Color color) {
+    if (_codeLabelColor != color) {
+      _codeLabelColor = color;
+      _codeLabels.fillRange(0, _codeLabels.length, null);
+    }
+    return _codeLabels[i] ??= TextPainter(
+      text: TextSpan(
+        text: _usStates[i].code,
+        style: TextStyle(
+          color: color,
+          fontSize: 8.5,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final outerR = math.min(size.width, size.height) * 0.45;
@@ -848,29 +936,42 @@ class _RadialStackedBarPainter({
       canvas.drawCircle(Offset.zero, y(tick), ringPaint);
     }
 
-    // Stacked radial arcs.
+    // Stacked radial arcs, one wedge at a time (cached geometry); the
+    // hovered wedge is opaque and 3 px longer.
     final arcGen = arc<StackPoint<_StateAgePop>>()
       ..padAngleConst(0.012)
       ..padRadiusConst(innerR);
     final fillPaint = Paint()..style = PaintingStyle.fill;
+    final wedges = _wedgePaths(
+      series,
+      outerR: outerR,
+      innerRatio: 0.30,
+      padAngle: 0.012,
+    );
 
     for (var sIdx = 0; sIdx < series.length; sIdx++) {
       final baseColor = colors[sIdx];
       final points = series[sIdx].points;
+      final group = wedges[sIdx];
       for (var i = 0; i < points.length; i++) {
-        final pt = points[i];
-        final startAngle = x(pt.data.code);
-        if (startAngle == null) continue;
+        final wedge = group[i];
+        if (wedge == null) continue;
         final isHovered = hovered == i;
         fillPaint.color = hovered != null && !isHovered
             ? baseColor.withValues(alpha: 0.38)
             : baseColor;
-        arcGen
-          ..innerRadiusConst(y(pt.y0))
-          ..outerRadiusConst(y(pt.y1) + (isHovered ? 3.0 : 0.0))
-          ..startAngleConst(startAngle)
-          ..endAngleConst(startAngle + bw);
-        canvas.drawPath(arcGen.toUiPath(pt), fillPaint);
+        if (isHovered) {
+          final pt = points[i];
+          final startAngle = x(pt.data.code)!;
+          arcGen
+            ..innerRadiusConst(y(pt.y0))
+            ..outerRadiusConst(y(pt.y1) + 3.0)
+            ..startAngleConst(startAngle)
+            ..endAngleConst(startAngle + bw);
+          canvas.drawPath(arcGen.toUiPath(pt), fillPaint);
+        } else {
+          canvas.drawPath(wedge, fillPaint);
+        }
       }
     }
 
@@ -893,19 +994,19 @@ class _RadialStackedBarPainter({
           canvas.rotate(math.pi);
         }
 
-        final tp = TextPainter(
-          text: TextSpan(
-            text: st.code,
-            style: TextStyle(
-              color: isHovered
-                  ? colorScheme.primary
-                  : colorScheme.onSurface.withValues(alpha: 0.78),
-              fontSize: isHovered ? 10.5 : 8.5,
-              fontWeight: isHovered ? FontWeight.w800 : FontWeight.w600,
-            ),
-          ),
-          textDirection: TextDirection.ltr,
-        )..layout();
+        final tp = isHovered
+            ? (TextPainter(
+                text: TextSpan(
+                  text: st.code,
+                  style: TextStyle(
+                    color: colorScheme.primary,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                textDirection: TextDirection.ltr,
+              )..layout())
+            : _codeLabel(i, colorScheme.onSurface.withValues(alpha: 0.78));
 
         final dx = isLeftHalf ? 2.0 : -tp.width - 2.0;
         tp.paint(canvas, Offset(dx, -tp.height / 2));

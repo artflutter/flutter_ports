@@ -1,6 +1,8 @@
 // Original code, not ported from D3: Icelandic Population by Age, 1841–2019 (@d3/icelandic-population-by-age-1841-2019).
 
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:d3_gallery/src/gallery_model.dart';
 import 'package:d3_gallery/src/widgets/gallery_chart_frame.dart';
@@ -165,38 +167,80 @@ class _IcelandicThumbnailPainter({required final ColorScheme colorScheme})
     final y = scaleLinear(domain: [0, 6200], range: [padY + h, padY]);
 
     final bw = math.max<double>(1, x.bandwidth);
-    final paint = Paint()..style = PaintingStyle.fill;
+
+    // All 2 × 96 bars (each its own color) go out as one triangle mesh with
+    // per-vertex colors: 6 vertices for each bar.
+    final positions = Float32List(_snapshot.length * 2 * 12);
+    final colors = Int32List(_snapshot.length * 2 * 6);
+    var p = 0;
+    var k = 0;
+    void addBar(double l, double t, double r, double b, Color color) {
+      positions
+        ..[p++] = l
+        ..[p++] = t
+        ..[p++] = r
+        ..[p++] = t
+        ..[p++] = r
+        ..[p++] = b
+        ..[p++] = l
+        ..[p++] = t
+        ..[p++] = r
+        ..[p++] = b
+        ..[p++] = l
+        ..[p++] = b;
+      final argb = color.toARGB32();
+      for (var i = 0; i < 6; i++) {
+        colors[k++] = argb;
+      }
+    }
 
     for (final c in _snapshot) {
       final bx = x(c.age);
       if (bx == null) continue;
       final yMale = y(c.male);
       final yTot = y(c.total);
-
-      paint.color = _cohortColor(
-        c.birthYear,
-        _SexFilter.combined,
-        isMalePart: true,
-        isDark: isDark,
+      addBar(
+        bx,
+        yMale,
+        bx + bw,
+        padY + h,
+        _cohortColor(
+          c.birthYear,
+          _SexFilter.combined,
+          isMalePart: true,
+          isDark: isDark,
+        ),
       );
-      canvas.drawRect(Rect.fromLTRB(bx, yMale, bx + bw, padY + h), paint);
-
-      paint.color = _cohortColor(
-        c.birthYear,
-        _SexFilter.combined,
-        isMalePart: false,
-        isDark: isDark,
+      addBar(
+        bx,
+        yTot,
+        bx + bw,
+        yMale,
+        _cohortColor(
+          c.birthYear,
+          _SexFilter.combined,
+          isMalePart: false,
+          isDark: isDark,
+        ),
       );
-      canvas.drawRect(Rect.fromLTRB(bx, yTot, bx + bw, yMale), paint);
     }
-
-    canvas.drawLine(
-      Offset(padX, padY + h),
-      Offset(padX + w, padY + h),
-      Paint()
-        ..color = colorScheme.outlineVariant
-        ..strokeWidth = 1,
-    );
+    canvas
+      ..drawVertices(
+        ui.Vertices.raw(
+          ui.VertexMode.triangles,
+          Float32List.sublistView(positions, 0, p),
+          colors: Int32List.sublistView(colors, 0, k),
+        ),
+        BlendMode.dst,
+        Paint(),
+      )
+      ..drawLine(
+        Offset(padX, padY + h),
+        Offset(padX + w, padY + h),
+        Paint()
+          ..color = colorScheme.outlineVariant
+          ..strokeWidth = 1,
+      );
   }
 
   @override

@@ -182,10 +182,14 @@ class const IndentedTreeThumbnail({super.key}) extends StatelessWidget {
 class _IndentedTreeThumbnailPainter({required final ColorScheme colorScheme})
     extends CustomPainter {
   static final List<Color> _palette = schemeTableau10.toUiColors();
+  static final List<_VisibleRow> _rows = _buildIndentedRows(const {
+    'd3/geo',
+    'd3/color',
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rows = _buildIndentedRows(const {'d3/geo', 'd3/color'});
+    final rows = _rows;
     const padX = 12.0;
     const padY = 10.0;
     final visible = math.min(rows.length, 13);
@@ -255,7 +259,9 @@ class const IndentedTreePage({
 
 class _IndentedTreePageState() extends State<IndentedTreePage> {
   final Set<String> _collapsed = {'d3/shape/curves'};
+  late List<_VisibleRow> _rows = _buildIndentedRows(_collapsed);
   final ValueNotifier<int?> _hoveredRow = ValueNotifier<int?>(null);
+  final _RowTextCache _textCache = _RowTextCache();
   final d3fmt.NumberFormat _sizeFmt = d3fmt.format(',.0f');
 
   static const double _headerHeight = 32;
@@ -264,12 +270,21 @@ class _IndentedTreePageState() extends State<IndentedTreePage> {
   @override
   void dispose() {
     _hoveredRow.dispose();
+    _textCache.dispose();
     super.dispose();
+  }
+
+  /// Applies [change] to the collapsed branches and rebuilds the rows.
+  void _updateCollapsed(void Function() change) {
+    setState(() {
+      change();
+      _rows = _buildIndentedRows(_collapsed);
+    });
   }
 
   void _toggleRow(_VisibleRow row) {
     if (!row.isBranch) return;
-    setState(() {
+    _updateCollapsed(() {
       if (!_collapsed.remove(row.id)) {
         _collapsed.add(row.id);
       }
@@ -280,7 +295,7 @@ class _IndentedTreePageState() extends State<IndentedTreePage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final rows = _buildIndentedRows(_collapsed);
+    final rows = _rows;
 
     return GalleryChartScaffold(
       entry: widget.entry,
@@ -298,11 +313,11 @@ class _IndentedTreePageState() extends State<IndentedTreePage> {
           ),
           ActionChip(
             label: const Text('Expand all'),
-            onPressed: () => setState(_collapsed.clear),
+            onPressed: () => _updateCollapsed(_collapsed.clear),
           ),
           ActionChip(
             label: const Text('Collapse groups'),
-            onPressed: () => setState(() {
+            onPressed: () => _updateCollapsed(() {
               _collapsed
                 ..clear()
                 ..addAll(_allBranchIds());
@@ -391,6 +406,7 @@ class _IndentedTreePageState() extends State<IndentedTreePage> {
                     rowHeight: _rowHeight,
                     hoveredRow: _hoveredRow,
                     colorScheme: scheme,
+                    textCache: _textCache,
                   ),
                 ),
               ),
@@ -406,25 +422,151 @@ class _IndentedTreePageState() extends State<IndentedTreePage> {
   }
 }
 
+/// The laid-out labels of the rows, kept while the rows, the colors and the
+/// width stay the same, so a hover repaint lays out one label at most.
+final class _RowTextCache() {
+  List<_VisibleRow>? _rows;
+  ColorScheme? _scheme;
+  double _width = -1;
+  List<TextPainter> _header = const [];
+  List<TextPainter> _names = const [];
+  List<TextPainter> _sizes = const [];
+  List<TextPainter> _counts = const [];
+  int? _hoveredIndex;
+  TextPainter? _hoveredName;
+
+  static final d3fmt.NumberFormat _sizeFmt = d3fmt.format(',.0f');
+
+  static TextPainter _layout(
+    String text,
+    TextStyle style, {
+    double? maxWidth,
+    bool ellipsis = false,
+  }) => TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: TextDirection.ltr,
+    maxLines: 1,
+    ellipsis: ellipsis ? '…' : null,
+  )..layout(maxWidth: maxWidth ?? double.infinity);
+
+  static double _nameMaxWidth(_VisibleRow row, double sizeColRight) =>
+      math.max<double>(
+        40,
+        sizeColRight -
+            (_IndentedTreePainter.padLeft +
+                row.depth * _IndentedTreePainter.indent) -
+            90,
+      );
+
+  static TextStyle _nameStyle(_VisibleRow row, Color color) => TextStyle(
+    color: color,
+    fontSize: 12,
+    fontWeight: row.isBranch ? FontWeight.w700 : FontWeight.w400,
+  );
+
+  static String _nameText(_VisibleRow row) =>
+      row.isCollapsed ? '${row.name} (${row.leafCount})' : row.name;
+
+  void _ensure(List<_VisibleRow> rows, ColorScheme scheme, double width) {
+    if (identical(rows, _rows) && scheme == _scheme && width == _width) {
+      return;
+    }
+    dispose();
+    _rows = rows;
+    _scheme = scheme;
+    _width = width;
+    final sizeColRight = width - 20 - 72;
+    final headerStyle = TextStyle(
+      color: scheme.onSurfaceVariant,
+      fontSize: 11,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 0.4,
+    );
+    _header = [
+      _layout('NAME', headerStyle, ellipsis: true),
+      _layout('SIZE', headerStyle),
+      _layout('COUNT', headerStyle),
+    ];
+    _names = [
+      for (final row in rows)
+        _layout(
+          _nameText(row),
+          _nameStyle(row, scheme.onSurface),
+          maxWidth: _nameMaxWidth(row, sizeColRight),
+          ellipsis: true,
+        ),
+    ];
+    final numStyles = <bool, TextStyle>{
+      for (final isBranch in const [false, true])
+        isBranch: TextStyle(
+          color: isBranch ? scheme.onSurface : scheme.onSurfaceVariant,
+          fontSize: 11.5,
+          fontFamily: 'monospace',
+          fontWeight: isBranch ? FontWeight.w600 : FontWeight.w400,
+        ),
+    };
+    _sizes = [
+      for (final row in rows)
+        _layout(_sizeFmt(row.totalSize), numStyles[row.isBranch]!),
+    ];
+    _counts = [
+      for (final row in rows)
+        _layout('${row.leafCount}', numStyles[row.isBranch]!),
+    ];
+  }
+
+  /// The name label of [row], in the primary color when it is hovered.
+  TextPainter _name(_VisibleRow row, {required bool hovered}) {
+    if (!hovered) return _names[row.rowIndex];
+    if (_hoveredIndex != row.rowIndex || _hoveredName == null) {
+      _hoveredName?.dispose();
+      _hoveredIndex = row.rowIndex;
+      _hoveredName = _layout(
+        _nameText(row),
+        _nameStyle(row, _scheme!.primary),
+        maxWidth: _nameMaxWidth(row, _width - 20 - 72),
+        ellipsis: true,
+      );
+    }
+    return _hoveredName!;
+  }
+
+  /// Releases the laid-out labels.
+  void dispose() {
+    for (final list in [_header, _names, _sizes, _counts]) {
+      for (final painter in list) {
+        painter.dispose();
+      }
+    }
+    _header = _names = _sizes = _counts = const [];
+    _hoveredName?.dispose();
+    _hoveredName = null;
+    _hoveredIndex = null;
+    _rows = null;
+  }
+}
+
 class _IndentedTreePainter({
   required final List<_VisibleRow> rows,
   required final double headerHeight,
   required final double rowHeight,
   required final ValueNotifier<int?> hoveredRow,
   required final ColorScheme colorScheme,
+  required final _RowTextCache textCache,
 }) extends CustomPainter {
   this : super(repaint: hoveredRow);
 
+  static const double padLeft = 24;
+  static const double indent = 22;
+
   static final List<Color> _palette = schemeTableau10.toUiColors();
-  static final d3fmt.NumberFormat _sizeFmt = d3fmt.format(',.0f');
 
   @override
   void paint(Canvas canvas, Size size) {
-    const padLeft = 24.0;
-    const indent = 22.0;
     final countColRight = size.width - 20;
     final sizeColRight = countColRight - 72;
     final hovered = hoveredRow.value;
+    textCache._ensure(rows, colorScheme, size.width);
 
     // Column header bar.
     final headerBg = Paint()
@@ -440,15 +582,10 @@ class _IndentedTreePainter({
       dividerPaint,
     );
 
-    final headerStyle = TextStyle(
-      color: colorScheme.onSurfaceVariant,
-      fontSize: 11,
-      fontWeight: FontWeight.w700,
-      letterSpacing: 0.4,
-    );
-    _paintText(canvas, 'NAME', headerStyle, const Offset(padLeft, 8));
-    _paintRightAligned(canvas, 'SIZE', headerStyle, Offset(sizeColRight, 8));
-    _paintRightAligned(canvas, 'COUNT', headerStyle, Offset(countColRight, 8));
+    final header = textCache._header;
+    header[0].paint(canvas, const Offset(padLeft, 8));
+    _paintRightAligned(canvas, header[1], Offset(sizeColRight, 8));
+    _paintRightAligned(canvas, header[2], Offset(countColRight, 8));
 
     // Row hover / zebra backgrounds.
     final zebraPaint = Paint()
@@ -467,12 +604,13 @@ class _IndentedTreePainter({
       }
     }
 
-    // Orthogonal connector lines from each parent to its visible children.
+    // Orthogonal connector lines from each parent to its visible children,
+    // in one path: the paint is opaque.
     final linkPaint = Paint()
       ..color = colorScheme.outlineVariant
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
-
+    final links = Path();
     for (final row in rows) {
       final pIdx = row.parentRowIndex;
       if (pIdx == null) continue;
@@ -481,12 +619,12 @@ class _IndentedTreePainter({
       final py = headerHeight + (parent.rowIndex + 0.5) * rowHeight;
       final cx = padLeft + row.depth * indent;
       final cy = headerHeight + (row.rowIndex + 0.5) * rowHeight;
-      final path = Path()
+      links
         ..moveTo(px, py)
         ..lineTo(px, cy)
         ..lineTo(cx, cy);
-      canvas.drawPath(path, linkPaint);
     }
+    canvas.drawPath(links, linkPaint);
 
     // Draw nodes, collapse badges, names, and right-aligned columns.
     final dotPaint = Paint()..style = PaintingStyle.fill;
@@ -524,73 +662,23 @@ class _IndentedTreePainter({
         canvas.drawCircle(Offset(x, cy), 3.4, dotPaint);
       }
 
-      final nameMaxW = math.max<double>(40, sizeColRight - x - 90);
-      final nameStyle = TextStyle(
-        color: hovered == row.rowIndex
-            ? colorScheme.primary
-            : colorScheme.onSurface,
-        fontSize: 12,
-        fontWeight: row.isBranch ? FontWeight.w700 : FontWeight.w400,
-      );
-      _paintText(
-        canvas,
-        row.isCollapsed ? '${row.name} (${row.leafCount})' : row.name,
-        nameStyle,
-        Offset(x + 12, cy - 7.5),
-        maxWidth: nameMaxW,
-      );
-
-      final numStyle = TextStyle(
-        color: row.isBranch
-            ? colorScheme.onSurface
-            : colorScheme.onSurfaceVariant,
-        fontSize: 11.5,
-        fontFamily: 'monospace',
-        fontWeight: row.isBranch ? FontWeight.w600 : FontWeight.w400,
-      );
+      textCache
+          ._name(row, hovered: hovered == row.rowIndex)
+          .paint(canvas, Offset(x + 12, cy - 7.5));
       _paintRightAligned(
         canvas,
-        _sizeFmt(row.totalSize),
-        numStyle,
+        textCache._sizes[row.rowIndex],
         Offset(sizeColRight, cy - 7),
       );
       _paintRightAligned(
         canvas,
-        '${row.leafCount}',
-        numStyle,
+        textCache._counts[row.rowIndex],
         Offset(countColRight, cy - 7),
       );
     }
   }
 
-  void _paintText(
-    Canvas canvas,
-    String text,
-    TextStyle style,
-    Offset offset, {
-    double? maxWidth,
-  }) {
-    TextPainter(
-        text: TextSpan(text: text, style: style),
-        textDirection: TextDirection.ltr,
-        maxLines: 1,
-        ellipsis: '…',
-      )
-      ..layout(maxWidth: maxWidth ?? double.infinity)
-      ..paint(canvas, offset);
-  }
-
-  void _paintRightAligned(
-    Canvas canvas,
-    String text,
-    TextStyle style,
-    Offset rightTop,
-  ) {
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: style),
-      textDirection: TextDirection.ltr,
-      maxLines: 1,
-    )..layout();
+  void _paintRightAligned(Canvas canvas, TextPainter painter, Offset rightTop) {
     painter.paint(canvas, Offset(rightTop.dx - painter.width, rightTop.dy));
   }
 

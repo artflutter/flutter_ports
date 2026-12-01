@@ -78,6 +78,51 @@ class _PannableThumbPainter({
   required final Color color,
   required final Color axisColor,
 }) extends CustomPainter {
+  static final List<_DailyBar> _slice = _dailyStock.sublist(
+    (_dailyStock.length * 0.55).round(),
+  );
+
+  /// The first, lowest, highest and last point of each [columnWidth] wide
+  /// column of the x-sorted [points], in order.
+  static List<Offset> _decimateColumns(
+    List<Offset> points,
+    double columnWidth,
+  ) {
+    final out = <Offset>[];
+    var i = 0;
+    while (i < points.length) {
+      final column = (points[i].dx / columnWidth).floor();
+      final first = points[i];
+      var lo = first;
+      var hi = first;
+      var last = first;
+      var loAt = i;
+      var hiAt = i;
+      var j = i + 1;
+      while (j < points.length &&
+          (points[j].dx / columnWidth).floor() == column) {
+        final p = points[j];
+        if (p.dy < lo.dy) {
+          lo = p;
+          loAt = j;
+        }
+        if (p.dy > hi.dy) {
+          hi = p;
+          hiAt = j;
+        }
+        last = p;
+        j++;
+      }
+      out.add(first);
+      final (a, b) = loAt <= hiAt ? (lo, hi) : (hi, lo);
+      if (!identical(a, first)) out.add(a);
+      if (!identical(b, first) && !identical(b, last)) out.add(b);
+      if (!identical(last, first) && !identical(last, a)) out.add(last);
+      i = j;
+    }
+    return out;
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     const pad = 10.0;
@@ -85,29 +130,28 @@ class _PannableThumbPainter({
     final h = math.max<double>(1, size.height - pad * 2);
 
     // Show the trailing 45% window to evoke a panned wide series.
-    final slice = _dailyStock.sublist((_dailyStock.length * 0.55).round());
     final x = scaleUtc(
-      domain: [slice.first.date, slice.last.date],
+      domain: [_slice.first.date, _slice.last.date],
       range: [pad, pad + w],
     );
     final y = scaleLinear(domain: [0, _stockMax], range: [pad + h, pad]);
 
-    final areaGen = area<_DailyBar>()
-      ..x = ((d, _, _) => x(d.date))
-      ..y0Const(pad + h)
-      ..y1 = ((d, _, _) => y(d.close));
-
-    final lineGen = line<_DailyBar>()
-      ..x = ((d, _, _) => x(d.date))
-      ..y = ((d, _, _) => y(d.close));
+    // About 4 days per logical pixel: keep the first, lowest, highest and
+    // last point of each 2 px column.
+    final pts = _decimateColumns([
+      for (final d in _slice) Offset(x(d.date), y(d.close)),
+    ], 2);
+    final linePath = Path()..addPolygon(pts, false);
+    final areaPath = Path()
+      ..addPolygon(pts, false)
+      ..lineTo(pts.last.dx, pad + h)
+      ..lineTo(pts.first.dx, pad + h)
+      ..close();
 
     canvas
+      ..drawPath(areaPath, Paint()..color = color.withValues(alpha: 0.25))
       ..drawPath(
-        areaGen.toUiPath(slice),
-        Paint()..color = color.withValues(alpha: 0.25),
-      )
-      ..drawPath(
-        lineGen.toUiPath(slice),
+        linePath,
         Paint()
           ..color = color
           ..style = PaintingStyle.stroke

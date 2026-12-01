@@ -617,17 +617,48 @@ class _RadialStackedBarSortedThumbnailPainter({required final Color ringColor})
     _states,
   );
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    final outerR = math.min(size.width, size.height) * 0.45;
-    final innerR = outerR * 0.28;
+  /// The wedges of each age group merged into one path (wedges of one group
+  /// never overlap), by outer radius.
+  static final Map<double, List<Path>> _pathsByRadius = {};
 
+  static List<Path> _seriesPaths(double outerR) {
+    final cached = _pathsByRadius[outerR];
+    if (cached != null) return cached;
+    final innerR = outerR * 0.28;
     final x = scaleBand<String>(
       domain: [for (final s in _states) s.code],
       range: [0, math.pi * 2],
     )..align = 0;
-
     final y = scaleRadial(domain: [0, _maxStateTotal], range: [innerR, outerR]);
+    final arcGen = arc<StackPoint<_StateAgePop>>()
+      ..padAngleConst(0.01)
+      ..padRadiusConst(innerR);
+    final bw = x.bandwidth;
+    final paths = <Path>[];
+    for (final series in _series) {
+      final merged = Path();
+      for (final pt in series.points) {
+        final startAngle = x(pt.data.code);
+        if (startAngle == null) continue;
+        arcGen
+          ..innerRadiusConst(y(pt.y0))
+          ..outerRadiusConst(y(pt.y1))
+          ..startAngleConst(startAngle)
+          ..endAngleConst(startAngle + bw);
+        merged.addPath(arcGen.toUiPath(pt), Offset.zero);
+      }
+      paths.add(merged);
+    }
+    if (_pathsByRadius.length >= 4) {
+      _pathsByRadius.remove(_pathsByRadius.keys.first);
+    }
+    return _pathsByRadius[outerR] = paths;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final outerR = math.min(size.width, size.height) * 0.45;
+    final innerR = outerR * 0.28;
 
     canvas
       ..save()
@@ -641,24 +672,12 @@ class _RadialStackedBarSortedThumbnailPainter({required final Color ringColor})
           ..strokeWidth = 0.8,
       );
 
-    final arcGen = arc<StackPoint<_StateAgePop>>()
-      ..padAngleConst(0.01)
-      ..padRadiusConst(innerR);
+    // One path per age group.
+    final paths = _seriesPaths(outerR);
     final paint = Paint()..style = PaintingStyle.fill;
-    final bw = x.bandwidth;
-
     for (var sIdx = 0; sIdx < _series.length; sIdx++) {
       paint.color = _colors[sIdx];
-      for (final pt in _series[sIdx].points) {
-        final startAngle = x(pt.data.code);
-        if (startAngle == null) continue;
-        arcGen
-          ..innerRadiusConst(y(pt.y0))
-          ..outerRadiusConst(y(pt.y1))
-          ..startAngleConst(startAngle)
-          ..endAngleConst(startAngle + bw);
-        canvas.drawPath(arcGen.toUiPath(pt), paint);
-      }
+      canvas.drawPath(paths[sIdx], paint);
     }
 
     canvas.restore();

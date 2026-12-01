@@ -1006,6 +1006,17 @@ _StateMapLayout _buildStateMapLayout(Size size, {required bool compact}) {
   return _StateMapLayout(items: items, size: size);
 }
 
+Size? _compactLayoutSize;
+_StateMapLayout? _compactLayout;
+
+/// The thumbnail layout, computed once for each size.
+_StateMapLayout _compactLayoutFor(Size size) {
+  final cached = _compactLayout;
+  if (cached != null && _compactLayoutSize == size) return cached;
+  _compactLayoutSize = size;
+  return _compactLayout = _buildStateMapLayout(size, compact: true);
+}
+
 /// Live miniature thumbnail for the US state choropleth gallery card.
 class const StateChoroplethThumbnail({super.key}) extends StatelessWidget {
   /// Creates a [StateChoroplethThumbnail].
@@ -1017,7 +1028,7 @@ class const StateChoroplethThumbnail({super.key}) extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = Size(constraints.maxWidth, constraints.maxHeight);
-        final layout = _buildStateMapLayout(size, compact: true);
+        final layout = _compactLayoutFor(size);
         return CustomPaint(
           size: size,
           painter: _StateChoroplethPainter(
@@ -1185,7 +1196,7 @@ class _StateChoroplethPainter({
       ..color = dark ? const Color(0xFF0F172A) : Colors.white
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round
-      ..strokeWidth = compact ? 0.6 : 1.15;
+      ..strokeWidth = 1.15;
 
     _ProjectedStateItem? hoveredItem;
     for (final item in layout.items) {
@@ -1193,9 +1204,9 @@ class _StateChoroplethPainter({
       final value = metric.valueOf(item.state);
       final fill = colorFor(value);
       fillPaint.color = fill;
-      canvas
-        ..drawPath(item.path, fillPaint)
-        ..drawPath(item.path, borderPaint);
+      canvas.drawPath(item.path, fillPaint);
+      // The thumbnail drops the sub-pixel state borders.
+      if (!compact) canvas.drawPath(item.path, borderPaint);
 
       if (!compact && item.bounds.width >= 26 && item.bounds.height >= 16) {
         final onFill = fill.computeLuminance() > 0.42

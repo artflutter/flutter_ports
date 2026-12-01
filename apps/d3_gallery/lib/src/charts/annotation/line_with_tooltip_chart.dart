@@ -57,6 +57,9 @@ List<double> _movingAverage(List<_StockPoint> data, int window) {
 final Bisector<_StockPoint, DateTime> _dateBisector =
     bisector<_StockPoint, DateTime>((d) => d.date);
 
+/// The fixed callout position of the thumbnail.
+final ValueNotifier<int?> _thumbHoveredIndex = ValueNotifier<int?>(88);
+
 /// Live miniature thumbnail for the Line chart with tooltip gallery card.
 class const LineWithTooltipThumbnail({super.key}) extends StatelessWidget {
   /// Creates a [LineWithTooltipThumbnail].
@@ -70,9 +73,14 @@ class const LineWithTooltipThumbnail({super.key}) extends StatelessWidget {
       painter: _LineWithTooltipPainter(
         data: slice,
         movingAvg: null,
-        hoveredIndex: ValueNotifier<int?>(88),
         colorScheme: scheme,
         axisCache: null,
+        compact: true,
+      ),
+      foregroundPainter: _LineTooltipPainter(
+        data: slice,
+        hoveredIndex: _thumbHoveredIndex,
+        colorScheme: scheme,
         compact: true,
       ),
     );
@@ -201,9 +209,14 @@ class _LineWithTooltipPageState() extends State<LineWithTooltipPage> {
                 painter: _LineWithTooltipPainter(
                   data: slice,
                   movingAvg: sma,
-                  hoveredIndex: _hoveredIndex,
                   colorScheme: scheme,
                   axisCache: _axisCache,
+                  compact: false,
+                ),
+                foregroundPainter: _LineTooltipPainter(
+                  data: slice,
+                  hoveredIndex: _hoveredIndex,
+                  colorScheme: scheme,
                   compact: false,
                 ),
               ),
@@ -221,44 +234,59 @@ class _LineWithTooltipPageState() extends State<LineWithTooltipPage> {
   }
 }
 
+/// The plot rectangle and the scales of one painted size.
+final class _LinePlot(
+  final double marginLeft,
+  final double marginTop,
+  final double plotW,
+  final double plotH,
+  final ScaleTime<double> x,
+  final ScaleLinear<double> y,
+);
+
+_LinePlot _linePlot(
+  List<_StockPoint> data,
+  Size size, {
+  required bool compact,
+}) {
+  final marginLeft = compact ? 8.0 : 56.0;
+  final marginRight = compact ? 8.0 : 24.0;
+  final marginTop = compact ? 12.0 : 28.0;
+  final marginBottom = compact ? 10.0 : 38.0;
+
+  final plotW = math.max<double>(20, size.width - marginLeft - marginRight);
+  final plotH = math.max<double>(20, size.height - marginTop - marginBottom);
+
+  var minY = double.infinity;
+  var maxY = double.negativeInfinity;
+  for (final d in data) {
+    if (d.close < minY) minY = d.close;
+    if (d.close > maxY) maxY = d.close;
+  }
+  final padY = (maxY - minY) * 0.1;
+
+  final x = scaleUtc(
+    domain: [data.first.date, data.last.date],
+    range: [0, plotW],
+  );
+  final y = scaleLinear(domain: [minY - padY, maxY + padY], range: [plotH, 0])
+    ..nice();
+  return _LinePlot(marginLeft, marginTop, plotW, plotH, x, y);
+}
+
+/// Paints the axes, the area, the average and the price line; the hover
+/// callout is [_LineTooltipPainter], so a hover repaints only that layer.
 class _LineWithTooltipPainter({
   required final List<_StockPoint> data,
   required final List<double>? movingAvg,
-  required final ValueNotifier<int?> hoveredIndex,
   required final ColorScheme colorScheme,
   required final AxisPaintCache? axisCache,
   required final bool compact,
 }) extends CustomPainter {
-  this : super(repaint: hoveredIndex);
-
-  static final d3fmt.NumberFormat _priceFmt = d3fmt.format(r'$,.2f');
-  static final d3fmt.NumberFormat _pctFmt = d3fmt.format('+.1%');
-  static final TimeFormat _dateFmt = utcFormat('%b %d, %Y');
-
   @override
   void paint(Canvas canvas, Size size) {
-    final marginLeft = compact ? 8.0 : 56.0;
-    final marginRight = compact ? 8.0 : 24.0;
-    final marginTop = compact ? 12.0 : 28.0;
-    final marginBottom = compact ? 10.0 : 38.0;
-
-    final plotW = math.max<double>(20, size.width - marginLeft - marginRight);
-    final plotH = math.max<double>(20, size.height - marginTop - marginBottom);
-
-    var minY = double.infinity;
-    var maxY = double.negativeInfinity;
-    for (final d in data) {
-      if (d.close < minY) minY = d.close;
-      if (d.close > maxY) maxY = d.close;
-    }
-    final padY = (maxY - minY) * 0.1;
-
-    final x = scaleUtc(
-      domain: [data.first.date, data.last.date],
-      range: [0, plotW],
-    );
-    final y = scaleLinear(domain: [minY - padY, maxY + padY], range: [plotH, 0])
-      ..nice();
+    final _LinePlot(:marginLeft, :marginTop, :plotW, :plotH, :x, :y) =
+        _linePlot(data, size, compact: compact);
 
     if (!compact) {
       final yAxis = Axis.linear(AxisOrientation.left, y)
@@ -341,70 +369,102 @@ class _LineWithTooltipPainter({
     final lineGen = line<_StockPoint>()
       ..x = ((d, _, _) => x(d.date))
       ..y = ((d, _, _) => y(d.close));
-    canvas.drawPath(
-      lineGen.toUiPath(data),
-      Paint()
-        ..color = colorScheme.primary
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = compact ? 1.6 : 2.1
-        ..strokeJoin = StrokeJoin.round,
-    );
+    canvas
+      ..drawPath(
+        lineGen.toUiPath(data),
+        Paint()
+          ..color = colorScheme.primary
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = compact ? 1.6 : 2.1
+          ..strokeJoin = StrokeJoin.round,
+      )
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _LineWithTooltipPainter oldDelegate) =>
+      data != oldDelegate.data ||
+      movingAvg != oldDelegate.movingAvg ||
+      colorScheme != oldDelegate.colorScheme ||
+      compact != oldDelegate.compact;
+}
+
+/// Paints the hairline, the focus point and the callout of the hovered day.
+class _LineTooltipPainter({
+  required final List<_StockPoint> data,
+  required final ValueNotifier<int?> hoveredIndex,
+  required final ColorScheme colorScheme,
+  required final bool compact,
+}) extends CustomPainter {
+  this : super(repaint: hoveredIndex);
+
+  static final d3fmt.NumberFormat _priceFmt = d3fmt.format(r'$,.2f');
+  static final d3fmt.NumberFormat _pctFmt = d3fmt.format('+.1%');
+  static final TimeFormat _dateFmt = utcFormat('%b %d, %Y');
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final idx = hoveredIndex.value;
+    if (idx == null || idx < 0 || idx >= data.length) return;
+    final _LinePlot(:marginLeft, :marginTop, :plotW, :plotH, :x, :y) =
+        _linePlot(data, size, compact: compact);
+
+    canvas
+      ..save()
+      ..translate(marginLeft, marginTop);
 
     // Callout speech-bubble tooltip.
-    final idx = hoveredIndex.value;
-    if (idx != null && idx >= 0 && idx < data.length) {
-      final pt = data[idx];
-      final px = x(pt.date);
-      final py = y(pt.close);
+    final pt = data[idx];
+    final px = x(pt.date);
+    final py = y(pt.close);
 
-      // Vertical hairline and focus point ring.
+    // Vertical hairline and focus point ring.
+    canvas
+      ..drawLine(
+        Offset(px, 0),
+        Offset(px, plotH),
+        Paint()
+          ..color = colorScheme.onSurface.withValues(alpha: 0.22)
+          ..strokeWidth = 1.0,
+      )
+      ..drawCircle(
+        Offset(px, py),
+        compact ? 3.2 : 5.2,
+        Paint()..color = colorScheme.surfaceContainerLowest,
+      )
+      ..drawCircle(
+        Offset(px, py),
+        compact ? 2.2 : 3.6,
+        Paint()..color = colorScheme.primary,
+      );
+
+    if (compact) {
+      // Miniature speech bubble indicator for the card thumbnail.
+      final bx = (px - 22).clamp(4.0, plotW - 48);
+      final by = math.max<double>(2, py - 24);
+      final bubble = RRect.fromRectAndRadius(
+        Rect.fromLTWH(bx, by, 44, 16),
+        const Radius.circular(4),
+      );
       canvas
+        ..drawRRect(bubble, Paint()..color = colorScheme.inverseSurface)
         ..drawLine(
-          Offset(px, 0),
-          Offset(px, plotH),
+          Offset(bx + 8, by + 8),
+          Offset(bx + 36, by + 8),
           Paint()
-            ..color = colorScheme.onSurface.withValues(alpha: 0.22)
-            ..strokeWidth = 1.0,
-        )
-        ..drawCircle(
-          Offset(px, py),
-          compact ? 3.2 : 5.2,
-          Paint()..color = colorScheme.surfaceContainerLowest,
-        )
-        ..drawCircle(
-          Offset(px, py),
-          compact ? 2.2 : 3.6,
-          Paint()..color = colorScheme.primary,
+            ..color = colorScheme.onInverseSurface
+            ..strokeWidth = 2
+            ..strokeCap = StrokeCap.round,
         );
-
-      if (compact) {
-        // Miniature speech bubble indicator for the card thumbnail.
-        final bx = (px - 22).clamp(4.0, plotW - 48);
-        final by = math.max<double>(2, py - 24);
-        final bubble = RRect.fromRectAndRadius(
-          Rect.fromLTWH(bx, by, 44, 16),
-          const Radius.circular(4),
-        );
-        canvas
-          ..drawRRect(bubble, Paint()..color = colorScheme.inverseSurface)
-          ..drawLine(
-            Offset(bx + 8, by + 8),
-            Offset(bx + 36, by + 8),
-            Paint()
-              ..color = colorScheme.onInverseSurface
-              ..strokeWidth = 2
-              ..strokeCap = StrokeCap.round,
-          );
-      } else {
-        _paintCalloutBubble(
-          canvas: canvas,
-          anchor: Offset(px, py),
-          plotW: plotW,
-          plotH: plotH,
-          point: pt,
-          basePrice: data.first.close,
-        );
-      }
+    } else {
+      _paintCalloutBubble(
+        canvas: canvas,
+        anchor: Offset(px, py),
+        plotW: plotW,
+        plotH: plotH,
+        point: pt,
+        basePrice: data.first.close,
+      );
     }
 
     canvas.restore();
@@ -530,8 +590,9 @@ class _LineWithTooltipPainter({
   }
 
   @override
-  bool shouldRepaint(covariant _LineWithTooltipPainter oldDelegate) =>
+  bool shouldRepaint(covariant _LineTooltipPainter oldDelegate) =>
       data != oldDelegate.data ||
-      movingAvg != oldDelegate.movingAvg ||
-      colorScheme != oldDelegate.colorScheme;
+      hoveredIndex != oldDelegate.hoveredIndex ||
+      colorScheme != oldDelegate.colorScheme ||
+      compact != oldDelegate.compact;
 }

@@ -297,6 +297,50 @@ class _OcclusionPainter({
   static final Color Function(double) _colorScale = interpolateViridis
       .toUiColorInterpolator();
 
+  /// Laid-out labels and ghost labels by city index, kept across repaints and
+  /// page visits: the text of a city never changes, only its placement.
+  static final Map<int, TextPainter> _labels = {};
+  static final Map<int, TextPainter> _ghosts = {};
+  static Color? _labelColor;
+
+  static void _syncLabelColor(Color color) {
+    if (_labelColor == color) return;
+    _labelColor = color;
+    // Not disposed: a recorded picture may still draw an old paragraph.
+    _labels.clear();
+    _ghosts.clear();
+  }
+
+  static double _fontSize(_CityPoint c) => 10.5 + c.value * 2.5;
+
+  static TextPainter _label(int idx, Color color) =>
+      _labels[idx] ??= TextPainter(
+        text: TextSpan(
+          text: _cities[idx].name,
+          style: TextStyle(
+            color: color,
+            fontSize: _fontSize(_cities[idx]),
+            fontWeight: _cities[idx].value > 0.7
+                ? FontWeight.w700
+                : FontWeight.w500,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+
+  static TextPainter _ghost(int idx, Color color) =>
+      _ghosts[idx] ??= TextPainter(
+        text: TextSpan(
+          text: _cities[idx].name,
+          style: TextStyle(
+            color: color.withValues(alpha: 0.16),
+            fontSize: _fontSize(_cities[idx]),
+            fontWeight: FontWeight.w400,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+
   @override
   void paint(Canvas canvas, Size size) {
     final padX = compact ? 10.0 : 28.0;
@@ -346,6 +390,7 @@ class _OcclusionPainter({
         );
     }
 
+    if (!compact) _syncLabelColor(colorScheme.onSurface);
     final acceptedRects = <Rect>[];
     final acceptedDraws = <(TextPainter, Offset, Rect, Color)>[];
     final occludedDraws = <(TextPainter, Offset, Rect)>[];
@@ -393,18 +438,7 @@ class _OcclusionPainter({
         continue;
       }
 
-      final fontSize = 10.5 + c.value * 2.5;
-      final tp = TextPainter(
-        text: TextSpan(
-          text: c.name,
-          style: TextStyle(
-            color: colorScheme.onSurface,
-            fontSize: fontSize,
-            fontWeight: c.value > 0.7 ? FontWeight.w700 : FontWeight.w500,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      final tp = _label(idx, colorScheme.onSurface);
 
       final lx = (px + 6).clamp(padX, size.width - padX - tp.width);
       final ly = (py - tp.height / 2).clamp(
@@ -426,18 +460,11 @@ class _OcclusionPainter({
         acceptedRects.add(padded);
         acceptedDraws.add((tp, Offset(lx, ly), box, dotColor));
       } else if (revealOccluded) {
-        final ghostTp = TextPainter(
-          text: TextSpan(
-            text: c.name,
-            style: TextStyle(
-              color: colorScheme.onSurface.withValues(alpha: 0.16),
-              fontSize: fontSize,
-              fontWeight: FontWeight.w400,
-            ),
-          ),
-          textDirection: TextDirection.ltr,
-        )..layout();
-        occludedDraws.add((ghostTp, Offset(lx, ly), box));
+        occludedDraws.add((
+          _ghost(idx, colorScheme.onSurface),
+          Offset(lx, ly),
+          box,
+        ));
       }
     }
 

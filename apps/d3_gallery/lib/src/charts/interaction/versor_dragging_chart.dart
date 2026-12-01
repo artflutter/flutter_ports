@@ -556,9 +556,41 @@ class _VersorGlobePainter({
   required final ColorScheme colorScheme,
   required final bool compact,
 }) extends CustomPainter {
+  /// The projected sphere and land of the thumbnail (fixed rotation), with the
+  /// projection scale, for the last thumbnail size.
+  static final Map<(_VersorProjection, _Euler, Size), (Path, Path, double)>
+  _compactCache = {};
+
+  static (Path, Path, double) _compactGeometry(
+    _VersorProjection mode,
+    _Euler rotation,
+    Size size,
+  ) {
+    final key = (mode, rotation, size);
+    final cached = _compactCache[key];
+    if (cached != null) return cached;
+    // A coarser adaptive resampling is invisible at thumbnail size.
+    final projection = _buildProjection(mode, rotation, size, compact: true)
+      ..precision = 1.5;
+    final path = d3g.geoPath(projection);
+    final geometry = (
+      path.toUiPath(_sphere),
+      path.toUiPath(_worldLand),
+      projection.scale,
+    );
+    _compactCache
+      ..clear()
+      ..[key] = geometry;
+    return geometry;
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
-    final projection = _buildProjection(mode, rotation, size, compact: compact);
+    if (compact) {
+      _paintCompact(canvas, size);
+      return;
+    }
+    final projection = _buildProjection(mode, rotation, size, compact: false);
     final path = d3g.geoPath(projection);
     final spherePath = path.toUiPath(_sphere);
     final dark = colorScheme.brightness == Brightness.dark;
@@ -591,7 +623,7 @@ class _VersorGlobePainter({
         Paint()
           ..color = graticuleColor
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.5 : 0.75,
+          ..strokeWidth = 0.75,
       );
     }
 
@@ -604,14 +636,48 @@ class _VersorGlobePainter({
         Paint()
           ..color = colorScheme.surfaceContainerLowest.withValues(alpha: 0.65)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.6 : 1.0,
+          ..strokeWidth = 1.0,
       )
       ..drawPath(
         spherePath,
         Paint()
           ..color = colorScheme.onSurface.withValues(alpha: 0.45)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 1.0 : 1.5,
+          ..strokeWidth = 1.5,
+      );
+  }
+
+  /// The thumbnail: the faint graticule and the thin land outline vanish at
+  /// this size, so only the ocean, the land and the sphere outline draw.
+  void _paintCompact(Canvas canvas, Size size) {
+    final (spherePath, landPath, r) = _compactGeometry(mode, rotation, size);
+    final dark = colorScheme.brightness == Brightness.dark;
+    if (mode == _VersorProjection.orthographic) {
+      final center = Offset(size.width * 0.5, size.height * 0.5);
+      final oceanPaint = Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-0.28, -0.28),
+          radius: 1.05,
+          colors: dark
+              ? const [Color(0xFF1E3A5F), Color(0xFF0C1A2E)]
+              : const [Color(0xFFEFF6FF), Color(0xFFBFDBFE)],
+        ).createShader(Rect.fromCircle(center: center, radius: r));
+      canvas.drawPath(spherePath, oceanPaint);
+    } else {
+      final oceanColor = dark
+          ? const Color(0xFF13263E)
+          : const Color(0xFFDBEAFE);
+      canvas.drawPath(spherePath, Paint()..color = oceanColor);
+    }
+    final landColor = dark ? const Color(0xFF34D399) : const Color(0xFF2B6CB0);
+    canvas
+      ..drawPath(landPath, Paint()..color = landColor.withValues(alpha: 0.86))
+      ..drawPath(
+        spherePath,
+        Paint()
+          ..color = colorScheme.onSurface.withValues(alpha: 0.45)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.0,
       );
   }
 

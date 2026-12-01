@@ -1,6 +1,8 @@
 // Original code, not ported from D3: Procedural raster terrain tiles map.
 
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:d3_gallery/src/gallery_model.dart';
 import 'package:d3_gallery/src/widgets/gallery_chart_frame.dart';
@@ -427,19 +429,31 @@ class _RasterThumbPainter({required final ColorScheme colorScheme})
     extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final k = math.max<double>(1.15, size.width / _tileBase);
-    final t = ZoomTransform(
-      k,
-      size.width * 0.5 - _tileBase * 0.5 * k,
-      size.height * 0.5 - _tileBase * 0.46 * k,
-    );
-    _paintRasterTiles(
+    final dark = colorScheme.brightness == Brightness.dark;
+    final key = (size, dark);
+    var frame = _thumbnailFrames[key];
+    if (frame == null) {
+      if (_thumbnailFrames.length > 8) _thumbnailFrames.clear();
+      final k = math.max<double>(1.15, size.width / _tileBase);
+      final t = ZoomTransform(
+        k,
+        size.width * 0.5 - _tileBase * 0.5 * k,
+        size.height * 0.5 - _tileBase * 0.46 * k,
+      );
+      frame = _thumbnailFrames[key] = _buildRasterFrame(
+        size,
+        transform: t,
+        basemap: _RasterBasemap.shadedRelief,
+        dark: dark,
+        compact: true,
+      );
+    }
+    _paintRasterFrame(
       canvas,
       size,
-      transform: t,
-      basemap: _RasterBasemap.shadedRelief,
+      frame,
       showTileGrid: true,
-      colorScheme: colorScheme,
+      dark: dark,
       compact: true,
     );
   }
@@ -474,7 +488,10 @@ class _RasterTilesPageState()
   bool _showTileGrid = true;
   bool _initialized = false;
   Size _lastSize = const Size(760, 460);
-  Offset? _hoverPos;
+
+  /// The pointer position: a pointer move updates the readout only, never
+  /// the page.
+  final ValueNotifier<Offset?> _hoverPos = ValueNotifier<Offset?>(null);
   d3t.TimerClock? _previousClock;
   bool _tickerActive = false;
 
@@ -498,6 +515,7 @@ class _RasterTilesPageState()
   @override
   void dispose() {
     _zoom.dispose();
+    _hoverPos.dispose();
     if (_previousClock case final prev?) {
       d3t.setTimerClock(prev);
       _previousClock = null;
@@ -561,13 +579,15 @@ class _RasterTilesPageState()
           ),
         ],
       ),
-      readout: ValueListenableBuilder<ZoomTransform>(
-        valueListenable: _zoom,
-        builder: (context, t, _) {
+      readout: ListenableBuilder(
+        listenable: Listenable.merge(<Listenable>[_zoom, _hoverPos]),
+        builder: (context, _) {
+          final t = _zoom.value;
+          final hoverPos = _hoverPos.value;
           final z = (math.log(t.k) / math.ln2).floor().clamp(0, 5);
           final n = 1 << z;
           final worldPx = _tileBase * t.k;
-          final probe = _hoverPos ?? _lastSize.center(Offset.zero);
+          final probe = hoverPos ?? _lastSize.center(Offset.zero);
           final ux = (probe.dx - t.x) / worldPx;
           final uy = (probe.dy - t.y) / worldPx;
           final (lon, lat) = _unitToLonLat(ux, uy);
@@ -578,7 +598,7 @@ class _RasterTilesPageState()
           final ew = lon >= 0 ? 'E' : 'W';
           final sign = elev >= 0 ? '+' : '';
           final kind = elev >= 0 ? 'land' : 'ocean';
-          final prefix = _hoverPos != null ? 'Cursor' : 'Center';
+          final prefix = hoverPos != null ? 'Cursor' : 'Center';
           return Text(
             '$prefix ${lat.abs().toStringAsFixed(1)}°$ns, '
             '${lon.abs().toStringAsFixed(1)}°$ew · '
@@ -604,8 +624,8 @@ class _RasterTilesPageState()
           }
 
           return MouseRegion(
-            onHover: (e) => setState(() => _hoverPos = e.localPosition),
-            onExit: (_) => setState(() => _hoverPos = null),
+            onHover: (e) => _hoverPos.value = e.localPosition,
+            onExit: (_) => _hoverPos.value = null,
             child: D3ZoomView(
               controller: _zoom,
               child: CustomPaint(
@@ -641,13 +661,19 @@ class _RasterTilesPainter({
 
   @override
   void paint(Canvas canvas, Size size) {
-    _paintRasterTiles(
+    final dark = colorScheme.brightness == Brightness.dark;
+    _paintRasterFrame(
       canvas,
       size,
-      transform: controller.value,
-      basemap: basemap,
+      _buildRasterFrame(
+        size,
+        transform: controller.value,
+        basemap: basemap,
+        dark: dark,
+        compact: false,
+      ),
       showTileGrid: showTileGrid,
-      colorScheme: colorScheme,
+      dark: dark,
       compact: false,
     );
   }
@@ -659,19 +685,72 @@ class _RasterTilesPainter({
       colorScheme != oldDelegate.colorScheme;
 }
 
-void _paintRasterTiles(
-  Canvas canvas,
+/// The elevation and the hillshade of each cell of one tile.
+final class _TileCells({
+  required final Float64List elevation,
+  required final Float64List hillshade,
+});
+
+/// Tile cells by zoom, tile and cell count: a pan or a zoom frame samples
+/// the elevation field only for the tiles that it has not seen.
+final Map<(int, int, int, int), _TileCells> _tileCellCache =
+    <(int, int, int, int), _TileCells>{};
+
+_TileCells _tileCells(int z, int tx, int ty, int cellsPerTile) {
+  final key = (z, tx, ty, cellsPerTile);
+  final cached = _tileCellCache[key];
+  if (cached != null) return cached;
+  if (_tileCellCache.length > 512) _tileCellCache.clear();
+  final n = 1 << z;
+  final du = 1.0 / (n * cellsPerTile);
+  final elevation = Float64List(cellsPerTile * cellsPerTile);
+  final hillshade = Float64List(cellsPerTile * cellsPerTile);
+  for (var cy = 0; cy < cellsPerTile; cy++) {
+    final uy = (ty + (cy + 0.5) / cellsPerTile) / n;
+    for (var cx = 0; cx < cellsPerTile; cx++) {
+      final ux = (tx + (cx + 0.5) / cellsPerTile) / n;
+      final (lon, lat) = _unitToLonLat(ux, uy);
+      final (lonE, latE) = _unitToLonLat(ux + du, uy);
+      final (lonS, latS) = _unitToLonLat(ux, (uy + du).clamp(0.0, 1.0));
+
+      final elev = _elevationMeters(lon, lat);
+      final elevE = _elevationMeters(lonE, latE);
+      final elevS = _elevationMeters(lonS, latS);
+      final dzdx = (elevE - elev) / 2800.0;
+      final dzdy = (elevS - elev) / 2800.0;
+      final i = cy * cellsPerTile + cx;
+      elevation[i] = elev;
+      hillshade[i] = 1.0 - dzdx * 0.45 - dzdy * 0.45;
+    }
+  }
+  return _tileCellCache[key] = _TileCells(
+    elevation: elevation,
+    hillshade: hillshade,
+  );
+}
+
+/// The geometry of one view: the cells of all visible tiles as one
+/// triangle mesh, the tile outlines as one path and the coastline of each
+/// world copy.
+final class _RasterFrame({
+  required final ui.Vertices? cells,
+  required final Path grid,
+  required final List<Path> coasts,
+  required final Rect tileRegion,
+  required final List<(Rect, String)> labels,
+});
+
+/// The thumbnail frames by size and brightness: the thumbnail view is fixed.
+final Map<(Size, bool), _RasterFrame> _thumbnailFrames =
+    <(Size, bool), _RasterFrame>{};
+
+_RasterFrame _buildRasterFrame(
   Size size, {
   required ZoomTransform transform,
   required _RasterBasemap basemap,
-  required bool showTileGrid,
-  required ColorScheme colorScheme,
+  required bool dark,
   required bool compact,
 }) {
-  final dark = colorScheme.brightness == Brightness.dark;
-  final bgColor = dark ? const Color(0xFF061121) : const Color(0xFF1A4373);
-  canvas.drawRect(Offset.zero & size, Paint()..color = bgColor);
-
   final z = (math.log(transform.k) / math.ln2).floor().clamp(0, 5);
   final n = 1 << z;
   final worldPx = _tileBase * transform.k;
@@ -692,13 +771,14 @@ void _paintRasterTiles(
       .sqrt(targetCells / visibleTileCount)
       .floor()
       .clamp(compact ? 6 : 8, compact ? 14 : 20);
+  final stepPx = tilePx / cellsPerTile;
 
-  final wrapPaths = <int, Path>{};
-  final cellPaint = Paint();
-  final gridPaint = Paint()
-    ..color = Colors.white.withValues(alpha: dark ? 0.34 : 0.48)
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = compact ? 0.6 : 0.9;
+  final positions = <double>[];
+  final colors = <int>[];
+  final grid = Path();
+  final coasts = <Path>[];
+  final wraps = <int>{};
+  final labels = <(Rect, String)>[];
 
   for (var iy = iyMin; iy <= iyMax; iy++) {
     for (var ix = ixMin; ix <= ixMax; ix++) {
@@ -711,7 +791,7 @@ void _paintRasterTiles(
         tilePx,
       );
 
-      final landPath = wrapPaths.putIfAbsent(wrapIndex, () {
+      if (wraps.add(wrapIndex)) {
         final worldOriginX = transform.x + wrapIndex * worldPx;
         final proj = d3g.geoMercator()
           ..scale = worldPx / (2 * math.pi)
@@ -719,89 +799,141 @@ void _paintRasterTiles(
             worldOriginX + worldPx * 0.5,
             transform.y + worldPx * 0.5,
           );
-        return d3g.geoPath(proj).toUiPath(_worldLand);
-      });
+        coasts.add(d3g.geoPath(proj).toUiPath(_worldLand));
+      }
 
-      canvas
-        ..save()
-        ..clipRect(tileRect);
-
-      final stepPx = tilePx / cellsPerTile;
-      final du = 1.0 / (n * cellsPerTile);
-
+      final cells = _tileCells(z, tx, iy, cellsPerTile);
       for (var cy = 0; cy < cellsPerTile; cy++) {
-        final uy = (iy + (cy + 0.5) / cellsPerTile) / n;
-        final cellTop = tileRect.top + cy * stepPx;
-        if (cellTop > size.height || cellTop + stepPx < 0) continue;
+        // Edges from whole cell indexes: neighbor cells and tiles share
+        // them exactly, so the mesh has no seam.
+        final top = transform.y + (iy * cellsPerTile + cy) * stepPx;
+        final bottom = transform.y + (iy * cellsPerTile + cy + 1) * stepPx;
+        if (top > size.height || bottom < 0) continue;
 
         for (var cx = 0; cx < cellsPerTile; cx++) {
-          final cellLeft = tileRect.left + cx * stepPx;
-          if (cellLeft > size.width || cellLeft + stepPx < 0) continue;
+          final left = transform.x + (ix * cellsPerTile + cx) * stepPx;
+          final right = transform.x + (ix * cellsPerTile + cx + 1) * stepPx;
+          if (left > size.width || right < 0) continue;
 
-          final ux = (tx + (cx + 0.5) / cellsPerTile) / n;
-          final (lon, lat) = _unitToLonLat(ux, uy);
-          final (lonE, latE) = _unitToLonLat(ux + du, uy);
-          final (lonS, latS) = _unitToLonLat(ux, (uy + du).clamp(0.0, 1.0));
-
-          final elev = _elevationMeters(lon, lat);
-          final elevE = _elevationMeters(lonE, latE);
-          final elevS = _elevationMeters(lonS, latS);
-          final dzdx = (elevE - elev) / 2800.0;
-          final dzdy = (elevS - elev) / 2800.0;
-          final hillshade = 1.0 - dzdx * 0.45 - dzdy * 0.45;
-
-          cellPaint.color = _shadeColor(elev, hillshade, basemap, dark: dark);
-          canvas.drawRect(
-            Rect.fromLTWH(cellLeft, cellTop, stepPx + 0.7, stepPx + 0.7),
-            cellPaint,
-          );
+          final i = cy * cellsPerTile + cx;
+          final argb = _shadeColor(
+            cells.elevation[i],
+            cells.hillshade[i],
+            basemap,
+            dark: dark,
+          ).toARGB32();
+          positions.addAll(<double>[
+            left,
+            top,
+            right,
+            top,
+            right,
+            bottom,
+            left,
+            top,
+            right,
+            bottom,
+            left,
+            bottom,
+          ]);
+          for (var k = 0; k < 6; ++k) {
+            colors.add(argb);
+          }
         }
       }
 
-      // Subtle vector coastline crease keeps raster shores crisp.
-      canvas.drawPath(
-        landPath,
-        Paint()
-          ..color = dark
-              ? Colors.white.withValues(alpha: 0.28)
-              : const Color(0xFF0F172A).withValues(alpha: 0.35)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.55 : 0.95,
+      grid.addRect(tileRect.deflate(0.5));
+      if (!compact && tilePx >= 84) labels.add((tileRect, '$z/$tx/$iy'));
+    }
+  }
+
+  return _RasterFrame(
+    cells: colors.isEmpty
+        ? null
+        : ui.Vertices.raw(
+            ui.VertexMode.triangles,
+            Float32List.fromList(positions),
+            colors: Int32List.fromList(colors),
+          ),
+    grid: grid,
+    coasts: coasts,
+    tileRegion: Rect.fromLTRB(
+      transform.x + ixMin * tilePx,
+      transform.y + iyMin * tilePx,
+      transform.x + (ixMax + 1) * tilePx,
+      transform.y + (iyMax + 1) * tilePx,
+    ),
+    labels: labels,
+  );
+}
+
+void _paintRasterFrame(
+  Canvas canvas,
+  Size size,
+  _RasterFrame frame, {
+  required bool showTileGrid,
+  required bool dark,
+  required bool compact,
+}) {
+  final bgColor = dark ? const Color(0xFF061121) : const Color(0xFF1A4373);
+  canvas.drawRect(Offset.zero & size, Paint()..color = bgColor);
+  if (frame.cells case final cells?) {
+    canvas.drawVertices(cells, BlendMode.dst, Paint());
+  }
+
+  // Subtle vector coastline crease keeps raster shores crisp. It is a thin
+  // separator: a thumbnail leaves it out.
+  if (!compact) {
+    final coastPaint = Paint()
+      ..color = dark
+          ? Colors.white.withValues(alpha: 0.28)
+          : const Color(0xFF0F172A).withValues(alpha: 0.35)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.95;
+    canvas
+      ..save()
+      ..clipRect(frame.tileRegion);
+    for (final coast in frame.coasts) {
+      canvas.drawPath(coast, coastPaint);
+    }
+    canvas.restore();
+  }
+
+  if (showTileGrid) {
+    canvas.drawPath(
+      frame.grid,
+      Paint()
+        ..color = Colors.white.withValues(alpha: dark ? 0.34 : 0.48)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = compact ? 0.6 : 0.9,
+    );
+    for (final (tileRect, text) in frame.labels) {
+      final tp = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+            fontFamily: 'monospace',
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final badge = RRect.fromRectAndRadius(
+        Rect.fromLTWH(
+          tileRect.left + 6,
+          tileRect.top + 6,
+          tp.width + 8,
+          tp.height + 4,
+        ),
+        const Radius.circular(4),
       );
-
-      if (showTileGrid) {
-        canvas.drawRect(tileRect.deflate(0.5), gridPaint);
-        if (!compact && tilePx >= 84) {
-          final tp = TextPainter(
-            text: TextSpan(
-              text: '$z/$tx/$iy',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                fontFamily: 'monospace',
-              ),
-            ),
-            textDirection: TextDirection.ltr,
-          )..layout();
-          final badge = RRect.fromRectAndRadius(
-            Rect.fromLTWH(
-              tileRect.left + 6,
-              tileRect.top + 6,
-              tp.width + 8,
-              tp.height + 4,
-            ),
-            const Radius.circular(4),
-          );
-          canvas.drawRRect(
-            badge,
-            Paint()..color = const Color(0xFF0F172A).withValues(alpha: 0.65),
-          );
-          tp.paint(canvas, Offset(tileRect.left + 10, tileRect.top + 8));
-        }
-      }
-
-      canvas.restore();
+      canvas.drawRRect(
+        badge,
+        Paint()..color = const Color(0xFF0F172A).withValues(alpha: 0.65),
+      );
+      tp.paint(canvas, Offset(tileRect.left + 10, tileRect.top + 8));
     }
   }
 }

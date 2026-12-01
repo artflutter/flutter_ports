@@ -152,14 +152,17 @@ class _ScatterplotWithShapesThumbnailPainter({required final Color axisColor})
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
 
+    // One stroked path per species.
+    final merged = {for (final s in _Species.values) s: Path()};
     for (final d in _specimens) {
-      final path = _paths[d.species]!;
-      strokePaint.color = _speciesColor(d.species);
-      canvas
-        ..save()
-        ..translate(x(d.sepalLength), y(d.sepalWidth))
-        ..drawPath(path, strokePaint)
-        ..restore();
+      merged[d.species]!.addPath(
+        _paths[d.species]!,
+        Offset(x(d.sepalLength), y(d.sepalWidth)),
+      );
+    }
+    for (final MapEntry(key: species, value: path) in merged.entries) {
+      strokePaint.color = _speciesColor(species);
+      canvas.drawPath(path, strokePaint);
     }
   }
 

@@ -49,6 +49,36 @@ List<_ArrivalMonth> _generateArrivals() {
 
 final List<_ArrivalMonth> _arrivalsData = _generateArrivals();
 
+/// Keeps the first, the lowest, the highest and the last point of each
+/// column of [columnWidth] pixels, in x order.
+///
+/// The polyline through the kept points covers the same pixels as the full
+/// one, with at most four points per column.
+List<Offset> _decimateColumns(List<Offset> points, double columnWidth) {
+  final out = <Offset>[];
+  var i = 0;
+  while (i < points.length) {
+    final column = (points[i].dx / columnWidth).floor();
+    var j = i;
+    var lo = i;
+    var hi = i;
+    while (j + 1 < points.length &&
+        (points[j + 1].dx / columnWidth).floor() == column) {
+      j++;
+      if (points[j].dy < points[lo].dy) lo = j;
+      if (points[j].dy > points[hi].dy) hi = j;
+    }
+    final a = math.min(lo, hi);
+    final b = math.max(lo, hi);
+    out.add(points[i]);
+    if (a > i) out.add(points[a]);
+    if (b > a) out.add(points[b]);
+    if (j > b) out.add(points[j]);
+    i = j + 1;
+  }
+  return out;
+}
+
 enum _ScaleMode(final String label) {
   linear('Linear scale'),
   log('Log scale'),
@@ -91,9 +121,16 @@ class _NzTouristsThumbPainter({
     )!;
     final y = scaleLog(domain: [ext.$1, ext.$2], range: [pad + h, pad]);
 
-    final lineGen = line<_ArrivalMonth>()
-      ..x = ((d, _, _) => x(d.date))
-      ..y = ((d, _, _) => y(d.visitors));
+    // 1176 months over ~150 px: keep the first, lowest, highest and last
+    // point of each pixel column, so the line covers the same pixels with
+    // about half the points.
+    final points = _decimateColumns([
+      for (final d in _arrivalsData) Offset(x(d.date), y(d.visitors)),
+    ], 1);
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    for (var i = 1; i < points.length; i++) {
+      path.lineTo(points[i].dx, points[i].dy);
+    }
 
     canvas
       ..drawLine(
@@ -104,7 +141,7 @@ class _NzTouristsThumbPainter({
           ..strokeWidth = 1,
       )
       ..drawPath(
-        lineGen.toUiPath(_arrivalsData),
+        path,
         Paint()
           ..color = strokeColor
           ..style = PaintingStyle.stroke

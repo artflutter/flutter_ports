@@ -62,7 +62,6 @@ class const MethodsOfComparisonThumbnail({super.key}) extends StatelessWidget {
         mode: _ViewMode.grid,
         focusedEncoding: _ComparisonEncoding.twoLines,
         baselineIndex: 0,
-        hoveredIndex: null,
         colorScheme: scheme,
         axisCache: null,
         compact: true,
@@ -209,16 +208,30 @@ class _MethodsOfComparisonPageState() extends State<MethodsOfComparisonPage> {
             child: GestureDetector(
               onTapDown: (d) => locate(d.localPosition),
               onPanUpdate: (d) => locate(d.localPosition),
+              // The panels sit behind their own repaint boundary and repaint
+              // only when the mode, encoding, baseline or theme changes; the
+              // hover crosshair is a separate overlay driven by
+              // `_hoveredIndex`.
               child: CustomPaint(
-                size: size,
-                painter: _ComparisonGridPainter(
+                foregroundPainter: _ComparisonCrosshairPainter(
                   mode: _mode,
                   focusedEncoding: _focused,
                   baselineIndex: _baselineIndex,
                   hoveredIndex: _hoveredIndex,
                   colorScheme: scheme,
-                  axisCache: _axisCache,
-                  compact: false,
+                ),
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    size: size,
+                    painter: _ComparisonGridPainter(
+                      mode: _mode,
+                      focusedEncoding: _focused,
+                      baselineIndex: _baselineIndex,
+                      colorScheme: scheme,
+                      axisCache: _axisCache,
+                      compact: false,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -233,50 +246,93 @@ class _MethodsOfComparisonPageState() extends State<MethodsOfComparisonPage> {
   }
 }
 
+const Color _colorA = Color(0xFF2563EB);
+const Color _colorB = Color(0xFFEA580C);
+const Color _posColor = Color(0xFF16A34A);
+const Color _negColor = Color(0xFFDC2626);
+
+/// The y domains of the four encodings (the indexed one depends on the
+/// baseline, see [_indexedDomain]).
+const List<double> _twoLinesDomain = [60, 210];
+const List<double> _diffDomain = [-55, 75];
+const List<double> _ratioDomain = [0.5, 2.0];
+
+/// Y domain of the indexed % change panel for [baselineIndex].
+List<double> _indexedDomain(int baselineIndex) {
+  final base = _compareData[baselineIndex];
+  var lo = -0.35;
+  var hi = 0.65;
+  for (final d in _compareData) {
+    final pa = d.a / base.a - 1;
+    final pb = d.b / base.b - 1;
+    if (pa < lo) lo = pa;
+    if (pb < lo) lo = pb;
+    if (pa > hi) hi = pa;
+    if (pb > hi) hi = pb;
+  }
+  return [lo - 0.08, hi + 0.08];
+}
+
+/// The panel rectangles: one for the focus view, four for the grid.
+List<(Rect, _ComparisonEncoding)> _panelRects(
+  Size size, {
+  required _ViewMode mode,
+  required _ComparisonEncoding focusedEncoding,
+  required bool compact,
+}) {
+  if (mode == _ViewMode.focus && !compact) {
+    return [(Offset.zero & size, focusedEncoding)];
+  }
+  final halfW = size.width / 2;
+  final halfH = size.height / 2;
+  const encodings = _ComparisonEncoding.values;
+  return [
+    for (var i = 0; i < 4; i++)
+      (
+        Rect.fromLTWH((i % 2) * halfW, (i ~/ 2) * halfH, halfW, halfH),
+        encodings[i],
+      ),
+  ];
+}
+
+/// Plot frame of one panel: the plot origin inside [rect] and its size.
+(Offset, double, double) _plotFrame(Rect rect, {required bool compact}) {
+  final mL = compact ? 6.0 : 48.0;
+  final mR = compact ? 6.0 : 16.0;
+  final mT = compact ? 8.0 : 30.0;
+  final mB = compact ? 6.0 : 28.0;
+  return (
+    rect.topLeft + Offset(mL, mT),
+    math.max<double>(16, rect.width - mL - mR),
+    math.max<double>(16, rect.height - mT - mB),
+  );
+}
+
 class _ComparisonGridPainter({
   required final _ViewMode mode,
   required final _ComparisonEncoding focusedEncoding,
   required final int baselineIndex,
-  required final ValueNotifier<int?>? hoveredIndex,
   required final ColorScheme colorScheme,
   required final AxisPaintCache? axisCache,
   required final bool compact,
 }) extends CustomPainter {
-  this : super(repaint: hoveredIndex);
-
-  static const Color _colorA = Color(0xFF2563EB);
-  static const Color _colorB = Color(0xFFEA580C);
-  static const Color _posColor = Color(0xFF16A34A);
-  static const Color _negColor = Color(0xFFDC2626);
   static final TimeFormat _yrFmt = utcFormat('%Y');
 
   @override
   void paint(Canvas canvas, Size size) {
-    final hovered = hoveredIndex?.value;
-    if (mode == _ViewMode.focus && !compact) {
-      _paintPanel(
-        canvas: canvas,
-        rect: Offset.zero & size,
-        encoding: focusedEncoding,
-        hovered: hovered,
-      );
-      return;
+    final panels = _panelRects(
+      size,
+      mode: mode,
+      focusedEncoding: focusedEncoding,
+      compact: compact,
+    );
+    for (final (rect, encoding) in panels) {
+      _paintPanel(canvas: canvas, rect: rect, encoding: encoding);
     }
+    if (panels.length == 1) return;
 
     final halfW = size.width / 2;
     final halfH = size.height / 2;
-    const encodings = _ComparisonEncoding.values;
-    for (var i = 0; i < 4; i++) {
-      final col = i % 2;
-      final row = i ~/ 2;
-      final rect = Rect.fromLTWH(col * halfW, row * halfH, halfW, halfH);
-      _paintPanel(
-        canvas: canvas,
-        rect: rect,
-        encoding: encodings[i],
-        hovered: hovered,
-      );
-    }
 
     // Crisp quadrant dividers.
     final divPaint = Paint()
@@ -291,15 +347,10 @@ class _ComparisonGridPainter({
     required Canvas canvas,
     required Rect rect,
     required _ComparisonEncoding encoding,
-    required int? hovered,
   }) {
-    final mL = compact ? 6.0 : 48.0;
-    final mR = compact ? 6.0 : 16.0;
-    final mT = compact ? 8.0 : 30.0;
-    final mB = compact ? 6.0 : 28.0;
-
-    final plotW = math.max<double>(16, rect.width - mL - mR);
-    final plotH = math.max<double>(16, rect.height - mT - mB);
+    final (plotOrigin, plotW, plotH) = _plotFrame(rect, compact: compact);
+    final mL = plotOrigin.dx - rect.left;
+    final mT = plotOrigin.dy - rect.top;
 
     final x = scaleUtc(
       domain: [_compareData.first.date, _compareData.last.date],
@@ -350,7 +401,7 @@ class _ComparisonGridPainter({
 
     switch (encoding) {
       case _ComparisonEncoding.twoLines:
-        final y = scaleLinear(domain: [60, 210], range: [plotH, 0]);
+        final y = scaleLinear(domain: _twoLinesDomain, range: [plotH, 0]);
         _drawLinearYAxis(canvas, y, plotW, (v) => '${v.round()}');
         final lineA = line<_ComparePoint>()
           ..x = ((d, _, _) => x(d.date))
@@ -373,16 +424,9 @@ class _ComparisonGridPainter({
               ..style = PaintingStyle.stroke
               ..strokeWidth = compact ? 1.3 : 2.1,
           );
-        if (hovered != null) {
-          final pt = _compareData[hovered];
-          _drawCrosshair(canvas, x(pt.date), plotH, [
-            (y(pt.a), _colorA),
-            (y(pt.b), _colorB),
-          ]);
-        }
 
       case _ComparisonEncoding.linearDiff:
-        final y = scaleLinear(domain: [-55, 75], range: [plotH, 0]);
+        final y = scaleLinear(domain: _diffDomain, range: [plotH, 0]);
         _drawLinearYAxis(
           canvas,
           y,
@@ -425,16 +469,9 @@ class _ComparisonGridPainter({
               ..style = PaintingStyle.stroke
               ..strokeWidth = compact ? 1.2 : 1.9,
           );
-        if (hovered != null) {
-          final pt = _compareData[hovered];
-          final d = pt.a - pt.b;
-          _drawCrosshair(canvas, x(pt.date), plotH, [
-            (y(d), d >= 0 ? _posColor : _negColor),
-          ]);
-        }
 
       case _ComparisonEncoding.logRatio:
-        final y = scaleLog(domain: [0.5, 2.0], range: [plotH, 0]);
+        final y = scaleLog(domain: _ratioDomain, range: [plotH, 0]);
         if (!compact) {
           final yAxis = Axis.log(AxisOrientation.left, y)
             ..tickValues = const [0.5, 0.75, 1.0, 1.5, 2.0]
@@ -476,27 +513,11 @@ class _ComparisonGridPainter({
               ..style = PaintingStyle.stroke
               ..strokeWidth = compact ? 1.3 : 2.1,
           );
-        if (hovered != null) {
-          final pt = _compareData[hovered];
-          _drawCrosshair(canvas, x(pt.date), plotH, [
-            (y(pt.a / pt.b), colorScheme.tertiary),
-          ]);
-        }
 
       case _ComparisonEncoding.indexedPct:
         final base = _compareData[baselineIndex];
-        var lo = -0.35;
-        var hi = 0.65;
-        for (final d in _compareData) {
-          final pa = d.a / base.a - 1;
-          final pb = d.b / base.b - 1;
-          if (pa < lo) lo = pa;
-          if (pb < lo) lo = pb;
-          if (pa > hi) hi = pa;
-          if (pb > hi) hi = pb;
-        }
         final y = scaleLinear(
-          domain: [lo - 0.08, hi + 0.08],
+          domain: _indexedDomain(baselineIndex),
           range: [plotH, 0],
         );
         _drawLinearYAxis(
@@ -542,13 +563,6 @@ class _ComparisonGridPainter({
               ..style = PaintingStyle.stroke
               ..strokeWidth = compact ? 1.3 : 2.1,
           );
-        if (hovered != null) {
-          final pt = _compareData[hovered];
-          _drawCrosshair(canvas, x(pt.date), plotH, [
-            (y(pt.a / base.a - 1), _colorA),
-            (y(pt.b / base.b - 1), _colorB),
-          ]);
-        }
     }
 
     canvas
@@ -585,6 +599,82 @@ class _ComparisonGridPainter({
     );
   }
 
+  @override
+  bool shouldRepaint(covariant _ComparisonGridPainter oldDelegate) =>
+      mode != oldDelegate.mode ||
+      focusedEncoding != oldDelegate.focusedEncoding ||
+      baselineIndex != oldDelegate.baselineIndex ||
+      colorScheme != oldDelegate.colorScheme ||
+      compact != oldDelegate.compact;
+}
+
+/// Hover overlay: the synchronized crosshair and value dots of each panel.
+class _ComparisonCrosshairPainter({
+  required final _ViewMode mode,
+  required final _ComparisonEncoding focusedEncoding,
+  required final int baselineIndex,
+  required final ValueNotifier<int?> hoveredIndex,
+  required final ColorScheme colorScheme,
+}) extends CustomPainter {
+  this : super(repaint: hoveredIndex);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final hovered = hoveredIndex.value;
+    if (hovered == null) return;
+    final pt = _compareData[hovered];
+    final base = _compareData[baselineIndex];
+    final panels = _panelRects(
+      size,
+      mode: mode,
+      focusedEncoding: focusedEncoding,
+      compact: false,
+    );
+    for (final (rect, encoding) in panels) {
+      final (origin, plotW, plotH) = _plotFrame(rect, compact: false);
+      final x = scaleUtc(
+        domain: [_compareData.first.date, _compareData.last.date],
+        range: [0, plotW],
+      );
+      final dots = _dotsFor(encoding, pt, base, plotH);
+      canvas
+        ..save()
+        ..translate(origin.dx, origin.dy);
+      _drawCrosshair(canvas, x(pt.date), plotH, dots);
+      canvas.restore();
+    }
+  }
+
+  /// The value dots of [pt] in the panel of [encoding].
+  List<(double, Color)> _dotsFor(
+    _ComparisonEncoding encoding,
+    _ComparePoint pt,
+    _ComparePoint base,
+    double plotH,
+  ) {
+    switch (encoding) {
+      case _ComparisonEncoding.twoLines:
+        final y = scaleLinear(domain: _twoLinesDomain, range: [plotH, 0]);
+        return [(y(pt.a), _colorA), (y(pt.b), _colorB)];
+      case _ComparisonEncoding.linearDiff:
+        final y = scaleLinear(domain: _diffDomain, range: [plotH, 0]);
+        final d = pt.a - pt.b;
+        return [(y(d), d >= 0 ? _posColor : _negColor)];
+      case _ComparisonEncoding.logRatio:
+        final y = scaleLog(domain: _ratioDomain, range: [plotH, 0]);
+        return [(y(pt.a / pt.b), colorScheme.tertiary)];
+      case _ComparisonEncoding.indexedPct:
+        final y = scaleLinear(
+          domain: _indexedDomain(baselineIndex),
+          range: [plotH, 0],
+        );
+        return [
+          (y(pt.a / base.a - 1), _colorA),
+          (y(pt.b / base.b - 1), _colorB),
+        ];
+    }
+  }
+
   void _drawCrosshair(
     Canvas canvas,
     double cx,
@@ -610,9 +700,10 @@ class _ComparisonGridPainter({
   }
 
   @override
-  bool shouldRepaint(covariant _ComparisonGridPainter oldDelegate) =>
+  bool shouldRepaint(covariant _ComparisonCrosshairPainter oldDelegate) =>
       mode != oldDelegate.mode ||
       focusedEncoding != oldDelegate.focusedEncoding ||
       baselineIndex != oldDelegate.baselineIndex ||
+      hoveredIndex != oldDelegate.hoveredIndex ||
       colorScheme != oldDelegate.colorScheme;
 }

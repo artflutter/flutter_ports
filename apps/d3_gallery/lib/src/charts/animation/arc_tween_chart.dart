@@ -53,30 +53,33 @@ class _ArcTweenThumbnailPainter({required final ColorScheme colorScheme})
     final innerR = outerR * 0.66;
     const sampleAngle = _tau * 0.68;
 
-    final trackArc = arc<double>()
-      ..innerRadiusConst(innerR)
-      ..outerRadiusConst(outerR)
-      ..startAngleConst(0)
-      ..endAngleConst(_tau);
-    final fgArc = arc<double>()
-      ..innerRadiusConst(innerR)
-      ..outerRadiusConst(outerR)
-      ..cornerRadiusConst(4)
-      ..startAngleConst(0)
-      ..endAngle = ((angle) => angle);
-
+    // The ring and the gauge arc are drawn as stroked circle and arc (cheap
+    // analytic shapes) instead of filled `arc()` paths. The round caps stand
+    // in for the 4 px corner radius, inset so the arc keeps its angles.
+    final midR = (innerR + outerR) / 2;
+    final band = outerR - innerR;
+    final center = Offset(size.width / 2, size.height / 2);
+    final capAngle = midR > 0 ? (band / 2) / midR : 0.0;
     canvas
-      ..save()
-      ..translate(size.width / 2, size.height / 2)
-      ..drawPath(
-        trackArc.toUiPath(_tau),
-        Paint()..color = colorScheme.surfaceContainerHighest,
+      ..drawCircle(
+        center,
+        midR,
+        Paint()
+          ..color = colorScheme.surfaceContainerHighest
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = band,
       )
-      ..drawPath(
-        fgArc.toUiPath(sampleAngle),
-        Paint()..color = _gaugeColorInterp(0.68),
-      )
-      ..restore();
+      ..drawArc(
+        Rect.fromCircle(center: center, radius: midR),
+        -math.pi / 2 + capAngle,
+        math.max(0, sampleAngle - 2 * capAngle),
+        false,
+        Paint()
+          ..color = _gaugeColorInterp(0.68)
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = band,
+      );
   }
 
   @override

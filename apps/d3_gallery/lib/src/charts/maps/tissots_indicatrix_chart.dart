@@ -399,7 +399,6 @@ class const TissotsIndicatrixThumbnail({super.key}) extends StatelessWidget {
         radiusDeg: 5.5,
         lambda: 0,
         phi: 0,
-        hoverGeo: null,
         colorScheme: scheme,
         compact: true,
       ),
@@ -585,14 +584,26 @@ class _TissotsIndicatrixPageState() extends State<TissotsIndicatrixPage> {
               },
               child: CustomPaint(
                 size: _lastSize,
-                painter: _TissotPainter(
+                foregroundPainter: _TissotProbePainter(
                   projectionKind: _projectionKind,
                   radiusDeg: _radiusDeg,
                   lambda: _lambda,
                   phi: _phi,
                   hoverGeo: _hoverGeo,
                   colorScheme: scheme,
-                  compact: false,
+                ),
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    size: _lastSize,
+                    painter: _TissotPainter(
+                      projectionKind: _projectionKind,
+                      radiusDeg: _radiusDeg,
+                      lambda: _lambda,
+                      phi: _phi,
+                      colorScheme: scheme,
+                      compact: false,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -611,26 +622,101 @@ class _TissotsIndicatrixPageState() extends State<TissotsIndicatrixPage> {
   }
 }
 
+/// The projected paths of one Tissot frame.
+///
+/// The indicatrix fills are split into two paths by the parity of their
+/// longitude index: only the neighbours of one row can overlap, so no fill
+/// path overlaps itself and the translucent fills keep their alpha. All the
+/// opaque indicatrix outlines are one path.
+final class _TissotGeometry({
+  required final Path sphere,
+  required final Path? graticule,
+  required final Path land,
+  required final Path evenFills,
+  required final Path oddFills,
+  required final Path outlines,
+});
+
+_TissotGeometry _buildGeometry(
+  _TissotProjection kind,
+  Size size, {
+  required double radiusDeg,
+  required double lambda,
+  required double phi,
+  required bool compact,
+}) {
+  final proj = _buildProjection(
+    kind,
+    size,
+    pad: compact ? 6.0 : 22.0,
+    lambda: lambda,
+    phi: phi,
+  );
+  final path = d3g.geoPath(proj);
+  final circleGen = d3g.geoCircle(
+    radius: radiusDeg,
+    precision: compact ? 15 : 8,
+  );
+  final evenFills = Path();
+  final oddFills = Path();
+  final outlines = Path();
+  final centers = _indicatrixCenters(kind);
+  for (var i = 0; i < centers.length; i++) {
+    circleGen.center = centers[i];
+    final uiPath = path.toUiPath(circleGen());
+    (i.isEven ? evenFills : oddFills).addPath(uiPath, Offset.zero);
+    outlines.addPath(uiPath, Offset.zero);
+  }
+  return _TissotGeometry(
+    sphere: path.toUiPath(_sphere),
+    // The thumbnail drops the faint sub-pixel graticule.
+    graticule: compact ? null : path.toUiPath(_graticule),
+    land: path.toUiPath(_worldLand),
+    evenFills: evenFills,
+    oddFills: oddFills,
+    outlines: outlines,
+  );
+}
+
 class _TissotPainter({
   required final _TissotProjection projectionKind,
   required final double radiusDeg,
   required final double lambda,
   required final double phi,
-  required final d3g.GeoPosition? hoverGeo,
   required final ColorScheme colorScheme,
   required final bool compact,
 }) extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final pad = compact ? 6.0 : 22.0;
-    final proj = _buildProjection(
+  static Size? _compactSize;
+  static _TissotGeometry? _compactGeometry;
+
+  _TissotGeometry _geometry(Size size) {
+    if (!compact) {
+      return _buildGeometry(
+        projectionKind,
+        size,
+        radiusDeg: radiusDeg,
+        lambda: lambda,
+        phi: phi,
+        compact: false,
+      );
+    }
+    // The thumbnail has fixed inputs: its paths depend on the size only.
+    final cached = _compactGeometry;
+    if (cached != null && _compactSize == size) return cached;
+    _compactSize = size;
+    return _compactGeometry = _buildGeometry(
       projectionKind,
       size,
-      pad: pad,
+      radiusDeg: radiusDeg,
       lambda: lambda,
       phi: phi,
+      compact: true,
     );
-    final path = d3g.geoPath(proj);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final geometry = _geometry(size);
     final dark = colorScheme.brightness == Brightness.dark;
 
     final oceanColor = dark ? const Color(0xFF0F2036) : const Color(0xFFE0F2FE);
@@ -646,90 +732,113 @@ class _TissotPainter({
         ? const Color(0xFFFDA4AF)
         : const Color(0xFFB91C1C);
 
-    final spherePath = path.toUiPath(_sphere);
-    canvas
-      ..save()
-      ..clipPath(spherePath)
-      ..drawPath(spherePath, Paint()..color = oceanColor)
-      ..drawPath(
-        path.toUiPath(_graticule),
+    final spherePath = geometry.sphere;
+    // The projection already clips each geometry to the sphere; the thumbnail
+    // skips the path clip, which only trims sub-pixel stroke overhangs.
+    if (!compact) {
+      canvas
+        ..save()
+        ..clipPath(spherePath);
+    }
+    canvas.drawPath(spherePath, Paint()..color = oceanColor);
+    if (geometry.graticule case final graticule?) {
+      canvas.drawPath(
+        graticule,
         Paint()
           ..color = gratColor
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.45 : 0.7,
+          ..strokeWidth = 0.7,
       );
+    }
 
-    final landPath = path.toUiPath(_worldLand);
+    final fillPaint = Paint()..color = circleFill;
     canvas
-      ..drawPath(landPath, Paint()..color = landFill)
+      ..drawPath(geometry.land, Paint()..color = landFill)
       ..drawPath(
-        landPath,
+        geometry.land,
         Paint()
           ..color = landStroke
           ..style = PaintingStyle.stroke
           ..strokeWidth = compact ? 0.5 : 0.85,
-      );
-
-    final circleGen = d3g.geoCircle(
-      radius: radiusDeg,
-      precision: compact ? 15 : 8,
-    );
-    final fillPaint = Paint()..color = circleFill;
-    final strokePaint = Paint()
-      ..color = circleStroke
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = compact ? 0.65 : 1.05;
-
-    final centers = _indicatrixCenters(projectionKind);
-    for (final center in centers) {
-      circleGen.center = center;
-      final poly = circleGen();
-      final uiPath = path.toUiPath(poly);
-      canvas
-        ..drawPath(uiPath, fillPaint)
-        ..drawPath(uiPath, strokePaint);
-    }
-
-    if (!compact) {
-      if (hoverGeo case final hovered?) {
-        circleGen.center = hovered;
-        final probePath = path.toUiPath(circleGen());
-        canvas
-          ..drawPath(
-            probePath,
-            Paint()..color = colorScheme.primary.withValues(alpha: 0.32),
-          )
-          ..drawPath(
-            probePath,
-            Paint()
-              ..color = colorScheme.primary
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 2,
-          );
-        final pt = proj(hovered);
-        if (pt != null) {
-          canvas.drawCircle(
-            Offset(pt.$1, pt.$2),
-            3.5,
-            Paint()..color = colorScheme.primary,
-          );
-        }
-      }
-    }
-
-    canvas
-      ..restore()
+      )
+      ..drawPath(geometry.evenFills, fillPaint)
+      ..drawPath(geometry.oddFills, fillPaint)
       ..drawPath(
-        spherePath,
+        geometry.outlines,
         Paint()
-          ..color = colorScheme.onSurface.withValues(alpha: 0.42)
+          ..color = circleStroke
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.9 : 1.3,
+          ..strokeWidth = compact ? 0.65 : 1.05,
       );
+
+    if (!compact) canvas.restore();
+    canvas.drawPath(
+      spherePath,
+      Paint()
+        ..color = colorScheme.onSurface.withValues(alpha: 0.42)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = compact ? 0.9 : 1.3,
+    );
   }
 
   @override
   bool shouldRepaint(covariant _TissotPainter oldDelegate) =>
+      projectionKind != oldDelegate.projectionKind ||
+      radiusDeg != oldDelegate.radiusDeg ||
+      lambda != oldDelegate.lambda ||
+      phi != oldDelegate.phi ||
+      compact != oldDelegate.compact ||
+      colorScheme != oldDelegate.colorScheme;
+}
+
+/// The hover probe of the page: a separate layer, so a hover repaints only
+/// the probe and not the map.
+class _TissotProbePainter({
+  required final _TissotProjection projectionKind,
+  required final double radiusDeg,
+  required final double lambda,
+  required final double phi,
+  required final d3g.GeoPosition? hoverGeo,
+  required final ColorScheme colorScheme,
+}) extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final hovered = hoverGeo;
+    if (hovered == null) return;
+    final proj = _buildProjection(
+      projectionKind,
+      size,
+      pad: 22,
+      lambda: lambda,
+      phi: phi,
+    );
+    final circleGen = d3g.geoCircle(radius: radiusDeg, precision: 8)
+      ..center = hovered;
+    final probePath = d3g.geoPath(proj).toUiPath(circleGen());
+    canvas
+      ..drawPath(
+        probePath,
+        Paint()..color = colorScheme.primary.withValues(alpha: 0.32),
+      )
+      ..drawPath(
+        probePath,
+        Paint()
+          ..color = colorScheme.primary
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+    final pt = proj(hovered);
+    if (pt != null) {
+      canvas.drawCircle(
+        Offset(pt.$1, pt.$2),
+        3.5,
+        Paint()..color = colorScheme.primary,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _TissotProbePainter oldDelegate) =>
       projectionKind != oldDelegate.projectionKind ||
       radiusDeg != oldDelegate.radiusDeg ||
       lambda != oldDelegate.lambda ||

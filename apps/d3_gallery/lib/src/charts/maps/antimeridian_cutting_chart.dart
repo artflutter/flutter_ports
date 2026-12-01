@@ -426,6 +426,141 @@ class _AntimeridianCuttingPageState() extends State<AntimeridianCuttingPage> {
   }
 }
 
+/// The projected paths of one frame of the map.
+final class _CutPaths({
+  required final Path sphere,
+  required final bool rectangular,
+  required final Path graticule,
+  required final Path land,
+  required final Path crossings,
+  required final Path band,
+  required final Path meridian,
+  required final Path seams,
+});
+
+/// The thumbnail paths by size: the thumbnail never rotates, so its six
+/// copies project the map once.
+final Map<Size, _CutPaths> _thumbnailPaths = <Size, _CutPaths>{};
+
+_CutPaths _thumbnailCutPaths(Size size) {
+  final cached = _thumbnailPaths[size];
+  if (cached != null) return cached;
+  if (_thumbnailPaths.length > 8) _thumbnailPaths.clear();
+  return _thumbnailPaths[size] = _buildCutPaths(
+    size,
+    mode: _CutProjMode.equirectangular,
+    lambda: 0,
+    compact: true,
+  );
+}
+
+_CutPaths _buildCutPaths(
+  Size size, {
+  required _CutProjMode mode,
+  required double lambda,
+  required bool compact,
+}) {
+  final padH = compact ? 6.0 : 28.0;
+  final padV = compact ? 6.0 : 22.0;
+  final w = math.max<double>(20, size.width - padH * 2);
+  final h = math.max<double>(20, size.height - padV * 2);
+  final clipRect = Rect.fromLTWH(padH, padV, w, h);
+  final extent = ((padH, padV), (padH + w, padV + h));
+
+  final d3g.GeoProjection proj;
+  switch (mode) {
+    case _CutProjMode.equirectangular:
+      proj = d3g.geoEquirectangular()
+        ..rotate = (lambda, 0, 0)
+        ..fitExtent(extent, _sphere);
+    case _CutProjMode.naturalEarth1:
+      proj = d3g.geoNaturalEarth1()
+        ..rotate = (lambda, 0, 0)
+        ..fitExtent(extent, _sphere);
+    case _CutProjMode.mercator:
+      proj = d3g.geoMercator()
+        ..rotate = (lambda, 0, 0)
+        ..fitExtent(extent, _mercatorBox)
+        ..clipExtent = extent;
+  }
+
+  final geoPath = d3g.geoPath(proj);
+  final crossings = Path();
+  for (final poly in <d3g.GeoPolygon>[
+    _antarctica,
+    _chukotkaCrossing,
+    _fijiCrossing,
+  ]) {
+    crossings.addPath(geoPath.toUiPath(poly), Offset.zero);
+  }
+  // Both ±180° seams as dashes of one path.
+  final seams = Path();
+  _addSeamDashes(seams, proj, mode, lambda, -180 + 1e-4);
+  _addSeamDashes(seams, proj, mode, lambda, 180 - 1e-4);
+  return _CutPaths(
+    sphere: mode == _CutProjMode.mercator
+        ? (Path()..addRect(clipRect))
+        : geoPath.toUiPath(_sphere),
+    // The equirectangular and Mercator frames are rectangles: a rect clip.
+    rectangular: mode != _CutProjMode.naturalEarth1,
+    graticule: compact ? Path() : geoPath.toUiPath(_graticule),
+    land: geoPath.toUiPath(_continents),
+    crossings: crossings,
+    band: geoPath.toUiPath(_crossingGreatCircleBand),
+    meridian: geoPath.toUiPath(_meridian180),
+    seams: seams,
+  );
+}
+
+/// Adds the dashes of the projected cut seam at [rotatedLon] to [target].
+void _addSeamDashes(
+  Path target,
+  d3g.GeoProjection proj,
+  _CutProjMode mode,
+  double lambda,
+  double rotatedLon,
+) {
+  // Convert rotated antimeridian back to geographic longitude so proj maps
+  // it directly onto the left/right cutting seam.
+  var geoLon = rotatedLon - lambda;
+  while (geoLon > 180) {
+    geoLon -= 360;
+  }
+  while (geoLon < -180) {
+    geoLon += 360;
+  }
+  final maxLat = mode == _CutProjMode.mercator ? 78.0 : 89.5;
+  final pts = <Offset>[];
+  for (var lat = -maxLat; lat <= maxLat; lat += 3) {
+    final p = proj((geoLon, lat));
+    if (p != null && p.$1.isFinite && p.$2.isFinite) {
+      pts.add(Offset(p.$1, p.$2));
+    }
+  }
+  if (pts.length < 2) return;
+
+  // Dashed seam line.
+  const dash = 6.0;
+  const gap = 4.0;
+  for (var i = 0; i < pts.length - 1; ++i) {
+    final a = pts[i];
+    final b = pts[i + 1];
+    final dist = (b - a).distance;
+    if (dist > 80 || dist < 0.1) continue;
+    var d = 0.0;
+    while (d < dist) {
+      final t0 = d / dist;
+      final t1 = math.min<double>(1, (d + dash) / dist);
+      final p0 = Offset.lerp(a, b, t0)!;
+      final p1 = Offset.lerp(a, b, t1)!;
+      target
+        ..moveTo(p0.dx, p0.dy)
+        ..lineTo(p1.dx, p1.dy);
+      d += dash + gap;
+    }
+  }
+}
+
 class _AntimeridianCuttingPainter({
   required final _CutProjMode mode,
   required final double lambda,
@@ -436,34 +571,10 @@ class _AntimeridianCuttingPainter({
   @override
   void paint(Canvas canvas, Size size) {
     final dark = colorScheme.brightness == Brightness.dark;
-    final padH = compact ? 6.0 : 28.0;
-    final padV = compact ? 6.0 : 22.0;
-    final w = math.max<double>(20, size.width - padH * 2);
-    final h = math.max<double>(20, size.height - padV * 2);
-    final clipRect = Rect.fromLTWH(padH, padV, w, h);
-    final extent = ((padH, padV), (padH + w, padV + h));
-
-    final d3g.GeoProjection proj;
-    switch (mode) {
-      case _CutProjMode.equirectangular:
-        proj = d3g.geoEquirectangular()
-          ..rotate = (lambda, 0, 0)
-          ..fitExtent(extent, _sphere);
-      case _CutProjMode.naturalEarth1:
-        proj = d3g.geoNaturalEarth1()
-          ..rotate = (lambda, 0, 0)
-          ..fitExtent(extent, _sphere);
-      case _CutProjMode.mercator:
-        proj = d3g.geoMercator()
-          ..rotate = (lambda, 0, 0)
-          ..fitExtent(extent, _mercatorBox)
-          ..clipExtent = extent;
-    }
-
-    final geoPath = d3g.geoPath(proj);
-    final spherePath = mode == _CutProjMode.mercator
-        ? (Path()..addRect(clipRect))
-        : geoPath.toUiPath(_sphere);
+    final paths = compact
+        ? _thumbnailCutPaths(size)
+        : _buildCutPaths(size, mode: mode, lambda: lambda, compact: false);
+    final spherePath = paths.sphere;
 
     final oceanColor = dark ? const Color(0xFF0F1B2D) : const Color(0xFFF1F5F9);
     final landColor = dark ? const Color(0xFF334155) : const Color(0xFFCBD5E1);
@@ -475,60 +586,62 @@ class _AntimeridianCuttingPainter({
         ? const Color(0xFFA78BFA)
         : const Color(0xFF7C3AED);
 
-    canvas
-      ..save()
-      ..clipPath(spherePath)
-      ..drawPath(spherePath, Paint()..color = oceanColor)
-      ..drawPath(
-        geoPath.toUiPath(_graticule),
+    canvas.save();
+    if (paths.rectangular) {
+      canvas.clipRect(spherePath.getBounds());
+    } else {
+      canvas.clipPath(spherePath);
+    }
+    canvas.drawPath(spherePath, Paint()..color = oceanColor);
+    // The graticule and the coast outline are thin separators: a thumbnail
+    // leaves them out.
+    if (!compact) {
+      canvas.drawPath(
+        paths.graticule,
         Paint()
           ..color = (dark ? Colors.white : const Color(0xFF64748B)).withValues(
             alpha: 0.2,
           )
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.4 : 0.65,
+          ..strokeWidth = 0.65,
       );
+    }
 
     // Base continents.
-    final landPath = geoPath.toUiPath(_continents);
-    canvas
-      ..drawPath(landPath, Paint()..color = landColor)
-      ..drawPath(
-        landPath,
+    canvas.drawPath(paths.land, Paint()..color = landColor);
+    if (!compact) {
+      canvas.drawPath(
+        paths.land,
         Paint()
           ..color = colorScheme.surface.withValues(alpha: 0.7)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.4 : 0.8,
+          ..strokeWidth = 0.8,
       );
+    }
 
     // Highlighted crossing polygons: Antarctica, Chukotka, Fiji.
-    final crossingFill = Paint()..color = cutPolyColor.withValues(alpha: 0.62);
-    final crossingStroke = Paint()
-      ..color = cutPolyColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = compact ? 0.8 : 1.5;
-
-    for (final poly in <d3g.GeoPolygon>[
-      _antarctica,
-      _chukotkaCrossing,
-      _fijiCrossing,
-    ]) {
-      final p = geoPath.toUiPath(poly);
-      canvas
-        ..drawPath(p, crossingFill)
-        ..drawPath(p, crossingStroke);
-    }
+    canvas
+      ..drawPath(
+        paths.crossings,
+        Paint()..color = cutPolyColor.withValues(alpha: 0.62),
+      )
+      ..drawPath(
+        paths.crossings,
+        Paint()
+          ..color = cutPolyColor
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = compact ? 0.8 : 1.5,
+      );
 
     // Highlighted spherical great-circle cap centered on 180°.
     if (showGreatCircle) {
-      final bandPath = geoPath.toUiPath(_crossingGreatCircleBand);
       canvas
         ..drawPath(
-          bandPath,
+          paths.band,
           Paint()..color = circleColor.withValues(alpha: 0.36),
         )
         ..drawPath(
-          bandPath,
+          paths.band,
           Paint()
             ..color = circleColor
             ..style = PaintingStyle.stroke
@@ -540,7 +653,7 @@ class _AntimeridianCuttingPainter({
     // followed by restoring the sphere clip and stroking the outline.
     canvas
       ..drawPath(
-        geoPath.toUiPath(_meridian180),
+        paths.meridian,
         Paint()
           ..color = (dark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7))
               .withValues(alpha: 0.85)
@@ -554,12 +667,17 @@ class _AntimeridianCuttingPainter({
           ..color = colorScheme.onSurface.withValues(alpha: 0.38)
           ..style = PaintingStyle.stroke
           ..strokeWidth = compact ? 0.8 : 1.15,
+      )
+      // Highlighted ±180° projected antimeridian seam curves (left and right
+      // cut boundaries of the projection).
+      ..drawPath(
+        paths.seams,
+        Paint()
+          ..color = seamColor
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = compact ? 1.4 : 2.3
+          ..strokeCap = StrokeCap.round,
       );
-
-    // Highlighted ±180° projected antimeridian seam curves (left and right cut
-    // boundaries of the projection).
-    _paintSeamCurve(canvas, proj, -180 + 1e-4, seamColor);
-    _paintSeamCurve(canvas, proj, 180 - 1e-4, seamColor);
 
     if (!compact) {
       final sphereBounds = spherePath.getBounds();
@@ -575,55 +693,6 @@ class _AntimeridianCuttingPainter({
         Offset(sphereBounds.right - 32, sphereBounds.top + 14),
         seamColor,
       );
-    }
-  }
-
-  void _paintSeamCurve(
-    Canvas canvas,
-    d3g.GeoProjection proj,
-    double rotatedLon,
-    Color seamColor,
-  ) {
-    // Convert rotated antimeridian back to geographic longitude so proj maps
-    // it directly onto the left/right cutting seam.
-    var geoLon = rotatedLon - lambda;
-    while (geoLon > 180) {
-      geoLon -= 360;
-    }
-    while (geoLon < -180) {
-      geoLon += 360;
-    }
-    final maxLat = mode == _CutProjMode.mercator ? 78.0 : 89.5;
-    final pts = <Offset>[];
-    for (var lat = -maxLat; lat <= maxLat; lat += 3) {
-      final p = proj((geoLon, lat));
-      if (p != null && p.$1.isFinite && p.$2.isFinite) {
-        pts.add(Offset(p.$1, p.$2));
-      }
-    }
-    if (pts.length < 2) return;
-
-    final paint = Paint()
-      ..color = seamColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = compact ? 1.4 : 2.3
-      ..strokeCap = StrokeCap.round;
-
-    // Draw dashed seam line.
-    const dash = 6.0;
-    const gap = 4.0;
-    for (var i = 0; i < pts.length - 1; ++i) {
-      final a = pts[i];
-      final b = pts[i + 1];
-      final dist = (b - a).distance;
-      if (dist > 80 || dist < 0.1) continue;
-      var d = 0.0;
-      while (d < dist) {
-        final t0 = d / dist;
-        final t1 = math.min<double>(1, (d + dash) / dist);
-        canvas.drawLine(Offset.lerp(a, b, t0)!, Offset.lerp(a, b, t1)!, paint);
-        d += dash + gap;
-      }
     }
   }
 

@@ -1,8 +1,11 @@
 // Original code, not ported from D3: main Observable-style gallery browser.
 
+import 'dart:async';
+
 import 'package:d3_gallery/src/gallery_model.dart';
 import 'package:d3_gallery/src/widgets/device_pixel_scroll.dart';
 import 'package:d3_gallery/src/widgets/gallery_card.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Main gallery landing screen modeled after `observablehq.com/@d3/gallery`.
@@ -182,7 +185,8 @@ class _GalleryHomePageState() extends State<GalleryHomePage> {
               ],
               Expanded(
                 child: DevicePixelScroll(
-                  child: CustomScrollView(
+                  child: _PremountScrollView(
+                    resetKey: (_selectedCategory, _selectedModule, _query),
                     slivers: [
                       if (!wide)
                         SliverToBoxAdapter(
@@ -824,4 +828,84 @@ class const _EmptyResults({required final VoidCallback onClear})
       ),
     );
   }
+}
+
+/// The gallery scroll view. While the user does not scroll, it mounts the
+/// cards below the view a few at a time (the cards stay alive), so that a
+/// later scroll mounts no card: a card mount lays out five text paragraphs
+/// and records its thumbnail, 4-8 ms on a phone.
+class const _PremountScrollView({
+  required final List<Widget> slivers,
+  required final Object resetKey,
+}) extends StatefulWidget {
+  @override
+  State<_PremountScrollView> createState() => _PremountScrollViewState();
+}
+
+class _PremountScrollViewState() extends State<_PremountScrollView> {
+  /// The cache extent of the scroll view while no premount runs.
+  static const double _baseExtent = 250;
+
+  /// The growth of the cache extent at each premount frame: about one row
+  /// of cards.
+  static const double _step = 300;
+
+  double _extent = _baseExtent;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _schedule(const Duration(milliseconds: 600));
+  }
+
+  @override
+  void didUpdateWidget(_PremountScrollView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.resetKey != widget.resetKey) {
+      _extent = _baseExtent;
+      _schedule(const Duration(milliseconds: 600));
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _schedule(Duration delay) {
+    _timer?.cancel();
+    _timer = Timer(delay, _premountStep);
+  }
+
+  void _premountStep() {
+    if (!mounted) return;
+    final controller = PrimaryScrollController.maybeOf(context);
+    if (controller == null || !controller.hasClients) {
+      _schedule(const Duration(milliseconds: 200));
+      return;
+    }
+    final position = controller.position;
+    if (position.isScrollingNotifier.value) {
+      _schedule(const Duration(milliseconds: 250));
+      return;
+    }
+    if (_extent >= position.maxScrollExtent - position.pixels + _step) {
+      // Each card is built and kept alive: back to the small cache extent,
+      // so that a scroll frame lays out only the cards near the view.
+      if (_extent != _baseExtent) setState(() => _extent = _baseExtent);
+      return;
+    }
+    setState(() => _extent += _step);
+    SchedulerBinding.instance.addPostFrameCallback(
+      (_) => _schedule(Duration.zero),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => CustomScrollView(
+    scrollCacheExtent: ScrollCacheExtent.pixels(_extent),
+    slivers: widget.slivers,
+  );
 }

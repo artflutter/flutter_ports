@@ -142,6 +142,50 @@ List<_LunarDay> _buildYearCalendar(int year) {
   return out;
 }
 
+/// Appends the lit part of a moon disc at [center] with [radius] for synodic
+/// [phase] in `[0, 1)` (0 = New, 0.25 = First, 0.5 = Full, 0.75 = Last) to
+/// [path] as one closed contour (nothing near New Moon).
+void _addMoonLit(
+  Path path, {
+  required Offset center,
+  required double radius,
+  required double phase,
+  required bool southernHemisphere,
+}) {
+  // Flip left/right illumination for Southern Hemisphere viewers.
+  final effectivePhase = southernHemisphere ? (1.0 - phase) % 1.0 : phase;
+  if (effectivePhase <= 0.008 || effectivePhase >= 0.992) return;
+
+  if ((effectivePhase - 0.5).abs() < 0.008) {
+    path.addOval(Rect.fromCircle(center: center, radius: radius));
+    return;
+  }
+  final top = Offset(center.dx, center.dy - radius);
+  final bottom = Offset(center.dx, center.dy + radius);
+  final waxing = effectivePhase <= 0.5;
+  final rx = radius * math.cos(effectivePhase * math.pi * 2).abs();
+
+  path
+    ..moveTo(top.dx, top.dy)
+    ..arcToPoint(bottom, radius: Radius.circular(radius), clockwise: waxing);
+
+  if (rx < 0.15) {
+    path.lineTo(top.dx, top.dy);
+  } else {
+    // Crescent curves toward the outer lit limb; gibbous curves away.
+    final isGibbous = effectivePhase > 0.25 && effectivePhase < 0.75;
+    final terminatorClockwise = waxing ? isGibbous : !isGibbous;
+    path.arcToPoint(
+      top,
+      radius: Radius.elliptical(rx, radius),
+      clockwise: terminatorClockwise,
+    );
+  }
+  path.close();
+}
+
+double _moonRimWidth(double radius) => math.max<double>(0.55, radius * 0.08);
+
 /// Draws a crisp 3D-projected moon disc at [center] with [radius] for synodic
 /// [phase] in `[0, 1)` (0 = New, 0.25 = First, 0.5 = Full, 0.75 = Last).
 void _drawMoonDisc({
@@ -159,42 +203,22 @@ void _drawMoonDisc({
 
   // Flip left/right illumination for Southern Hemisphere viewers.
   final effectivePhase = southernHemisphere ? (1.0 - phase) % 1.0 : phase;
-
   if (effectivePhase > 0.008 && effectivePhase < 0.992) {
     final litPaint = Paint()
       ..color = litColor
       ..isAntiAlias = true;
-
     if ((effectivePhase - 0.5).abs() < 0.008) {
       canvas.drawCircle(center, radius, litPaint);
     } else {
-      final top = Offset(center.dx, center.dy - radius);
-      final bottom = Offset(center.dx, center.dy + radius);
-      final waxing = effectivePhase <= 0.5;
-      final rx = radius * math.cos(effectivePhase * math.pi * 2).abs();
-
-      final path = Path()
-        ..moveTo(top.dx, top.dy)
-        ..arcToPoint(
-          bottom,
-          radius: Radius.circular(radius),
-          clockwise: waxing,
-        );
-
-      if (rx < 0.15) {
-        path.lineTo(top.dx, top.dy);
-      } else {
-        // Crescent curves toward the outer lit limb; gibbous curves away.
-        final isGibbous = effectivePhase > 0.25 && effectivePhase < 0.75;
-        final terminatorClockwise = waxing ? isGibbous : !isGibbous;
-        path.arcToPoint(
-          top,
-          radius: Radius.elliptical(rx, radius),
-          clockwise: terminatorClockwise,
-        );
-      }
-      path.close();
-      canvas.drawPath(path, litPaint);
+      final lit = Path();
+      _addMoonLit(
+        lit,
+        center: center,
+        radius: radius,
+        phase: phase,
+        southernHemisphere: southernHemisphere,
+      );
+      canvas.drawPath(lit, litPaint);
     }
   }
 
@@ -204,9 +228,51 @@ void _drawMoonDisc({
     Paint()
       ..color = rimColor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = math.max<double>(0.55, radius * 0.08),
+      ..strokeWidth = _moonRimWidth(radius),
   );
 }
+
+const Color _moonLitColor = Color(0xFFFEF3C7);
+const Color _moonDarkColor = Color(0xFF232F46);
+const Color _moonFullRingColor = Color(0xFFF59E0B);
+const Color _moonNewRingColor = Color(0xFF60A5FA);
+final Color _moonRimColor = const Color(0xFF64748B).withValues(alpha: 0.48);
+
+/// The grid of the full calendar at one size.
+final class _CalendarGrid(
+  final double leftPad,
+  final double topPad,
+  final double gridW,
+  final double cellW,
+  final double cellH,
+  final double moonR,
+) {
+  factory of(Size size) {
+    const leftPad = 46.0;
+    const rightPad = 16.0;
+    const topPad = 32.0;
+    const bottomPad = 14.0;
+    final gridW = math.max<double>(60, size.width - leftPad - rightPad);
+    final gridH = math.max<double>(60, size.height - topPad - bottomPad);
+    final cellW = gridW / 31;
+    final cellH = gridH / 12;
+    final moonR = math.max<double>(3.5, math.min(cellW, cellH) * 0.36);
+    return _CalendarGrid(leftPad, topPad, gridW, cellW, cellH, moonR);
+  }
+
+  Offset center(_LunarDay d) =>
+      Offset(leftPad + (d.day - 0.5) * cellW, topPad + (d.month - 0.5) * cellH);
+}
+
+/// The merged discs of the static thumbnail at one size.
+final class _CompactMoons(
+  final Path dark,
+  final Path lit,
+  final Path fullRings,
+  final Path newRings,
+);
+
+final Map<Size, _CompactMoons> _compactMoonsCache = {};
 
 final List<_LunarDay> _thumbDays = _buildYearCalendar(2026);
 
@@ -224,7 +290,6 @@ class const PhasesOfTheMoonThumbnail({super.key}) extends StatelessWidget {
         year: 2026,
         hemisphere: _Hemisphere.northern,
         highlightExtremes: true,
-        hoveredDay: null,
         colorScheme: scheme,
         compact: true,
       ),
@@ -250,7 +315,16 @@ class _PhasesOfTheMoonPageState() extends State<PhasesOfTheMoonPage> {
   _Hemisphere _hemisphere = _Hemisphere.northern;
   bool _highlightExtremes = true;
   late List<_LunarDay> _days = _buildYearCalendar(_year);
-  _LunarDay? _hoveredDay;
+
+  /// The hovered day: a pointer move repaints the hover layer and the readout
+  /// only, not the page.
+  final ValueNotifier<_LunarDay?> _hoveredDay = ValueNotifier<_LunarDay?>(null);
+
+  @override
+  void dispose() {
+    _hoveredDay.dispose();
+    super.dispose();
+  }
 
   void _setYear(int next) {
     final clamped = next.clamp(_minYear, _maxYear);
@@ -258,13 +332,13 @@ class _PhasesOfTheMoonPageState() extends State<PhasesOfTheMoonPage> {
     setState(() {
       _year = clamped;
       _days = _buildYearCalendar(_year);
-      _hoveredDay = null;
     });
+    _hoveredDay.value = null;
   }
 
   void _hitTest(Offset? pos, Size size) {
     if (pos == null) {
-      if (_hoveredDay != null) setState(() => _hoveredDay = null);
+      _hoveredDay.value = null;
       return;
     }
     const leftPad = 46.0;
@@ -279,7 +353,7 @@ class _PhasesOfTheMoonPageState() extends State<PhasesOfTheMoonPage> {
     final col = ((pos.dx - leftPad) / cellW).floor();
     final row = ((pos.dy - topPad) / cellH).floor();
     if (col < 0 || col >= 31 || row < 0 || row >= 12) {
-      if (_hoveredDay != null) setState(() => _hoveredDay = null);
+      _hoveredDay.value = null;
       return;
     }
 
@@ -292,9 +366,7 @@ class _PhasesOfTheMoonPageState() extends State<PhasesOfTheMoonPage> {
         break;
       }
     }
-    if (match != _hoveredDay) {
-      setState(() => _hoveredDay = match);
-    }
+    _hoveredDay.value = match;
   }
 
   @override
@@ -306,24 +378,22 @@ class _PhasesOfTheMoonPageState() extends State<PhasesOfTheMoonPage> {
     final fullCount = _days.where((d) => d.isFullMoon).length;
     final newCount = _days.where((d) => d.isNewMoon).length;
 
-    String readoutText;
-    if (_hoveredDay case final h?) {
-      final mm = h.month.toString().padLeft(2, '0');
-      final dd = h.day.toString().padLeft(2, '0');
-      final wd = _weekdayNames[h.date.weekday - 1];
-      final name = _phaseName(
-        h.phase,
-        isFull: h.isFullMoon,
-        isNew: h.isNewMoon,
-      );
-      final illumPct = (h.illumination * 100).toStringAsFixed(1);
-      final ageStr = h.ageDays.toStringAsFixed(1);
-      readoutText =
-          '$_year-$mm-$dd ($wd) · $name · '
-          'Illumination: $illumPct% · Lunar age: $ageStr d';
-    } else {
-      readoutText =
-          'Hover or tap any moon disc · $_year has $fullCount Full Moons '
+    String readoutText(_LunarDay? hovered) {
+      if (hovered case final h?) {
+        final mm = h.month.toString().padLeft(2, '0');
+        final dd = h.day.toString().padLeft(2, '0');
+        final wd = _weekdayNames[h.date.weekday - 1];
+        final name = _phaseName(
+          h.phase,
+          isFull: h.isFullMoon,
+          isNew: h.isNewMoon,
+        );
+        final illumPct = (h.illumination * 100).toStringAsFixed(1);
+        final ageStr = h.ageDays.toStringAsFixed(1);
+        return '$_year-$mm-$dd ($wd) · $name · '
+            'Illumination: $illumPct% · Lunar age: $ageStr d';
+      }
+      return 'Hover or tap any moon disc · $_year has $fullCount Full Moons '
           'and $newCount New Moons (synodic period 29.53 d)';
     }
 
@@ -403,10 +473,15 @@ class _PhasesOfTheMoonPageState() extends State<PhasesOfTheMoonPage> {
           ),
         ],
       ),
-      readout: Text(
-        readoutText,
-        style: Theme.of(context).textTheme.bodySmall
-            ?.copyWith(fontFamily: 'monospace', color: scheme.onSurfaceVariant),
+      readout: ValueListenableBuilder<_LunarDay?>(
+        valueListenable: _hoveredDay,
+        builder: (context, hovered, _) => Text(
+          readoutText(hovered),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            fontFamily: 'monospace',
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
       ),
       chart: LayoutBuilder(
         builder: (context, constraints) {
@@ -423,9 +498,13 @@ class _PhasesOfTheMoonPageState() extends State<PhasesOfTheMoonPage> {
                   year: _year,
                   hemisphere: _hemisphere,
                   highlightExtremes: _highlightExtremes,
-                  hoveredDay: _hoveredDay,
                   colorScheme: scheme,
                   compact: false,
+                ),
+                foregroundPainter: _MoonHoverPainter(
+                  hoveredDay: _hoveredDay,
+                  hemisphere: _hemisphere,
+                  highlightExtremes: _highlightExtremes,
                 ),
               ),
             ),
@@ -442,12 +521,12 @@ class _PhasesOfTheMoonPageState() extends State<PhasesOfTheMoonPage> {
   }
 }
 
+/// Paints the calendar; the hovered day is [_MoonHoverPainter].
 class _MoonCalendarPainter({
   required final List<_LunarDay> days,
   required final int year,
   required final _Hemisphere hemisphere,
   required final bool highlightExtremes,
-  required final _LunarDay? hoveredDay,
   required final ColorScheme colorScheme,
   required final bool compact,
 }) extends CustomPainter {
@@ -455,37 +534,18 @@ class _MoonCalendarPainter({
   void paint(Canvas canvas, Size size) {
     final dark = colorScheme.brightness == Brightness.dark;
     final bgColor = dark ? const Color(0xFF0A101F) : const Color(0xFF141C2E);
-    const litColor = Color(0xFFFEF3C7);
-    const darkMoonColor = Color(0xFF232F46);
-    final rimColor = const Color(0xFF64748B).withValues(alpha: 0.48);
-    const fullRingColor = Color(0xFFF59E0B);
-    const newRingColor = Color(0xFF60A5FA);
     const labelColor = Color(0xFFCBD5E1);
 
     canvas.drawRect(Offset.zero & size, Paint()..color = bgColor);
 
     if (compact) {
-      _paintCompact(
-        canvas: canvas,
-        size: size,
-        litColor: litColor,
-        darkMoonColor: darkMoonColor,
-        rimColor: rimColor,
-        fullRingColor: fullRingColor,
-        newRingColor: newRingColor,
-      );
+      _paintCompact(canvas, size);
       return;
     }
 
-    const leftPad = 46.0;
-    const rightPad = 16.0;
-    const topPad = 32.0;
-    const bottomPad = 14.0;
-    final gridW = math.max<double>(60, size.width - leftPad - rightPad);
-    final gridH = math.max<double>(60, size.height - topPad - bottomPad);
-    final cellW = gridW / 31;
-    final cellH = gridH / 12;
-    final moonR = math.max<double>(3.5, math.min(cellW, cellH) * 0.36);
+    final grid = _CalendarGrid.of(size);
+    final _CalendarGrid(:leftPad, :topPad, :gridW, :cellW, :cellH, :moonR) =
+        grid;
 
     // Column day numbers (1..31) — hide even labels on very narrow layouts.
     final dayStep = cellW < 19 ? 2 : 1;
@@ -529,72 +589,52 @@ class _MoonCalendarPainter({
     }
 
     final isSouthern = hemisphere == _Hemisphere.southern;
-
     for (final d in days) {
-      final cx = leftPad + (d.day - 0.5) * cellW;
-      final cy = topPad + (d.month - 0.5) * cellH;
-      final center = Offset(cx, cy);
-      final isHovered =
-          hoveredDay != null &&
-          hoveredDay!.month == d.month &&
-          hoveredDay!.day == d.day;
-
-      if (isHovered) {
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromCenter(
-              center: center,
-              width: cellW - 1,
-              height: cellH - 1,
-            ),
-            const Radius.circular(6),
-          ),
-          Paint()..color = Colors.white.withValues(alpha: 0.14),
-        );
-      }
-
-      if (highlightExtremes && d.isFullMoon) {
-        canvas.drawCircle(
-          center,
-          moonR + 2.6,
-          Paint()
-            ..color = fullRingColor.withValues(alpha: 0.85)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.4,
-        );
-      } else if (highlightExtremes && d.isNewMoon) {
-        canvas.drawCircle(
-          center,
-          moonR + 2.4,
-          Paint()
-            ..color = newRingColor.withValues(alpha: 0.8)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.2,
-        );
-      }
-
+      final center = grid.center(d);
+      if (highlightExtremes) _drawRing(canvas, center, moonR, d);
       _drawMoonDisc(
         canvas: canvas,
         center: center,
-        radius: isHovered ? moonR * 1.15 : moonR,
+        radius: moonR,
         phase: d.phase,
         southernHemisphere: isSouthern,
-        litColor: litColor,
-        darkColor: darkMoonColor,
-        rimColor: rimColor,
+        litColor: _moonLitColor,
+        darkColor: _moonDarkColor,
+        rimColor: _moonRimColor,
       );
     }
   }
 
-  void _paintCompact({
-    required Canvas canvas,
-    required Size size,
-    required Color litColor,
-    required Color darkMoonColor,
-    required Color rimColor,
-    required Color fullRingColor,
-    required Color newRingColor,
-  }) {
+  void _paintCompact(Canvas canvas, Size size) {
+    final moons = _compactMoonsCache[size] ??= _buildCompactMoons(size);
+    canvas
+      ..drawPath(
+        moons.fullRings,
+        Paint()
+          ..color = _moonFullRingColor.withValues(alpha: 0.85)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1,
+      )
+      ..drawPath(
+        moons.newRings,
+        Paint()
+          ..color = _moonNewRingColor.withValues(alpha: 0.75)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.9,
+      )
+      ..drawPath(moons.dark, Paint()..color = _moonDarkColor)
+      ..drawPath(
+        moons.lit,
+        Paint()
+          ..color = _moonLitColor
+          ..isAntiAlias = true,
+      );
+    // The sub-pixel rim of each disc is left out in the thumbnail.
+  }
+
+  /// The thumbnail discs merged by paint: the rings sit outside the discs and
+  /// no two discs overlap, so the draw order does not show.
+  _CompactMoons _buildCompactMoons(Size size) {
     const rows = 6;
     const cols = 15;
     const padX = 10.0;
@@ -602,6 +642,7 @@ class _MoonCalendarPainter({
     final cellW = (size.width - padX * 2) / cols;
     final cellH = (size.height - padY * 2) / rows;
     final r = math.max<double>(2.4, math.min(cellW, cellH) * 0.36);
+    final moons = _CompactMoons(Path(), Path(), Path(), Path());
 
     for (var row = 0; row < rows; row++) {
       for (var col = 0; col < cols; col++) {
@@ -613,43 +654,101 @@ class _MoonCalendarPainter({
           padY + (row + 0.5) * cellH,
         );
         if (d.isFullMoon) {
-          canvas.drawCircle(
-            center,
-            r + 1.5,
-            Paint()
-              ..color = fullRingColor.withValues(alpha: 0.85)
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 1,
+          moons.fullRings.addOval(
+            Rect.fromCircle(center: center, radius: r + 1.5),
           );
         } else if (d.isNewMoon) {
-          canvas.drawCircle(
-            center,
-            r + 1.4,
-            Paint()
-              ..color = newRingColor.withValues(alpha: 0.75)
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 0.9,
+          moons.newRings.addOval(
+            Rect.fromCircle(center: center, radius: r + 1.4),
           );
         }
-        _drawMoonDisc(
-          canvas: canvas,
+        moons.dark.addOval(Rect.fromCircle(center: center, radius: r));
+        _addMoonLit(
+          moons.lit,
           center: center,
           radius: r,
           phase: d.phase,
           southernHemisphere: false,
-          litColor: litColor,
-          darkColor: darkMoonColor,
-          rimColor: rimColor,
         );
       }
     }
+    return moons;
   }
 
   @override
   bool shouldRepaint(covariant _MoonCalendarPainter oldDelegate) =>
+      days != oldDelegate.days ||
       year != oldDelegate.year ||
       hemisphere != oldDelegate.hemisphere ||
       highlightExtremes != oldDelegate.highlightExtremes ||
+      colorScheme != oldDelegate.colorScheme ||
+      compact != oldDelegate.compact;
+}
+
+/// The gold Full Moon or indigo New Moon ring of [d].
+void _drawRing(Canvas canvas, Offset center, double moonR, _LunarDay d) {
+  if (d.isFullMoon) {
+    canvas.drawCircle(
+      center,
+      moonR + 2.6,
+      Paint()
+        ..color = _moonFullRingColor.withValues(alpha: 0.85)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4,
+    );
+  } else if (d.isNewMoon) {
+    canvas.drawCircle(
+      center,
+      moonR + 2.4,
+      Paint()
+        ..color = _moonNewRingColor.withValues(alpha: 0.8)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+  }
+}
+
+/// Paints the hovered day: its cell highlight, its ring and its enlarged disc.
+class _MoonHoverPainter({
+  required final ValueNotifier<_LunarDay?> hoveredDay,
+  required final _Hemisphere hemisphere,
+  required final bool highlightExtremes,
+}) extends CustomPainter {
+  this : super(repaint: hoveredDay);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final d = hoveredDay.value;
+    if (d == null) return;
+    final grid = _CalendarGrid.of(size);
+    final center = grid.center(d);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: center,
+          width: grid.cellW - 1,
+          height: grid.cellH - 1,
+        ),
+        const Radius.circular(6),
+      ),
+      Paint()..color = Colors.white.withValues(alpha: 0.14),
+    );
+    if (highlightExtremes) _drawRing(canvas, center, grid.moonR, d);
+    _drawMoonDisc(
+      canvas: canvas,
+      center: center,
+      radius: grid.moonR * 1.15,
+      phase: d.phase,
+      southernHemisphere: hemisphere == _Hemisphere.southern,
+      litColor: _moonLitColor,
+      darkColor: _moonDarkColor,
+      rimColor: _moonRimColor,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _MoonHoverPainter oldDelegate) =>
       hoveredDay != oldDelegate.hoveredDay ||
-      colorScheme != oldDelegate.colorScheme;
+      hemisphere != oldDelegate.hemisphere ||
+      highlightExtremes != oldDelegate.highlightExtremes;
 }

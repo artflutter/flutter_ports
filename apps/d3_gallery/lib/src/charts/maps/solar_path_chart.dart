@@ -131,7 +131,6 @@ class const SolarPathThumbnail({super.key}) extends StatelessWidget {
       painter: _SolarPathPainter(
         latitude: 37.8,
         showAnalemmas: true,
-        probe: null,
         colorScheme: scheme,
         compact: true,
       ),
@@ -290,9 +289,12 @@ class _SolarPathPageState() extends State<SolarPathPage> {
                 painter: _SolarPathPainter(
                   latitude: _latitude,
                   showAnalemmas: _showAnalemmas,
-                  probe: _probe,
                   colorScheme: scheme,
                   compact: false,
+                ),
+                foregroundPainter: _SolarProbePainter(
+                  probe: _probe,
+                  colorScheme: scheme,
                 ),
               ),
             ),
@@ -314,20 +316,159 @@ class const _SkyProbe({
   required final double altitude,
 });
 
+/// The projected sky paths of one size and latitude.
+final class _SkyPaths({
+  required final ui.Path rings,
+  required final ui.Path spokes,
+  required final List<ui.Path> monthly,
+  required final ui.Path june,
+  required final ui.Path equinox,
+  required final ui.Path december,
+  required final ui.Path analemmas,
+  required final List<(Offset, String)> hourLabels,
+});
+
+ui.Path _dayArcPath(d3g.GeoPath path, double latitude, double declRad) {
+  final coords = <d3g.GeoPosition>[];
+  for (var h = -180.0; h <= 180.0; h += 3.0) {
+    final (az, alt) = _solarAltAz(latitude, declRad, h * _deg2rad);
+    coords.add(_skyToGeo(az, alt));
+  }
+  return path.toUiPath(d3g.GeoLineString(coords));
+}
+
+_SkyPaths _buildSkyPaths(
+  Size size,
+  double latitude, {
+  required bool showAnalemmas,
+  required bool compact,
+}) {
+  final (proj, _, _) = _makeSkyProjection(size, compact);
+  final path = d3g.geoPath(proj);
+
+  // Altitude rings (15°, 30°, 45°, 60°, 75°) via d3-geo geoCircle, and
+  // azimuth spokes every 30°. A thumbnail has none: they are thin
+  // separators there.
+  final rings = ui.Path();
+  final spokes = ui.Path();
+  if (!compact) {
+    for (final alt in const <double>[15, 30, 45, 60, 75]) {
+      final circle = d3g.geoCircle(
+        center: (0, 90),
+        radius: 90 - alt,
+        precision: 2,
+      )();
+      rings.addPath(path.toUiPath(circle), Offset.zero);
+    }
+    for (var az = 0.0; az < 360.0; az += 30.0) {
+      final spoke = d3g.GeoLineString(<d3g.GeoPosition>[
+        _skyToGeo(az, 0),
+        _skyToGeo(az, 89.9),
+      ]);
+      spokes.addPath(path.toUiPath(spoke), Offset.zero);
+    }
+  }
+
+  // Intermediate monthly sun-path arcs (21st of each month). Two arcs of
+  // the page can nearly coincide, so each keeps its own draw there; a
+  // thumbnail merges them into one path.
+  const monthlyDays = <int>[21, 52, 111, 141, 202, 233, 294, 325];
+  final monthly = <ui.Path>[];
+  final mergedMonthly = ui.Path();
+  for (final day in monthlyDays) {
+    final (decl, _) = _solarDeclAndEot(day.toDouble());
+    final arc = _dayArcPath(path, latitude, decl);
+    if (compact) {
+      mergedMonthly.addPath(arc, Offset.zero);
+    } else {
+      monthly.add(arc);
+    }
+  }
+  if (compact) monthly.add(mergedMonthly);
+
+  // Hourly figure-8 solar analemma loops, one path: the loops of two hours
+  // never overlap.
+  final analemmas = ui.Path();
+  final hourLabels = <(Offset, String)>[];
+  if (showAnalemmas) {
+    for (var hour = 0; hour < 24; hour++) {
+      final coords = <d3g.GeoPosition>[];
+      var anyAbove = false;
+      for (var day = 1; day <= 366; day += 5) {
+        final (decl, eot) = _solarDeclAndEot(day.toDouble());
+        final hRad = ((hour - 12.0) * 15.0 + eot / 4.0) * _deg2rad;
+        final (az, alt) = _solarAltAz(latitude, decl, hRad);
+        if (alt > -1) anyAbove = true;
+        coords.add(_skyToGeo(az, alt));
+      }
+      if (!anyAbove) continue;
+      // Close the loop smoothly back to day 1.
+      coords.add(coords.first);
+      analemmas.addPath(path.toUiPath(d3g.GeoLineString(coords)), Offset.zero);
+
+      // Hour label at equinox solar position when above horizon.
+      if (!compact && hour.isEven) {
+        final (azEq, altEq) = _solarAltAz(
+          latitude,
+          0,
+          (hour - 12.0) * 15.0 * _deg2rad,
+        );
+        if (altEq > 4) {
+          final pt = proj(_skyToGeo(azEq, altEq));
+          if (pt != null) hourLabels.add((Offset(pt.$1, pt.$2), '${hour}h'));
+        }
+      }
+    }
+  }
+
+  return _SkyPaths(
+    rings: rings,
+    spokes: spokes,
+    monthly: monthly,
+    june: _dayArcPath(path, latitude, 23.4393 * _deg2rad),
+    equinox: _dayArcPath(path, latitude, 0),
+    december: _dayArcPath(path, latitude, -23.4393 * _deg2rad),
+    analemmas: analemmas,
+    hourLabels: hourLabels,
+  );
+}
+
+/// The thumbnail paths by size: the thumbnail latitude is fixed, so its six
+/// copies compute the sky once.
+final Map<Size, _SkyPaths> _thumbnailPaths = <Size, _SkyPaths>{};
+
 class _SolarPathPainter({
   required final double latitude,
   required final bool showAnalemmas,
-  required final ValueNotifier<_SkyProbe?>? probe,
   required final ColorScheme colorScheme,
   required final bool compact,
 }) extends CustomPainter {
-  this : super(repaint: probe);
-
   @override
   void paint(Canvas canvas, Size size) {
     final (proj, center, radius) = _makeSkyProjection(size, compact);
-    final path = d3g.geoPath(proj);
     final dark = colorScheme.brightness == Brightness.dark;
+    final _SkyPaths sky;
+    if (compact) {
+      final cached = _thumbnailPaths[size];
+      if (cached != null) {
+        sky = cached;
+      } else {
+        if (_thumbnailPaths.length > 8) _thumbnailPaths.clear();
+        sky = _thumbnailPaths[size] = _buildSkyPaths(
+          size,
+          latitude,
+          showAnalemmas: showAnalemmas,
+          compact: true,
+        );
+      }
+    } else {
+      sky = _buildSkyPaths(
+        size,
+        latitude,
+        showAnalemmas: showAnalemmas,
+        compact: false,
+      );
+    }
 
     final horizonClip = ui.Path()
       ..addOval(Rect.fromCircle(center: center, radius: radius));
@@ -349,42 +490,25 @@ class _SolarPathPainter({
       ..save()
       ..clipPath(horizonClip);
 
-    final gridColor = (dark ? Colors.white : const Color(0xFF334155))
-        .withValues(alpha: dark ? 0.14 : 0.18);
-    final gridPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = compact ? 0.5 : 0.75
-      ..color = gridColor;
-
-    // Altitude rings (15°, 30°, 45°, 60°, 75°) via d3-geo geoCircle.
-    for (final alt in const <double>[15, 30, 45, 60, 75]) {
-      final circle = d3g.geoCircle(
-        center: (0, 90),
-        radius: 90 - alt,
-        precision: compact ? 4 : 2,
-      )();
-      canvas.drawPath(path.toUiPath(circle), gridPaint);
+    if (!compact) {
+      final gridPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.75
+        ..color = (dark ? Colors.white : const Color(0xFF334155)).withValues(
+          alpha: dark ? 0.14 : 0.18,
+        );
+      canvas
+        ..drawPath(sky.rings, gridPaint)
+        ..drawPath(sky.spokes, gridPaint);
     }
 
-    // Azimuth spokes every 30°.
-    for (var az = 0.0; az < 360.0; az += 30.0) {
-      final spoke = d3g.GeoLineString(<d3g.GeoPosition>[
-        _skyToGeo(az, 0),
-        _skyToGeo(az, 89.9),
-      ]);
-      canvas.drawPath(path.toUiPath(spoke), gridPaint);
-    }
-
-    // Intermediate monthly sun-path arcs (21st of each month).
-    const monthlyDays = <int>[21, 52, 111, 141, 202, 233, 294, 325];
     final monthlyPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = compact ? 0.65 : 0.9
       ..color = (dark ? const Color(0xFFFBBF24) : const Color(0xFFD97706))
           .withValues(alpha: 0.3);
-    for (final day in monthlyDays) {
-      final (decl, _) = _solarDeclAndEot(day.toDouble());
-      _drawDayArc(canvas, path, decl, monthlyPaint);
+    for (final arc in sky.monthly) {
+      canvas.drawPath(arc, monthlyPaint);
     }
 
     // Highlighted Solstice and Equinox arcs.
@@ -392,115 +516,48 @@ class _SolarPathPainter({
     final eqColor = dark ? const Color(0xFFFB923C) : const Color(0xFFEA580C);
     final decColor = dark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
 
-    _drawDayArc(
-      canvas,
-      path,
-      23.4393 * _deg2rad,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = compact ? 1.5 : 2.3
-        ..color = junColor,
-    );
-    _drawDayArc(
-      canvas,
-      path,
-      0,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = compact ? 1.2 : 1.85
-        ..color = eqColor,
-    );
-    _drawDayArc(
-      canvas,
-      path,
-      -23.4393 * _deg2rad,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = compact ? 1.5 : 2.3
-        ..color = decColor,
-    );
+    canvas
+      ..drawPath(
+        sky.june,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = compact ? 1.5 : 2.3
+          ..color = junColor,
+      )
+      ..drawPath(
+        sky.equinox,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = compact ? 1.2 : 1.85
+          ..color = eqColor,
+      )
+      ..drawPath(
+        sky.december,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = compact ? 1.5 : 2.3
+          ..color = decColor,
+      );
 
     // Hourly figure-8 solar analemma loops.
     if (showAnalemmas) {
-      final analemmaPaint = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = compact ? 0.65 : 1.05
-        ..color = (dark ? const Color(0xFFE2E8F0) : const Color(0xFF334155))
-            .withValues(alpha: compact ? 0.45 : 0.62);
-
-      for (var hour = 0; hour < 24; hour++) {
-        final coords = <d3g.GeoPosition>[];
-        var anyAbove = false;
-        for (var day = 1; day <= 366; day += 5) {
-          final (decl, eot) = _solarDeclAndEot(day.toDouble());
-          final hRad = ((hour - 12.0) * 15.0 + eot / 4.0) * _deg2rad;
-          final (az, alt) = _solarAltAz(latitude, decl, hRad);
-          if (alt > -1) anyAbove = true;
-          coords.add(_skyToGeo(az, alt));
-        }
-        if (!anyAbove) continue;
-        // Close the loop smoothly back to day 1.
-        coords.add(coords.first);
-        canvas.drawPath(
-          path.toUiPath(d3g.GeoLineString(coords)),
-          analemmaPaint,
+      canvas.drawPath(
+        sky.analemmas,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = compact ? 0.65 : 1.05
+          ..color = (dark ? const Color(0xFFE2E8F0) : const Color(0xFF334155))
+              .withValues(alpha: compact ? 0.45 : 0.62),
+      );
+      for (final (pos, label) in sky.hourLabels) {
+        _paintSmallText(
+          canvas,
+          label,
+          pos,
+          dark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
+          9.5,
         );
-
-        // Hour label at equinox solar position when above horizon.
-        if (!compact && hour.isEven) {
-          final (azEq, altEq) = _solarAltAz(
-            latitude,
-            0,
-            (hour - 12.0) * 15.0 * _deg2rad,
-          );
-          if (altEq > 4) {
-            final pt = proj(_skyToGeo(azEq, altEq));
-            if (pt != null) {
-              _paintSmallText(
-                canvas,
-                '${hour}h',
-                Offset(pt.$1, pt.$2),
-                dark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
-                9.5,
-              );
-            }
-          }
-        }
       }
-    }
-
-    // Hover crosshair & altitude circle.
-    final p = probe?.value;
-    if (!compact && p != null) {
-      final altCircle = d3g.geoCircle(
-        center: (0, 90),
-        radius: 90 - p.altitude,
-        precision: 2,
-      )();
-      canvas
-        ..drawPath(
-          path.toUiPath(altCircle),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.1
-            ..color = colorScheme.primary.withValues(alpha: 0.55),
-        )
-        ..drawLine(
-          center,
-          p.screen,
-          Paint()
-            ..strokeWidth = 1.0
-            ..color = colorScheme.primary.withValues(alpha: 0.5),
-        )
-        ..drawCircle(p.screen, 4.5, Paint()..color = colorScheme.primary)
-        ..drawCircle(
-          p.screen,
-          4.5,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.5
-            ..color = colorScheme.onPrimary,
-        );
     }
 
     canvas
@@ -550,20 +607,6 @@ class _SolarPathPainter({
       }
       _paintArcLegend(canvas, size, junColor, eqColor, decColor);
     }
-  }
-
-  void _drawDayArc(
-    Canvas canvas,
-    d3g.GeoPath path,
-    double declRad,
-    Paint paint,
-  ) {
-    final coords = <d3g.GeoPosition>[];
-    for (var h = -180.0; h <= 180.0; h += 3.0) {
-      final (az, alt) = _solarAltAz(latitude, declRad, h * _deg2rad);
-      coords.add(_skyToGeo(az, alt));
-    }
-    canvas.drawPath(path.toUiPath(d3g.GeoLineString(coords)), paint);
   }
 
   void _paintSmallText(
@@ -636,4 +679,58 @@ class _SolarPathPainter({
       latitude != oldDelegate.latitude ||
       showAnalemmas != oldDelegate.showAnalemmas ||
       colorScheme != oldDelegate.colorScheme;
+}
+
+/// The hover crosshair and altitude circle over the sky dome: a pointer
+/// move repaints it alone.
+class _SolarProbePainter({
+  required final ValueNotifier<_SkyProbe?> probe,
+  required final ColorScheme colorScheme,
+}) extends CustomPainter {
+  this : super(repaint: probe);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = probe.value;
+    if (p == null) return;
+    final (proj, center, radius) = _makeSkyProjection(size, false);
+    final altCircle = d3g.geoCircle(
+      center: (0, 90),
+      radius: 90 - p.altitude,
+      precision: 2,
+    )();
+    canvas
+      ..save()
+      ..clipPath(
+        ui.Path()..addOval(Rect.fromCircle(center: center, radius: radius)),
+      )
+      ..drawPath(
+        d3g.geoPath(proj).toUiPath(altCircle),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.1
+          ..color = colorScheme.primary.withValues(alpha: 0.55),
+      )
+      ..drawLine(
+        center,
+        p.screen,
+        Paint()
+          ..strokeWidth = 1.0
+          ..color = colorScheme.primary.withValues(alpha: 0.5),
+      )
+      ..drawCircle(p.screen, 4.5, Paint()..color = colorScheme.primary)
+      ..drawCircle(
+        p.screen,
+        4.5,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5
+          ..color = colorScheme.onPrimary,
+      )
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _SolarProbePainter oldDelegate) =>
+      probe != oldDelegate.probe || colorScheme != oldDelegate.colorScheme;
 }

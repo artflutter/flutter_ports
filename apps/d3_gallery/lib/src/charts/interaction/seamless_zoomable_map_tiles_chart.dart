@@ -582,130 +582,138 @@ void _paintTiles(
       ? const Color(0xFF38BDF8).withValues(alpha: 0.35)
       : const Color(0xFF0284C7).withValues(alpha: 0.35);
 
-  // Cache one world-projection path per horizontal world wrap index so drawing
-  // many visible tiles stays crisp and fast at 60/120fps.
-  final wrapPaths = <int, (Path land, Path grat, d3g.GeoProjection proj)>{};
+  if (iyMin > iyMax || ixMin > ixMax) return;
 
+  // The tiles of one world wrap form one rectangle, and every tile of a wrap
+  // draws the same world paths clipped to itself. Each layer is drawn once:
+  // the checkerboard as one Path per tint, then for each wrap the graticule,
+  // the land and the cities clipped to the rectangle of its tiles, then all
+  // tile borders as one stroke Path. Each pixel belongs to one tile, so the
+  // look is that of the per-tile drawing.
+  final rowsTop = transform.y + iyMin * tilePx;
+  final rowsHeight = (iyMax - iyMin + 1) * tilePx;
+
+  // Subtle checkerboard bathymetry tint distinguishes individual XYZ tiles.
+  final lightTiles = Path();
+  final deepTiles = Path();
+  final borders = Path();
   for (var iy = iyMin; iy <= iyMax; iy++) {
     for (var ix = ixMin; ix <= ixMax; ix++) {
       final tx = ((ix % n) + n) % n;
-      final wrapIndex = (ix - tx) ~/ n;
       final tileRect = Rect.fromLTWH(
         transform.x + ix * tilePx,
         transform.y + iy * tilePx,
         tilePx,
         tilePx,
       );
+      ((tx + iy).isEven ? lightTiles : deepTiles).addRect(tileRect);
+      if (showTileGrid) borders.addRect(tileRect.deflate(0.5));
+    }
+  }
+  canvas
+    ..drawPath(lightTiles, Paint()..color = oceanLight)
+    ..drawPath(deepTiles, Paint()..color = oceanDeep);
 
-      final bundle = wrapPaths.putIfAbsent(wrapIndex, () {
-        final worldOriginX = transform.x + wrapIndex * worldPx;
-        final proj = d3g.geoMercator()
-          ..scale = worldPx / (2 * math.pi)
-          ..translate = (
-            worldOriginX + worldPx * 0.5,
-            transform.y + worldPx * 0.5,
-          );
-        final pathGen = d3g.geoPath(proj);
-        return (
-          pathGen.toUiPath(_tileLand),
-          pathGen.toUiPath(_graticule),
-          proj,
-        );
-      });
+  final graticulePaint = Paint()
+    ..color = graticuleColor
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 0.7;
+  final landFillPaint = Paint()..color = landFill;
+  final landStrokePaint = Paint()
+    ..color = landStroke
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = compact ? 0.7 : 1.0;
+  final dotPaint = Paint()..color = colorScheme.primary;
+  final haloPaint = Paint()..color = colorScheme.surfaceContainerLowest;
 
-      canvas
-        ..save()
-        ..clipRect(tileRect);
+  final wrapFirst = (ixMin / n).floor();
+  final wrapLast = (ixMax / n).floor();
+  for (var wrapIndex = wrapFirst; wrapIndex <= wrapLast; wrapIndex++) {
+    final colFirst = math.max(ixMin, wrapIndex * n);
+    final colLast = math.min(ixMax, wrapIndex * n + n - 1);
+    final wrapRect = Rect.fromLTWH(
+      transform.x + colFirst * tilePx,
+      rowsTop,
+      (colLast - colFirst + 1) * tilePx,
+      rowsHeight,
+    );
 
-      // Subtle checkerboard bathymetry tint distinguishes individual XYZ tiles.
-      final checker = (tx + iy).isEven;
-      canvas
-        ..drawRect(tileRect, Paint()..color = checker ? oceanLight : oceanDeep)
-        ..drawPath(
-          bundle.$2,
-          Paint()
-            ..color = graticuleColor
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = compact ? 0.5 : 0.7,
-        )
-        ..drawPath(bundle.$1, Paint()..color = landFill)
-        ..drawPath(
-          bundle.$1,
-          Paint()
-            ..color = landStroke
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = compact ? 0.7 : 1.0,
-        );
+    final worldOriginX = transform.x + wrapIndex * worldPx;
+    final proj = d3g.geoMercator()
+      ..scale = worldPx / (2 * math.pi)
+      ..translate = (worldOriginX + worldPx * 0.5, transform.y + worldPx * 0.5);
+    final pathGen = d3g.geoPath(proj);
+    final landPath = pathGen.toUiPath(_tileLand);
 
-      if (!compact) {
-        final dotPaint = Paint()..color = colorScheme.primary;
-        final haloPaint = Paint()..color = colorScheme.surfaceContainerLowest;
-        for (final city in _cities) {
-          if (z < city.minZoom) continue;
-          final pt = bundle.$3((city.lon, city.lat));
-          if (pt == null) continue;
-          final pos = Offset(pt.$1, pt.$2);
-          if (!tileRect.inflate(60).contains(pos)) continue;
-          canvas
-            ..drawCircle(pos, 4.2, haloPaint)
-            ..drawCircle(pos, 2.7, dotPaint);
-          final tp = TextPainter(
-            text: TextSpan(
-              text: city.name,
-              style: TextStyle(
-                color: colorScheme.onSurface,
-                fontSize: 10.5,
-                fontWeight: FontWeight.w600,
-              ),
+    canvas
+      ..save()
+      ..clipRect(wrapRect);
+    // The thumbnail leaves out the faint sub-pixel graticule.
+    if (!compact) canvas.drawPath(pathGen.toUiPath(_graticule), graticulePaint);
+    canvas
+      ..drawPath(landPath, landFillPaint)
+      ..drawPath(landPath, landStrokePaint);
+
+    if (!compact) {
+      for (final city in _cities) {
+        if (z < city.minZoom) continue;
+        final pt = proj((city.lon, city.lat));
+        if (pt == null) continue;
+        final pos = Offset(pt.$1, pt.$2);
+        if (!wrapRect.inflate(60).contains(pos)) continue;
+        canvas
+          ..drawCircle(pos, 4.2, haloPaint)
+          ..drawCircle(pos, 2.7, dotPaint);
+        final tp = TextPainter(
+          text: TextSpan(
+            text: city.name,
+            style: TextStyle(
+              color: colorScheme.onSurface,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
             ),
-            textDirection: TextDirection.ltr,
-          )..layout();
-          tp.paint(canvas, Offset(pos.dx + 6, pos.dy - tp.height * 0.5));
-        }
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        tp.paint(canvas, Offset(pos.dx + 6, pos.dy - tp.height * 0.5));
       }
+    }
+    canvas.restore();
+  }
 
-      if (showTileGrid) {
-        canvas.drawRect(
-          tileRect.deflate(0.5),
-          Paint()
-            ..color = tileBorderColor
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = compact ? 0.7 : 1.0,
-        );
-        if (!compact && tilePx >= 72) {
-          final label = TextPainter(
-            text: TextSpan(
-              text: '$z/$tx/$iy',
-              style: TextStyle(
-                color: dark ? const Color(0xFF7DD3FC) : const Color(0xFF0369A1),
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                fontFamily: 'monospace',
-              ),
-            ),
-            textDirection: TextDirection.ltr,
-          )..layout();
-          final badgeRect = RRect.fromRectAndRadius(
-            Rect.fromLTWH(
-              tileRect.left + 6,
-              tileRect.top + 6,
-              label.width + 8,
-              label.height + 4,
-            ),
-            const Radius.circular(4),
-          );
-          canvas.drawRRect(
-            badgeRect,
-            Paint()
-              ..color = colorScheme.surfaceContainerLowest.withValues(
-                alpha: 0.78,
-              ),
-          );
-          label.paint(canvas, Offset(tileRect.left + 10, tileRect.top + 8));
-        }
-      }
+  if (!showTileGrid) return;
+  canvas.drawPath(
+    borders,
+    Paint()
+      ..color = tileBorderColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = compact ? 0.7 : 1.0,
+  );
+  if (compact || tilePx < 72) return;
 
-      canvas.restore();
+  final labelStyle = TextStyle(
+    color: dark ? const Color(0xFF7DD3FC) : const Color(0xFF0369A1),
+    fontSize: 10,
+    fontWeight: FontWeight.w600,
+    fontFamily: 'monospace',
+  );
+  final badgePaint = Paint()
+    ..color = colorScheme.surfaceContainerLowest.withValues(alpha: 0.78);
+  for (var iy = iyMin; iy <= iyMax; iy++) {
+    for (var ix = ixMin; ix <= ixMax; ix++) {
+      final tx = ((ix % n) + n) % n;
+      final left = transform.x + ix * tilePx;
+      final top = transform.y + iy * tilePx;
+      final label = TextPainter(
+        text: TextSpan(text: '$z/$tx/$iy', style: labelStyle),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final badgeRect = RRect.fromRectAndRadius(
+        Rect.fromLTWH(left + 6, top + 6, label.width + 8, label.height + 4),
+        const Radius.circular(4),
+      );
+      canvas.drawRRect(badgeRect, badgePaint);
+      label.paint(canvas, Offset(left + 10, top + 8));
     }
   }
 }

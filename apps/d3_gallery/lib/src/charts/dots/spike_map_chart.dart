@@ -726,6 +726,51 @@ d3g.GeoProjector _buildSpikeProjection(
     ..fitExtent(((padSide, padTop), (padSide + w, padTop + h)), _usLower48Land);
 }
 
+/// The projected land, interior borders and spike bases of one map layout.
+final class const _SpikeGeometry(
+  final Path land,
+  final Path borders,
+  final List<Offset?> bases,
+);
+
+final Map<(_SpikeProjectionMode, Size, bool), _SpikeGeometry> _geometryCache =
+    {};
+
+/// The projected geometry of [mode] at [size], computed once per layout.
+_SpikeGeometry _spikeGeometry(
+  _SpikeProjectionMode mode,
+  Size size, {
+  required bool compact,
+}) {
+  final key = (mode, size, compact);
+  final cached = _geometryCache[key];
+  if (cached != null) return cached;
+  final projection = _buildSpikeProjection(
+    mode,
+    size,
+    padTop: compact ? 18 : 56,
+    padSide: compact ? 8 : 24,
+    padBottom: compact ? 8 : 20,
+  );
+  final geoPath = d3g.geoPath(projection);
+  final land = mode == _SpikeProjectionMode.albersUsa
+      ? _usFullLand
+      : _usLower48Land;
+  final geometry = _SpikeGeometry(
+    geoPath.toUiPath(land),
+    geoPath.toUiPath(_usInteriorBorders),
+    [
+      for (final loc in _locations)
+        if (projection((loc.lon, loc.lat)) case (final x, final y))
+          Offset(x, y)
+        else
+          null,
+    ],
+  );
+  if (_geometryCache.length >= 8) _geometryCache.clear();
+  return _geometryCache[key] = geometry;
+}
+
 Path _spikePath(double x, double y, double height, double baseHalfWidth) =>
     Path()
       ..moveTo(x - baseHalfWidth, y)
@@ -875,13 +920,7 @@ class _SpikeMapPageState() extends State<SpikeMapPage> {
           final size = Size(constraints.maxWidth, constraints.maxHeight);
 
           void hitTest(Offset local) {
-            final projection = _buildSpikeProjection(
-              _mode,
-              size,
-              padTop: 56,
-              padSide: 24,
-              padBottom: 20,
-            );
+            final bases = _spikeGeometry(_mode, size, compact: false).bases;
             final heightScale = scaleLinear(
               domain: [0, _maxPopulation],
               range: [0, _maxSpikeHeight],
@@ -895,12 +934,12 @@ class _SpikeMapPageState() extends State<SpikeMapPage> {
                   (loc.state == 'AK' || loc.state == 'HI')) {
                 continue;
               }
-              final p = projection((loc.lon, loc.lat));
+              final p = bases[i];
               if (p == null) continue;
               final h = math.max<double>(heightScale(loc.population), 4);
               // Distance to the vertical centerline segment of the spike.
-              final clampedY = local.dy.clamp(p.$2 - h, p.$2);
-              final dx = local.dx - p.$1;
+              final clampedY = local.dy.clamp(p.dy - h, p.dy);
+              final dx = local.dx - p.dx;
               final dy = local.dy - clampedY;
               final dist = math.sqrt(dx * dx + dy * dy);
               if (dist < bestDist) {
@@ -953,17 +992,7 @@ class _SpikeMapPainter({
 
   @override
   void paint(Canvas canvas, Size size) {
-    final projection = _buildSpikeProjection(
-      mode,
-      size,
-      padTop: compact ? 18 : 56,
-      padSide: compact ? 8 : 24,
-      padBottom: compact ? 8 : 20,
-    );
-    final geoPath = d3g.geoPath(projection);
-    final land = mode == _SpikeProjectionMode.albersUsa
-        ? _usFullLand
-        : _usLower48Land;
+    final geometry = _spikeGeometry(mode, size, compact: compact);
 
     final dark = colorScheme.brightness == Brightness.dark;
     final landFill = dark ? const Color(0xFF1F2937) : const Color(0xFFE5E7EB);
@@ -972,23 +1001,26 @@ class _SpikeMapPainter({
         ? const Color(0xFF374151)
         : const Color(0xFFFFFFFF).withValues(alpha: 0.75);
 
-    final landPath = geoPath.toUiPath(land);
-    canvas
-      ..drawPath(landPath, Paint()..color = landFill)
-      ..drawPath(
-        geoPath.toUiPath(_usInteriorBorders),
-        Paint()
-          ..color = borderStroke
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.5 : 0.9,
-      )
-      ..drawPath(
-        landPath,
-        Paint()
-          ..color = landStroke
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.7 : 1.15,
-      );
+    final landPath = geometry.land;
+    canvas.drawPath(landPath, Paint()..color = landFill);
+    // The thin border and outline separators vanish at thumbnail size.
+    if (!compact) {
+      canvas
+        ..drawPath(
+          geometry.borders,
+          Paint()
+            ..color = borderStroke
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 0.9,
+        )
+        ..drawPath(
+          landPath,
+          Paint()
+            ..color = landStroke
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.15,
+        );
+    }
 
     final heightScale = scaleLinear(
       domain: [0, _maxPopulation],
@@ -1007,19 +1039,28 @@ class _SpikeMapPainter({
       ..strokeJoin = StrokeJoin.miter
       ..strokeWidth = compact ? 0.7 : 1.05;
 
+    // Thumbnail spikes go into one fill path and one stroke path.
+    final compactPath = Path();
+
     for (var i = 0; i < _locations.length; i++) {
       final loc = _locations[i];
       if (mode == _SpikeProjectionMode.albersLower48 &&
           (loc.state == 'AK' || loc.state == 'HI')) {
         continue;
       }
-      final pt = projection((loc.lon, loc.lat));
-      if (pt == null) continue;
+      final base = geometry.bases[i];
+      if (base == null) continue;
       final h = math.max<double>(
         heightScale(loc.population),
         compact ? 2 : 3.5,
       );
-      final base = Offset(pt.$1, pt.$2);
+      if (compact) {
+        compactPath
+          ..moveTo(base.dx - baseHalfWidth, base.dy)
+          ..lineTo(base.dx, base.dy - h)
+          ..lineTo(base.dx + baseHalfWidth, base.dy);
+        continue;
+      }
 
       if (hovered == i) {
         hoveredBase = base;
@@ -1039,7 +1080,13 @@ class _SpikeMapPainter({
         ..drawPath(path, strokePaint);
     }
 
-    if (!compact) {
+    if (compact) {
+      fillPaint.color = spikeColor.withValues(alpha: 0.30);
+      strokePaint.color = spikeColor.withValues(alpha: 0.90);
+      canvas
+        ..drawPath(compactPath, fillPaint)
+        ..drawPath(compactPath, strokePaint);
+    } else {
       _paintLegend(canvas, size, heightScale, spikeColor, baseHalfWidth);
     }
 

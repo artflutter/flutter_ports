@@ -426,8 +426,6 @@ class _StarMapPainter({
       compact,
     );
     final path = d3g.geoPath(proj);
-    final domeClip = ui.Path()
-      ..addOval(Rect.fromCircle(center: center, radius: radius));
 
     // Deep night-sky celestial dome backdrop (always dark indigo/obsidian for
     // astronomical legibility in both light and dark UI themes).
@@ -442,15 +440,23 @@ class _StarMapPainter({
           ]),
       )
       ..save()
-      ..clipPath(domeClip)
-      // RA / Dec celestial graticule.
-      ..drawPath(
+      ..clipRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCircle(center: center, radius: radius),
+          Radius.circular(radius),
+        ),
+      );
+    // RA / Dec celestial graticule (the thumbnail drops the faint sub-pixel
+    // lines).
+    if (!compact) {
+      canvas.drawPath(
         path.toUiPath(_celestialGraticule),
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.4 : 0.6
+          ..strokeWidth = 0.6
           ..color = const Color(0xFF60A5FA).withValues(alpha: 0.18),
       );
+    }
 
     // Ecliptic plane great circle.
     if (showEcliptic) {
@@ -463,12 +469,10 @@ class _StarMapPainter({
       );
     }
 
-    // Constellation stick-figure segments.
+    // Constellation stick-figure segments, one path: segments meet only at
+    // stars, which the opaque star discs cover.
     if (showConstellations) {
-      final linePaint = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = compact ? 0.7 : 1.0
-        ..color = const Color(0xFF93C5FD).withValues(alpha: 0.45);
+      final segments = Path();
       for (final (i0, i1) in _constellationLines) {
         final a = _starCatalog[i0];
         final b = _starCatalog[i1];
@@ -480,60 +484,96 @@ class _StarMapPainter({
           (a.lonDeg, a.decDeg),
           (b.lonDeg, b.decDeg),
         ]);
-        canvas.drawPath(path.toUiPath(seg), linePaint);
+        segments.addPath(path.toUiPath(seg), Offset.zero);
       }
+      canvas.drawPath(
+        segments,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = compact ? 0.7 : 1.0
+          ..color = const Color(0xFF93C5FD).withValues(alpha: 0.45),
+      );
     }
 
     // Stars sized by visual magnitude (`scaleSqrt`) and spectral class color.
     final hovered = hoveredStar?.value;
-    for (var i = 0; i < _starCatalog.length; i++) {
-      final star = _starCatalog[i];
-      if (!_isStarVisible(lambda, phi, star)) continue;
-      final pt = proj((star.lonDeg, star.decDeg));
-      if (pt == null) continue;
-      final pos = Offset(pt.$1, pt.$2);
-      final baseR = _magRadiusScale(star.vmag) * (compact ? 0.55 : 1.0);
-      final col = _spectralColor(star.spectral);
-      final isHovered = hovered == i;
-
-      // Subtle glow for bright stars (mag < 1.5).
-      if (star.vmag < 1.5 || isHovered) {
-        canvas.drawCircle(
-          pos,
-          baseR * (isHovered ? 3.2 : 2.3),
-          Paint()..color = col.withValues(alpha: isHovered ? 0.35 : 0.2),
+    if (compact) {
+      // The thumbnail has no hover and no labels: one glow path and one disc
+      // path for each color.
+      final discs = <Color, Path>{};
+      final glows = <Color, Path>{};
+      for (final star in _starCatalog) {
+        if (!_isStarVisible(lambda, phi, star)) continue;
+        final pt = proj((star.lonDeg, star.decDeg));
+        if (pt == null) continue;
+        final pos = Offset(pt.$1, pt.$2);
+        final baseR = _magRadiusScale(star.vmag) * 0.55;
+        final col = _spectralColor(star.spectral);
+        if (star.vmag < 1.5) {
+          (glows[col] ??= Path()).addOval(
+            Rect.fromCircle(center: pos, radius: baseR * 2.3),
+          );
+        }
+        (discs[col] ??= Path()).addOval(
+          Rect.fromCircle(center: pos, radius: baseR),
         );
       }
-      canvas.drawCircle(pos, baseR, Paint()..color = col);
-
-      if (isHovered) {
-        canvas.drawCircle(
-          pos,
-          baseR + 4.5,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.4
-            ..color = const Color(0xFFFDE047),
-        );
+      final paint = Paint();
+      for (final MapEntry(key: col, value: glowPath) in glows.entries) {
+        canvas.drawPath(glowPath, paint..color = col.withValues(alpha: 0.2));
       }
+      for (final MapEntry(key: col, value: discPath) in discs.entries) {
+        canvas.drawPath(discPath, paint..color = col);
+      }
+    } else {
+      for (var i = 0; i < _starCatalog.length; i++) {
+        final star = _starCatalog[i];
+        if (!_isStarVisible(lambda, phi, star)) continue;
+        final pt = proj((star.lonDeg, star.decDeg));
+        if (pt == null) continue;
+        final pos = Offset(pt.$1, pt.$2);
+        final baseR = _magRadiusScale(star.vmag);
+        final col = _spectralColor(star.spectral);
+        final isHovered = hovered == i;
 
-      if (!compact &&
-          showLabels &&
-          (star.vmag <= 1.35 || isHovered || star.name == 'Polaris')) {
-        final tp = TextPainter(
-          text: TextSpan(
-            text: star.name,
-            style: TextStyle(
-              fontSize: isHovered ? 11.0 : 9.5,
-              fontWeight: isHovered ? FontWeight.w700 : FontWeight.w500,
-              color: isHovered
-                  ? const Color(0xFFFDE047)
-                  : Colors.white.withValues(alpha: 0.82),
+        // Subtle glow for bright stars (mag < 1.5).
+        if (star.vmag < 1.5 || isHovered) {
+          canvas.drawCircle(
+            pos,
+            baseR * (isHovered ? 3.2 : 2.3),
+            Paint()..color = col.withValues(alpha: isHovered ? 0.35 : 0.2),
+          );
+        }
+        canvas.drawCircle(pos, baseR, Paint()..color = col);
+
+        if (isHovered) {
+          canvas.drawCircle(
+            pos,
+            baseR + 4.5,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.4
+              ..color = const Color(0xFFFDE047),
+          );
+        }
+
+        if (showLabels &&
+            (star.vmag <= 1.35 || isHovered || star.name == 'Polaris')) {
+          final tp = TextPainter(
+            text: TextSpan(
+              text: star.name,
+              style: TextStyle(
+                fontSize: isHovered ? 11.0 : 9.5,
+                fontWeight: isHovered ? FontWeight.w700 : FontWeight.w500,
+                color: isHovered
+                    ? const Color(0xFFFDE047)
+                    : Colors.white.withValues(alpha: 0.82),
+              ),
             ),
-          ),
-          textDirection: ui.TextDirection.ltr,
-        )..layout();
-        tp.paint(canvas, Offset(pos.dx + baseR + 4, pos.dy - tp.height / 2));
+            textDirection: ui.TextDirection.ltr,
+          )..layout();
+          tp.paint(canvas, Offset(pos.dx + baseR + 4, pos.dy - tp.height / 2));
+        }
       }
     }
 

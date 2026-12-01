@@ -529,6 +529,41 @@ List<_ProjectedState> _projectStates(
   ];
 }
 
+/// The projected states of one size and metric, with the reference
+/// outlines merged into one path (the states never overlap).
+final class _CartogramLayout({
+  required final List<_ProjectedState> states,
+  required final ui.Path outlines,
+});
+
+/// Layouts by size, mode and metric: a rebuild, a hover or an animation
+/// frame projects nothing again.
+final Map<(Size, bool, _CartogramMetric), _CartogramLayout> _layoutCache =
+    <(Size, bool, _CartogramMetric), _CartogramLayout>{};
+
+_CartogramLayout _cartogramLayout(
+  Size size,
+  _CartogramMetric metric, {
+  required bool compact,
+}) {
+  final key = (size, compact, metric);
+  final cached = _layoutCache[key];
+  if (cached != null) return cached;
+  if (_layoutCache.length > 16) _layoutCache.clear();
+  final states = _projectStates(
+    _makeCartogramProjection(size, compact),
+    metric,
+  );
+  final outlines = ui.Path();
+  for (final st in states) {
+    outlines.addPath(st.basePath, Offset.zero);
+  }
+  return _layoutCache[key] = _CartogramLayout(
+    states: states,
+    outlines: outlines,
+  );
+}
+
 /// Static miniature thumbnail for the Non-contiguous cartogram gallery card.
 class const NonContiguousCartogramThumbnail({super.key})
     extends StatelessWidget {
@@ -543,7 +578,6 @@ class const NonContiguousCartogramThumbnail({super.key})
         fromMetric: _CartogramMetric.population,
         toMetric: _CartogramMetric.population,
         t: 1,
-        hoveredIndex: null,
         showOutlines: true,
         colorScheme: scheme,
         compact: true,
@@ -673,8 +707,11 @@ class _NonContiguousCartogramPageState()
       chart: LayoutBuilder(
         builder: (context, constraints) {
           final size = Size(constraints.maxWidth, constraints.maxHeight);
-          final proj = _makeCartogramProjection(size, false);
-          final projected = _projectStates(proj, _toMetric);
+          final projected = _cartogramLayout(
+            size,
+            _toMetric,
+            compact: false,
+          ).states;
 
           void hitTest(Offset pos) {
             // First check scaled paths, then base outlines so tiny states
@@ -709,10 +746,16 @@ class _NonContiguousCartogramPageState()
                     fromMetric: _fromMetric,
                     toMetric: _toMetric,
                     t: _curved.value,
-                    hoveredIndex: _hovered,
                     showOutlines: _showOutlines,
                     colorScheme: scheme,
                     compact: false,
+                  ),
+                  foregroundPainter: _CartogramHoverPainter(
+                    fromMetric: _fromMetric,
+                    toMetric: _toMetric,
+                    t: _curved.value,
+                    hoveredIndex: _hovered,
+                    colorScheme: scheme,
                   ),
                 ),
               ),
@@ -729,107 +772,123 @@ class _NonContiguousCartogramPageState()
   }
 }
 
+/// The color of a state scaled by [k]: blue (contracted) to neutral yellow
+/// (1.0) to warm red-orange (expanded).
+Color _scaleColor(double k) =>
+    _scalePalette((1.0 - ((k - 0.25) / 1.2)).clamp(0.08, 0.92));
+
+final Color Function(double) _scalePalette = interpolateRdYlBu
+    .toUiColorInterpolator();
+
+/// Paints one scaled state with its fill, its outline and its label.
+void _paintScaledState(
+  Canvas canvas,
+  _ProjectedState st,
+  double k, {
+  required bool hovered,
+  required bool compact,
+  required ColorScheme colorScheme,
+}) {
+  final dark = colorScheme.brightness == Brightness.dark;
+  canvas
+    ..save()
+    ..translate(st.centroid.dx, st.centroid.dy)
+    ..scale(k, k)
+    ..translate(-st.centroid.dx, -st.centroid.dy)
+    ..drawPath(
+      st.basePath,
+      Paint()
+        ..color = _scaleColor(k)
+            .withValues(alpha: hovered ? 0.96 : (compact ? 0.85 : 0.82)),
+    );
+  // The thin white outlines are separators: a thumbnail leaves them out.
+  if (!compact) {
+    canvas.drawPath(
+      st.basePath,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = (hovered ? 2.0 : 0.9) / k
+        ..color = hovered
+            ? colorScheme.onSurface
+            : (dark ? Colors.black : Colors.white).withValues(alpha: 0.75),
+    );
+  }
+  canvas.restore();
+
+  // State code labels for clearly visible states or hovered state.
+  if (!compact && (st.areaPx * k * k > 420 || hovered)) {
+    final tp = TextPainter(
+      text: TextSpan(
+        text: st.data.code,
+        style: TextStyle(
+          fontSize: hovered ? 10.5 : 8.5,
+          fontWeight: FontWeight.w700,
+          fontFamily: 'monospace',
+          color: const Color(0xFF0F172A),
+        ),
+      ),
+      textDirection: ui.TextDirection.ltr,
+    )..layout();
+    tp.paint(
+      canvas,
+      Offset(st.centroid.dx - tp.width / 2, st.centroid.dy - tp.height / 2),
+    );
+  }
+}
+
 class _CartogramPainter({
   required final _CartogramMetric fromMetric,
   required final _CartogramMetric toMetric,
   required final double t,
-  required final ValueNotifier<int?>? hoveredIndex,
   required final bool showOutlines,
   required final ColorScheme colorScheme,
   required final bool compact,
 }) extends CustomPainter {
-  this : super(repaint: hoveredIndex);
-
-  static final Color Function(double) _scalePalette = interpolateRdYlBu
-      .toUiColorInterpolator();
-
   @override
   void paint(Canvas canvas, Size size) {
-    final proj = _makeCartogramProjection(size, compact);
-    final fromStates = _projectStates(proj, fromMetric);
-    final toStates = fromMetric == toMetric
-        ? fromStates
-        : _projectStates(proj, toMetric);
-    final hovered = hoveredIndex?.value;
+    final to = _cartogramLayout(size, toMetric, compact: compact);
+    final toStates = to.states;
+    final fromStates = fromMetric == toMetric
+        ? toStates
+        : _cartogramLayout(size, fromMetric, compact: compact).states;
     final dark = colorScheme.brightness == Brightness.dark;
 
     // Faint reference geographic outlines underneath.
     if (showOutlines) {
-      final outlineFill = Paint()
-        ..color = (dark ? Colors.white : const Color(0xFF0F172A)).withValues(
-          alpha: dark ? 0.04 : 0.035,
-        );
-      final outlineStroke = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = compact ? 0.45 : 0.75
-        ..color = colorScheme.outlineVariant.withValues(alpha: 0.75);
-      for (final st in toStates) {
-        canvas
-          ..drawPath(st.basePath, outlineFill)
-          ..drawPath(st.basePath, outlineStroke);
-      }
-    }
-
-    // Draw scaled states sorted so expanded states sit cleanly without burying
-    // small states, and draw the hovered state last on top.
-    final order = List<int>.generate(toStates.length, (i) => i);
-    if (hovered != null && hovered >= 0 && hovered < order.length) {
-      order
-        ..remove(hovered)
-        ..add(hovered);
-    }
-
-    for (final i in order) {
-      final st = toStates[i];
-      final k = ui.lerpDouble(fromStates[i].targetScale, st.targetScale, t)!;
-      final isHovered = hovered == i;
-      // Map scale ratio k in [0.25..1.45] to diverging blue (contracted) ->
-      // neutral yellow (1.0) -> warm red-orange (expanded).
-      final colorT = (1.0 - ((k - 0.25) / 1.2)).clamp(0.08, 0.92);
-      final fill = _scalePalette(colorT);
-
-      canvas
-        ..save()
-        ..translate(st.centroid.dx, st.centroid.dy)
-        ..scale(k, k)
-        ..translate(-st.centroid.dx, -st.centroid.dy)
-        ..drawPath(
-          st.basePath,
-          Paint()
-            ..color = fill.withValues(
-              alpha: isHovered ? 0.96 : (compact ? 0.85 : 0.82),
-            ),
-        )
-        ..drawPath(
-          st.basePath,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = (isHovered ? 2.0 : (compact ? 0.6 : 0.9)) / k
-            ..color = isHovered
-                ? colorScheme.onSurface
-                : (dark ? Colors.black : Colors.white).withValues(alpha: 0.75),
-        )
-        ..restore();
-
-      // State code labels for clearly visible states or hovered state.
-      if (!compact && (st.areaPx * k * k > 420 || isHovered)) {
-        final tp = TextPainter(
-          text: TextSpan(
-            text: st.data.code,
-            style: TextStyle(
-              fontSize: isHovered ? 10.5 : 8.5,
-              fontWeight: FontWeight.w700,
-              fontFamily: 'monospace',
-              color: const Color(0xFF0F172A),
-            ),
+      canvas.drawPath(
+        to.outlines,
+        Paint()
+          ..color = (dark ? Colors.white : const Color(0xFF0F172A)).withValues(
+            alpha: dark ? 0.04 : 0.035,
           ),
-          textDirection: ui.TextDirection.ltr,
-        )..layout();
-        tp.paint(
-          canvas,
-          Offset(st.centroid.dx - tp.width / 2, st.centroid.dy - tp.height / 2),
-        );
+      );
+      // The thin outline strokes are separators: a thumbnail leaves them out.
+      if (!compact) {
+        final outlineStroke = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.75
+          ..color = colorScheme.outlineVariant.withValues(alpha: 0.75);
+        for (final st in toStates) {
+          canvas.drawPath(st.basePath, outlineStroke);
+        }
       }
+    }
+
+    // The hovered state is painted again on top by the hover painter.
+    for (var i = 0; i < toStates.length; ++i) {
+      final k = ui.lerpDouble(
+        fromStates[i].targetScale,
+        toStates[i].targetScale,
+        t,
+      )!;
+      _paintScaledState(
+        canvas,
+        toStates[i],
+        k,
+        hovered: false,
+        compact: compact,
+        colorScheme: colorScheme,
+      );
     }
 
     if (!compact) {
@@ -904,5 +963,50 @@ class _CartogramPainter({
       toMetric != oldDelegate.toMetric ||
       t != oldDelegate.t ||
       showOutlines != oldDelegate.showOutlines ||
+      colorScheme != oldDelegate.colorScheme;
+}
+
+/// The hovered state, painted again on top of the base map.
+class _CartogramHoverPainter({
+  required final _CartogramMetric fromMetric,
+  required final _CartogramMetric toMetric,
+  required final double t,
+  required final ValueNotifier<int?> hoveredIndex,
+  required final ColorScheme colorScheme,
+}) extends CustomPainter {
+  this : super(repaint: hoveredIndex);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final i = hoveredIndex.value;
+    if (i == null) return;
+    final toStates = _cartogramLayout(size, toMetric, compact: false).states;
+    if (i < 0 || i >= toStates.length) return;
+    final fromStates = _cartogramLayout(
+      size,
+      fromMetric,
+      compact: false,
+    ).states;
+    final k = ui.lerpDouble(
+      fromStates[i].targetScale,
+      toStates[i].targetScale,
+      t,
+    )!;
+    _paintScaledState(
+      canvas,
+      toStates[i],
+      k,
+      hovered: true,
+      compact: false,
+      colorScheme: colorScheme,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _CartogramHoverPainter oldDelegate) =>
+      fromMetric != oldDelegate.fromMetric ||
+      toMetric != oldDelegate.toMetric ||
+      t != oldDelegate.t ||
+      hoveredIndex != oldDelegate.hoveredIndex ||
       colorScheme != oldDelegate.colorScheme;
 }

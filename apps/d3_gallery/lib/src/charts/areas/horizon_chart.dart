@@ -53,6 +53,48 @@ final double _horizonMax = _horizonData
     .expand((s) => s.values)
     .reduce(math.max);
 
+/// Adds one horizon band of one row to [path] as a plain polygon.
+///
+/// With straight segments, the band that a clip and a translated `area()`
+/// show is the area under `clamp(value * scale - band, 0, 1)`, so the polygon
+/// needs no clip and the bands of all rows can share one path per color.
+/// [xs] are the x positions, [top] and [rowH] the row box.
+void _addHorizonBand(
+  Path path,
+  List<double> xs,
+  List<double> values,
+  double scale,
+  int band,
+  double top,
+  double rowH,
+) {
+  final bottom = top + rowH;
+  if (!values.any((v) => v * scale > band)) return;
+  path.moveTo(xs.first, bottom);
+  var prevX = xs.first;
+  var prevF = values.first * scale - band;
+  for (var i = 0; i < values.length; i++) {
+    final px = xs[i];
+    final f = values[i] * scale - band;
+    if (i > 0) {
+      // Insert the crossings of the levels 0 and 1, in order along x.
+      final up = f > prevF;
+      for (final level in up ? const [0.0, 1.0] : const [1.0, 0.0]) {
+        if ((prevF - level) * (f - level) < 0) {
+          final t = (level - prevF) / (f - prevF);
+          path.lineTo(prevX + (px - prevX) * t, bottom - level * rowH);
+        }
+      }
+    }
+    path.lineTo(px, bottom - f.clamp(0.0, 1.0) * rowH);
+    prevX = px;
+    prevF = f;
+  }
+  path
+    ..lineTo(xs.last, bottom)
+    ..close();
+}
+
 enum _HorizonScheme(final String label) {
   blues('Blues'),
   greens('Greens'),
@@ -97,37 +139,35 @@ class _HorizonThumbnailPainter({required final Color rowBackground})
     final h = math.max<double>(1, size.height - pad * 2);
     final rowH = (h - gap * (rows - 1)) / rows;
 
-    final x = scaleLinear(domain: [0, _horizonSteps - 1], range: [0, w]);
-    final y = scaleLinear(
-      domain: [0, _horizonMax],
-      range: [rowH, rowH - bands * rowH],
+    final x = scaleLinear(
+      domain: [0, _horizonSteps - 1],
+      range: [pad, pad + w],
     );
-    final areaGen = area<double>()
-      ..x = ((_, i, _) => x(i))
-      ..y0Const(rowH)
-      ..y1 = ((v, _, _) => y(v))
-      ..curve = curveMonotoneX;
+    final xs = [for (var i = 0; i < _horizonSteps; i++) x(i)];
+    final scale = bands / _horizonMax;
 
-    final bgPaint = Paint()..color = rowBackground;
-    final bandPaint = Paint()..style = PaintingStyle.fill;
-
+    // One background path and one path per band color for all rows.
+    final bgPath = Path();
+    final bandPaths = [for (var b = 0; b < bands; b++) Path()];
     for (var r = 0; r < rows; r++) {
       final top = pad + r * (rowH + gap);
-      final path = areaGen.toUiPath(_horizonData[r].values);
-      canvas
-        ..save()
-        ..translate(pad, top)
-        ..clipRect(Rect.fromLTWH(0, 0, w, rowH))
-        ..drawRect(Rect.fromLTWH(0, 0, w, rowH), bgPaint);
+      bgPath.addRect(Rect.fromLTWH(pad, top, w, rowH));
       for (var b = 0; b < bands; b++) {
-        bandPaint.color = colors[b];
-        canvas
-          ..save()
-          ..translate(0, b * rowH)
-          ..drawPath(path, bandPaint)
-          ..restore();
+        _addHorizonBand(
+          bandPaths[b],
+          xs,
+          _horizonData[r].values,
+          scale,
+          b,
+          top,
+          rowH,
+        );
       }
-      canvas.restore();
+    }
+
+    canvas.drawPath(bgPath, Paint()..color = rowBackground);
+    for (var b = 0; b < bands; b++) {
+      canvas.drawPath(bandPaths[b], Paint()..color = colors[b]);
     }
   }
 

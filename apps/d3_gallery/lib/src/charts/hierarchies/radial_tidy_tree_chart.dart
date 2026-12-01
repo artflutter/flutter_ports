@@ -119,6 +119,36 @@ int _branchIndex(HierarchyNode<_RadialNodeData> node) {
   return idx < 0 ? 0 : idx;
 }
 
+/// Adds the `linkRadial` curve from `(a0, r0)` to `(a1, r1)` (angle, radius)
+/// to [path] as [segments] straight pieces, for a small thumbnail.
+void _addRadialLinkPolyline(
+  Path path,
+  double a0,
+  double r0,
+  double a1,
+  double r1, {
+  int segments = 6,
+}) {
+  final c0 = math.cos(a0 - math.pi / 2);
+  final s0 = math.sin(a0 - math.pi / 2);
+  final c1 = math.cos(a1 - math.pi / 2);
+  final s1 = math.sin(a1 - math.pi / 2);
+  final m = (r0 + r1) / 2;
+  path.moveTo(r0 * c0, r0 * s0);
+  for (var k = 1; k <= segments; k++) {
+    final t = k / segments;
+    final u = 1 - t;
+    final b0 = u * u * u;
+    final b1 = 3 * u * u * t;
+    final b2 = 3 * u * t * t;
+    final b3 = t * t * t;
+    path.lineTo(
+      b0 * r0 * c0 + b1 * m * c0 + b2 * m * c1 + b3 * r1 * c1,
+      b0 * r0 * s0 + b1 * m * s0 + b2 * m * s1 + b3 * r1 * s1,
+    );
+  }
+}
+
 HierarchyPointNode<_RadialNodeData> _computeRadialTree(
   double radius,
   _RadialSeparation mode,
@@ -160,54 +190,61 @@ class const RadialTidyTreeThumbnail({super.key}) extends StatelessWidget {
 class _RadialTidyTreeThumbnailPainter({required final ColorScheme colorScheme})
     extends CustomPainter {
   static final List<Color> _palette = schemeTableau10.toUiColors();
+  static Size? _cachedSize;
+  static (Path, Map<int, Path>) _paths = (Path(), const {});
 
-  @override
-  void paint(Canvas canvas, Size size) {
+  /// All links in one path (straight pieces in place of the curves) and the
+  /// dots in one path per color, keyed by branch index (`-1` for the root).
+  static (Path, Map<int, Path>) _pathsFor(Size size) {
+    if (size == _cachedSize) return _paths;
     final radius = math.max<double>(
       16,
       math.min(size.width, size.height) * 0.42,
     );
     final root = _computeRadialTree(radius, _RadialSeparation.radial);
-
-    final linkGen =
-        d3s
-            .linkRadial<
-              HierarchyPointLink<_RadialNodeData>,
-              HierarchyPointNode<_RadialNodeData>
-            >()
-          ..source = ((l) => l.source)
-          ..target = ((l) => l.target)
-          ..angle = ((n) => n.x)
-          ..radius = ((n) => n.y);
-
-    canvas
-      ..save()
-      ..translate(size.width / 2, size.height / 2);
-
-    final linkPaint = Paint()
-      ..color = colorScheme.outlineVariant
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-
+    final links = Path();
     for (final link in root.links()) {
-      final ctx = d3p.uiPathContext();
-      linkGen
-        ..context = ctx
-        ..call(link);
-      canvas.drawPath(ctx.path, linkPaint);
+      _addRadialLinkPolyline(
+        links,
+        link.source.x,
+        link.source.y,
+        link.target.x,
+        link.target.y,
+      );
     }
-
-    final dotPaint = Paint()..style = PaintingStyle.fill;
+    final dots = <int, Path>{};
     for (final node in root.descendants()) {
       final (px, py) = d3s.pointRadial(node.x, node.y);
-      dotPaint.color = node.depth == 0
-          ? colorScheme.primary
-          : _palette[_branchIndex(node) % _palette.length];
-      canvas.drawCircle(
-        Offset(px, py),
-        node.children == null ? 2.0 : 2.8,
-        dotPaint,
+      final key = node.depth == 0 ? -1 : _branchIndex(node) % _palette.length;
+      (dots[key] ??= Path()).addOval(
+        Rect.fromCircle(
+          center: Offset(px, py),
+          radius: node.children == null ? 2.0 : 2.8,
+        ),
       );
+    }
+    _cachedSize = size;
+    return _paths = (links, dots);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final (links, dots) = _pathsFor(size);
+    canvas
+      ..save()
+      ..translate(size.width / 2, size.height / 2)
+      ..drawPath(
+        links,
+        Paint()
+          ..color = colorScheme.outlineVariant
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1,
+      );
+
+    final dotPaint = Paint()..style = PaintingStyle.fill;
+    for (final MapEntry(:key, value: path) in dots.entries) {
+      dotPaint.color = key < 0 ? colorScheme.primary : _palette[key];
+      canvas.drawPath(path, dotPaint);
     }
 
     canvas.restore();

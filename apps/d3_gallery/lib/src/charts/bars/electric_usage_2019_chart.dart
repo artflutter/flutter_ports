@@ -2,6 +2,7 @@
 
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:d3_gallery/src/gallery_model.dart';
 import 'package:d3_gallery/src/widgets/gallery_chart_frame.dart';
@@ -163,45 +164,132 @@ class const ElectricUsage2019Thumbnail({super.key}) extends StatelessWidget {
 }
 
 class _ElectricUsageThumbnailPainter() extends CustomPainter {
-  static final ScaleSequential<Color> _color = scaleSequential<Color>(
-    interpolateYlGnBu.toUiColorInterpolator(),
-    domain: [0, _usage2019.maxKwh],
-  )..clamp = true;
+  // Stride every 4 days for fast, crisp thumbnail rendering.
+  static const int _step = 4;
+  static final int _cols = (_daysIn2019 / _step).ceil();
+
+  /// One ARGB color per vertex (6 vertices per cell), computed once.
+  static final Int32List _colors = _buildColors();
+
+  /// The cell mesh of the last thumbnail size.
+  static final Map<Size, ui.Vertices> _verticesBySize = {};
+
+  static Int32List _buildColors() {
+    final color = scaleSequential<Color>(
+      interpolateYlGnBu.toUiColorInterpolator(),
+      domain: [0, _usage2019.maxKwh],
+    )..clamp = true;
+    final colors = Int32List(_cols * _hoursInDay * 6);
+    var i = 0;
+    for (var ci = 0; ci < _cols; ci++) {
+      final d = math.min(_daysIn2019 - 1, ci * _step);
+      for (var hr = 0; hr < _hoursInDay; hr++) {
+        final argb = color(_usage2019.grid[d * _hoursInDay + hr]).toARGB32();
+        colors.fillRange(i, i + 6, argb);
+        i += 6;
+      }
+    }
+    return colors;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
-    const padX = 6.0;
-    const padY = 8.0;
-    final w = math.max<double>(1, size.width - padX * 2);
-    final h = math.max<double>(1, size.height - padY * 2);
-
-    // Stride every 4 days for fast, crisp thumbnail rendering.
-    const step = 4;
-    final cols = (_daysIn2019 / step).ceil();
-    final cellW = w / cols;
-    final cellH = h / _hoursInDay;
-    final paint = Paint()..style = PaintingStyle.fill;
-
-    for (var ci = 0; ci < cols; ci++) {
-      final d = math.min(_daysIn2019 - 1, ci * step);
-      for (var hr = 0; hr < _hoursInDay; hr++) {
-        paint.color = _color(_usage2019.grid[d * _hoursInDay + hr]);
-        canvas.drawRect(
-          Rect.fromLTWH(
-            padX + ci * cellW,
-            padY + hr * cellH,
-            cellW + 0.4,
-            cellH + 0.3,
-          ),
-          paint,
-        );
+    var vertices = _verticesBySize[size];
+    if (vertices == null) {
+      const padX = 6.0;
+      const padY = 8.0;
+      final w = math.max<double>(1, size.width - padX * 2);
+      final h = math.max<double>(1, size.height - padY * 2);
+      final cellW = w / _cols;
+      final cellH = h / _hoursInDay;
+      final positions = Float32List(_cols * _hoursInDay * 12);
+      var q = 0;
+      for (var ci = 0; ci < _cols; ci++) {
+        for (var hr = 0; hr < _hoursInDay; hr++) {
+          final l = padX + ci * cellW;
+          final t = padY + hr * cellH;
+          _putQuad(positions, q++, l, t, l + cellW + 0.4, t + cellH + 0.3);
+        }
       }
+      vertices = ui.Vertices.raw(
+        ui.VertexMode.triangles,
+        positions,
+        colors: _colors,
+      );
+      _verticesBySize
+        ..clear()
+        ..[size] = vertices;
     }
+    canvas.drawVertices(vertices, BlendMode.dst, Paint());
   }
 
   @override
   bool shouldRepaint(covariant _ElectricUsageThumbnailPainter oldDelegate) =>
       false;
+}
+
+/// Writes the two triangles of the rectangle [l], [t], [r], [b] as quad
+/// number [quad] into [positions] (12 floats per quad).
+void _putQuad(
+  Float32List positions,
+  int quad,
+  double l,
+  double t,
+  double r,
+  double b,
+) {
+  final p = quad * 12;
+  positions[p] = l;
+  positions[p + 1] = t;
+  positions[p + 2] = r;
+  positions[p + 3] = t;
+  positions[p + 4] = r;
+  positions[p + 5] = b;
+  positions[p + 6] = l;
+  positions[p + 7] = t;
+  positions[p + 8] = r;
+  positions[p + 9] = b;
+  positions[p + 10] = l;
+  positions[p + 11] = b;
+}
+
+/// The band scales of the page heatmap for one chart size.
+final class const _UsageBands(
+  final ScaleBand<int> x,
+  final ScaleBand<int> y,
+  final double plotW,
+  final double plotH,
+);
+
+const double _marginLeft = 58;
+const double _marginRight = 20;
+const double _marginTop = 34;
+const double _marginBottom = 20;
+
+/// The band scales of the last page size.
+final Map<Size, _UsageBands> _bandsBySize = {};
+
+_UsageBands _usageBands(Size size) {
+  final cached = _bandsBySize[size];
+  if (cached != null) return cached;
+  final plotW = math.max<double>(40, size.width - _marginLeft - _marginRight);
+  final plotH = math.max<double>(40, size.height - _marginTop - _marginBottom);
+  final bands = _UsageBands(
+    scaleBand<int>(
+      domain: List<int>.generate(_daysIn2019, (i) => i),
+      range: [0, plotW],
+    ),
+    scaleBand<int>(
+      domain: List<int>.generate(_hoursInDay, (i) => i),
+      range: [0, plotH],
+    )..paddingInner = 0.06,
+    plotW,
+    plotH,
+  );
+  _bandsBySize
+    ..clear()
+    ..[size] = bands;
+  return bands;
 }
 
 /// Interactive Electric usage 2019 heatmap (`@mbostock/electric-usage-2019`).
@@ -326,23 +414,13 @@ class _ElectricUsage2019PageState() extends State<ElectricUsage2019Page> {
       chart: LayoutBuilder(
         builder: (context, constraints) {
           final size = Size(constraints.maxWidth, constraints.maxHeight);
-          const marginLeft = 58.0;
-          const marginRight = 20.0;
-          const marginTop = 34.0;
-          const marginBottom = 20.0;
-
-          final plotW = math.max<double>(
-            40,
-            size.width - marginLeft - marginRight,
-          );
-          final plotH = math.max<double>(
-            40,
-            size.height - marginTop - marginBottom,
-          );
+          final bands = _usageBands(size);
+          final plotW = bands.plotW;
+          final plotH = bands.plotH;
 
           void hitTest(Offset local) {
-            final lx = local.dx - marginLeft;
-            final ly = local.dy - marginTop;
+            final lx = local.dx - _marginLeft;
+            final ly = local.dy - _marginTop;
             if (lx < 0 || lx > plotW || ly < 0 || ly > plotH) {
               _hovered.value = null;
               return;
@@ -372,9 +450,12 @@ class _ElectricUsage2019PageState() extends State<ElectricUsage2019Page> {
                 size: size,
                 painter: _ElectricUsagePainter(
                   colormap: _colormap,
-                  hovered: _hovered,
                   colorScheme: scheme,
                   axisCache: _axisCache,
+                ),
+                foregroundPainter: _ElectricUsageHoverPainter(
+                  hovered: _hovered,
+                  colorScheme: scheme,
                 ),
               ),
             ),
@@ -393,33 +474,63 @@ class _ElectricUsage2019PageState() extends State<ElectricUsage2019Page> {
 
 class _ElectricUsagePainter({
   required final _UsageColormap colormap,
-  required final ValueNotifier<_HoveredHour?> hovered,
   required final ColorScheme colorScheme,
   required final AxisPaintCache axisCache,
 }) extends CustomPainter {
-  this : super(repaint: hovered);
+  /// Vertex colors (6 per cell) for each colormap, computed once.
+  static final Map<_UsageColormap, Int32List> _colorsByMap = {};
 
-  static final List<int> _hours = List<int>.generate(_hoursInDay, (i) => i);
-  static final List<int> _days = List<int>.generate(_daysIn2019, (i) => i);
+  /// The cell positions of the last page size.
+  static final Map<Size, Float32List> _positionsBySize = {};
+
+  static Int32List _colorsOf(_UsageColormap colormap) =>
+      _colorsByMap.putIfAbsent(colormap, () {
+        final colorScale = scaleSequential<Color>(
+          _colormapInterpolator(colormap),
+          domain: [0, _usage2019.maxKwh],
+        )..clamp = true;
+        final colors = Int32List(_daysIn2019 * _hoursInDay * 6);
+        for (var i = 0; i < _daysIn2019 * _hoursInDay; i++) {
+          final argb = colorScale(_usage2019.grid[i]).toARGB32();
+          colors.fillRange(i * 6, i * 6 + 6, argb);
+        }
+        return colors;
+      });
+
+  static Float32List _positionsOf(Size size, _UsageBands bands) {
+    final cached = _positionsBySize[size];
+    if (cached != null) return cached;
+    final x = bands.x;
+    final y = bands.y;
+    final cellW = x.bandwidth;
+    final cellH = math.max<double>(1, y.bandwidth);
+    final positions = Float32List(_daysIn2019 * _hoursInDay * 12);
+    for (var d = 0; d < _daysIn2019; d++) {
+      final l = _marginLeft + (x(d) ?? 0);
+      for (var hr = 0; hr < _hoursInDay; hr++) {
+        final t = _marginTop + (y(hr) ?? 0);
+        _putQuad(
+          positions,
+          d * _hoursInDay + hr,
+          l,
+          t,
+          l + cellW + 0.35,
+          t + cellH,
+        );
+      }
+    }
+    _positionsBySize
+      ..clear()
+      ..[size] = positions;
+    return positions;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
-    const marginLeft = 58.0;
-    const marginRight = 20.0;
-    const marginTop = 34.0;
-    const marginBottom = 20.0;
-
-    final plotW = math.max<double>(40, size.width - marginLeft - marginRight);
-    final plotH = math.max<double>(40, size.height - marginTop - marginBottom);
-
-    final x = scaleBand<int>(domain: _days, range: [0, plotW]);
-    final y = scaleBand<int>(domain: _hours, range: [0, plotH])
-      ..paddingInner = 0.06;
-
-    final colorScale = scaleSequential<Color>(
-      _colormapInterpolator(colormap),
-      domain: [0, _usage2019.maxKwh],
-    )..clamp = true;
+    final bands = _usageBands(size);
+    final x = bands.x;
+    final y = bands.y;
+    final plotH = bands.plotH;
 
     final domainColor = colorScheme.onSurface.withValues(alpha: 0.65);
     final labelStyle = TextStyle(
@@ -444,7 +555,7 @@ class _ElectricUsagePainter({
     paintAxis(
       canvas,
       topAxis.layout(),
-      origin: const Offset(marginLeft, marginTop),
+      origin: const Offset(_marginLeft, _marginTop),
       cache: axisCache,
       style: AxisStyle(
         domainColor: domainColor,
@@ -456,7 +567,7 @@ class _ElectricUsagePainter({
     paintAxis(
       canvas,
       leftAxis.layout(),
-      origin: const Offset(marginLeft, marginTop),
+      origin: const Offset(_marginLeft, _marginTop),
       cache: axisCache,
       style: AxisStyle(
         domainColor: domainColor,
@@ -465,30 +576,16 @@ class _ElectricUsagePainter({
       ),
     );
 
-    // Draw 365 × 24 heatmap cells.
-    final cellW = x.bandwidth;
-    final cellH = y.bandwidth;
-    final fillPaint = Paint()..style = PaintingStyle.fill;
-
-    for (var d = 0; d < _daysIn2019; d++) {
-      final bx = x(d);
-      if (bx == null) continue;
-      final baseOffset = d * _hoursInDay;
-      for (var hr = 0; hr < _hoursInDay; hr++) {
-        final by = y(hr);
-        if (by == null) continue;
-        fillPaint.color = colorScale(_usage2019.grid[baseOffset + hr]);
-        canvas.drawRect(
-          Rect.fromLTWH(
-            marginLeft + bx,
-            marginTop + by,
-            cellW + 0.35,
-            math.max(1, cellH),
-          ),
-          fillPaint,
-        );
-      }
-    }
+    // Draw 365 × 24 heatmap cells as one vertex mesh.
+    canvas.drawVertices(
+      ui.Vertices.raw(
+        ui.VertexMode.triangles,
+        _positionsOf(size, bands),
+        colors: _colorsOf(colormap),
+      ),
+      BlendMode.dst,
+      Paint(),
+    );
 
     // Subtle month separator hairlines.
     final sepPaint = Paint()
@@ -498,44 +595,10 @@ class _ElectricUsagePainter({
       final mx = x(_monthStartDays[m]);
       if (mx == null) continue;
       canvas.drawLine(
-        Offset(marginLeft + mx, marginTop),
-        Offset(marginLeft + mx, marginTop + plotH),
+        Offset(_marginLeft + mx, _marginTop),
+        Offset(_marginLeft + mx, _marginTop + plotH),
         sepPaint,
       );
-    }
-
-    // Hover crosshair & cell highlight.
-    if (hovered.value case final item?) {
-      final bx = x(item.dayIndex);
-      final by = y(item.hour);
-      if (bx != null && by != null) {
-        final guide = Paint()
-          ..color = colorScheme.onSurface.withValues(alpha: 0.45)
-          ..strokeWidth = 1;
-        canvas
-          ..drawLine(
-            Offset(marginLeft + bx + cellW / 2, marginTop),
-            Offset(marginLeft + bx + cellW / 2, marginTop + plotH),
-            guide,
-          )
-          ..drawLine(
-            Offset(marginLeft, marginTop + by + cellH / 2),
-            Offset(marginLeft + plotW, marginTop + by + cellH / 2),
-            guide,
-          )
-          ..drawRect(
-            Rect.fromLTWH(
-              marginLeft + bx - 1,
-              marginTop + by - 1,
-              cellW + 2,
-              cellH + 2,
-            ),
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 1.8
-              ..color = colorScheme.onSurface,
-          );
-      }
     }
   }
 
@@ -543,6 +606,57 @@ class _ElectricUsagePainter({
   bool shouldRepaint(covariant _ElectricUsagePainter oldDelegate) =>
       colormap != oldDelegate.colormap ||
       colorScheme != oldDelegate.colorScheme;
+}
+
+/// Draws the hover crosshair and cell highlight over the heatmap, so a hover
+/// repaints only this layer.
+class _ElectricUsageHoverPainter({
+  required final ValueNotifier<_HoveredHour?> hovered,
+  required final ColorScheme colorScheme,
+}) extends CustomPainter {
+  this : super(repaint: hovered);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final item = hovered.value;
+    if (item == null) return;
+    final bands = _usageBands(size);
+    final bx = bands.x(item.dayIndex);
+    final by = bands.y(item.hour);
+    if (bx == null || by == null) return;
+    final cellW = bands.x.bandwidth;
+    final cellH = bands.y.bandwidth;
+    final guide = Paint()
+      ..color = colorScheme.onSurface.withValues(alpha: 0.45)
+      ..strokeWidth = 1;
+    canvas
+      ..drawLine(
+        Offset(_marginLeft + bx + cellW / 2, _marginTop),
+        Offset(_marginLeft + bx + cellW / 2, _marginTop + bands.plotH),
+        guide,
+      )
+      ..drawLine(
+        Offset(_marginLeft, _marginTop + by + cellH / 2),
+        Offset(_marginLeft + bands.plotW, _marginTop + by + cellH / 2),
+        guide,
+      )
+      ..drawRect(
+        Rect.fromLTWH(
+          _marginLeft + bx - 1,
+          _marginTop + by - 1,
+          cellW + 2,
+          cellH + 2,
+        ),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.8
+          ..color = colorScheme.onSurface,
+      );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ElectricUsageHoverPainter oldDelegate) =>
+      hovered != oldDelegate.hovered || colorScheme != oldDelegate.colorScheme;
 }
 
 class const _SequentialUsageLegend({

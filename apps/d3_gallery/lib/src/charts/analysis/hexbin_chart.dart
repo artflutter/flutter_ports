@@ -130,8 +130,11 @@ List<_HexBin> _binDiamonds({
   return bins.values.toList(growable: false);
 }
 
-Path _hexagonPath(double cx, double cy, double r) {
-  final path = Path();
+Path _hexagonPath(double cx, double cy, double r) =>
+    _addHexagon(Path(), cx, cy, r);
+
+/// Adds one closed hexagon of radius [r] around `(cx, cy)` to [path].
+Path _addHexagon(Path path, double cx, double cy, double r) {
   for (var k = 0; k < 6; k++) {
     final angle = k * math.pi / 3 - math.pi / 2;
     final x = cx + r * math.cos(angle);
@@ -159,8 +162,13 @@ class const HexbinThumbnail({super.key}) extends StatelessWidget {
 
 class _HexbinThumbnailPainter({required final ColorScheme colorScheme})
     extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
+  static Size? _cachedSize;
+  static Map<Color, Path> _pathsByColor = const {};
+
+  /// One path per fill color: the bins and their colors depend on the size
+  /// only.
+  static Map<Color, Path> _pathsFor(Size size) {
+    if (size == _cachedSize) return _pathsByColor;
     const pad = 8.0;
     final w = math.max<double>(16, size.width - pad * 2);
     final h = math.max<double>(16, size.height - pad * 2);
@@ -176,24 +184,32 @@ class _HexbinThumbnailPainter({required final ColorScheme colorScheme})
       domain: [0, maxCount],
     )..clamp = true;
 
-    final fillPaint = Paint()..style = PaintingStyle.fill;
-    final strokePaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.6
-      ..color = colorScheme.surfaceContainerLowest.withValues(alpha: 0.7);
-
+    final paths = <Color, Path>{};
     for (final bin in bins) {
-      final path = _hexagonPath(bin.cx, bin.cy, radius * 0.96);
-      fillPaint.color = color(bin.count);
-      canvas
-        ..drawPath(path, fillPaint)
-        ..drawPath(path, strokePaint);
+      _addHexagon(
+        paths[color(bin.count)] ??= Path(),
+        bin.cx,
+        bin.cy,
+        radius * 0.96,
+      );
+    }
+    _cachedSize = size;
+    return _pathsByColor = paths;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // The hexagons do not touch, so the fill order does not show; the thin
+    // separators around them are invisible at card size.
+    final fillPaint = Paint()..style = PaintingStyle.fill;
+    for (final MapEntry(key: color, value: path) in _pathsFor(size).entries) {
+      fillPaint.color = color;
+      canvas.drawPath(path, fillPaint);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _HexbinThumbnailPainter oldDelegate) =>
-      colorScheme != oldDelegate.colorScheme;
+  bool shouldRepaint(covariant _HexbinThumbnailPainter oldDelegate) => false;
 }
 
 /// Interactive Hexbin density visualization (`@d3/hexbin`).
@@ -364,15 +380,24 @@ class _HexbinPageState() extends State<HexbinPage> {
               onTapDown: (d) => hitTest(d.localPosition),
               child: CustomPaint(
                 size: size,
-                painter: _HexbinPainter(
-                  bins: bins,
-                  xScale: xScale,
-                  yScale: yScale,
+                foregroundPainter: _HexbinHoverPainter(
                   radius: _hexRadius,
-                  palette: _palette,
                   hoveredBin: _hoveredBin,
                   colorScheme: scheme,
-                  axisCache: _axisCache,
+                ),
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    size: size,
+                    painter: _HexbinPainter(
+                      bins: bins,
+                      xScale: xScale,
+                      yScale: yScale,
+                      radius: _hexRadius,
+                      palette: _palette,
+                      colorScheme: scheme,
+                      axisCache: _axisCache,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -394,12 +419,9 @@ class _HexbinPainter({
   required final ScaleLog<double> yScale,
   required final double radius,
   required final _HexPalette palette,
-  required final ValueNotifier<_HexBin?> hoveredBin,
   required final ColorScheme colorScheme,
   required final AxisPaintCache axisCache,
 }) extends CustomPainter {
-  this : super(repaint: hoveredBin);
-
   static const double _marginLeft = 64;
   static const double _marginRight = 24;
   static const double _marginTop = 26;
@@ -474,30 +496,12 @@ class _HexbinPainter({
       ..strokeWidth = 0.8
       ..color = colorScheme.surfaceContainerLowest.withValues(alpha: 0.8);
 
-    final hovered = hoveredBin.value;
     for (final bin in bins) {
       final path = _hexagonPath(bin.cx, bin.cy, radius);
       fillPaint.color = colorScale(bin.count);
       canvas
         ..drawPath(path, fillPaint)
         ..drawPath(path, strokePaint);
-    }
-
-    if (hovered != null) {
-      final path = _hexagonPath(hovered.cx, hovered.cy, radius);
-      canvas
-        ..drawPath(
-          path,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2.4
-            ..color = colorScheme.onSurface,
-        )
-        ..drawCircle(
-          Offset(hovered.cx, hovered.cy),
-          2.6,
-          Paint()..color = colorScheme.onSurface,
-        );
     }
     canvas.restore();
 
@@ -539,10 +543,7 @@ class _HexbinPainter({
     final lx = _marginLeft + plotW - legendW - 14;
     final ly = _marginTop + plotH - 36;
 
-    final bg = RRect.fromRectAndRadius(
-      Rect.fromLTWH(lx - 10, ly - 18, legendW + 20, 44),
-      const Radius.circular(8),
-    );
+    final bg = _legendBox(plotW, plotH);
     canvas
       ..drawRRect(
         bg,
@@ -601,10 +602,76 @@ class _HexbinPainter({
     );
   }
 
+  /// The rounded box of the density legend.
+  static RRect _legendBox(double plotW, double plotH) {
+    const legendW = 140.0;
+    final lx = _marginLeft + plotW - legendW - 14;
+    final ly = _marginTop + plotH - 36;
+    return RRect.fromRectAndRadius(
+      Rect.fromLTWH(lx - 10, ly - 18, legendW + 20, 44),
+      const Radius.circular(8),
+    );
+  }
+
   @override
   bool shouldRepaint(covariant _HexbinPainter oldDelegate) =>
       bins != oldDelegate.bins ||
       radius != oldDelegate.radius ||
       palette != oldDelegate.palette ||
+      colorScheme != oldDelegate.colorScheme;
+}
+
+/// Outline of the hovered hexagon, repainted alone on each pointer move.
+class _HexbinHoverPainter({
+  required final double radius,
+  required final ValueNotifier<_HexBin?> hoveredBin,
+  required final ColorScheme colorScheme,
+}) extends CustomPainter {
+  this : super(repaint: hoveredBin);
+
+  static const double _marginLeft = 64;
+  static const double _marginRight = 24;
+  static const double _marginTop = 26;
+  static const double _marginBottom = 46;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final hovered = hoveredBin.value;
+    if (hovered == null) return;
+    final plotW = math.max<double>(40, size.width - _marginLeft - _marginRight);
+    final plotH = math.max<double>(
+      40,
+      size.height - _marginTop - _marginBottom,
+    );
+    // The legend stays over the hovered outline, as in one painter: the
+    // clip is the plot minus the legend box.
+    canvas
+      ..save()
+      ..clipPath(
+        Path()
+          ..fillType = PathFillType.evenOdd
+          ..addRect(Rect.fromLTWH(_marginLeft, _marginTop, plotW, plotH))
+          ..addRRect(_HexbinPainter._legendBox(plotW, plotH)),
+      )
+      ..translate(_marginLeft, _marginTop)
+      ..drawPath(
+        _hexagonPath(hovered.cx, hovered.cy, radius),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.4
+          ..color = colorScheme.onSurface,
+      )
+      ..drawCircle(
+        Offset(hovered.cx, hovered.cy),
+        2.6,
+        Paint()..color = colorScheme.onSurface,
+      )
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _HexbinHoverPainter oldDelegate) =>
+      radius != oldDelegate.radius ||
+      hoveredBin != oldDelegate.hoveredBin ||
       colorScheme != oldDelegate.colorScheme;
 }

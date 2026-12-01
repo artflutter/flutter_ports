@@ -422,6 +422,9 @@ d3g.GeoProjection _buildSpilhausProjection({
 final class _ContourLayerCache() {
   String key = '';
   List<(double, Path)> bands = <(double, Path)>[];
+
+  /// The outlines of every band merged into one path, stroked once.
+  Path bandEdges = Path();
   Path landPath = Path();
   Path graticulePath = Path();
   Path spherePath = Path();
@@ -498,10 +501,19 @@ void _ensureContourCache({
     }
     bands.add((mp.value, uiPath));
   }
-  cache.bands = bands;
+  final bandEdges = Path();
+  for (final (_, bandPath) in bands) {
+    bandEdges.addPath(bandPath, Offset.zero);
+  }
+  cache
+    ..bands = bands
+    ..bandEdges = bandEdges;
 }
 
 final _ContourLayerCache _thumbCache = _ContourLayerCache();
+
+/// Kept across page visits: the default view at one size is computed once.
+final _ContourLayerCache _pageCache = _ContourLayerCache();
 
 /// Live miniature thumbnail for the Spilhaus shoreline map gallery card.
 class const SpilhausShorelineMapThumbnail({super.key}) extends StatelessWidget {
@@ -543,7 +555,7 @@ class const SpilhausShorelineMapPage({
 }
 
 class _SpilhausShorelineMapPageState() extends State<SpilhausShorelineMapPage> {
-  final _ContourLayerCache _cache = _ContourLayerCache();
+  final _ContourLayerCache _cache = _pageCache;
 
   _FrameShape _frameShape = _FrameShape.square;
   _SpilhausPalette _palette = _SpilhausPalette.ylGnBu;
@@ -759,7 +771,8 @@ class _SpilhausPainter({
       lambda: lambda,
       phi: phi,
       gamma: gamma,
-      gridN: compact ? 34 : 58,
+      // A coarser grid in the thumbnail: its frame is about 50 px wide.
+      gridN: compact ? 24 : 58,
     );
 
     final interp = _oceanInterpolator(palette);
@@ -785,27 +798,33 @@ class _SpilhausPainter({
 
     // Concentric ocean distance-from-shoreline contour bands.
     final bandCount = cache.bands.length;
-    final strokePaint = Paint()
-      ..color = Colors.white.withValues(alpha: dark ? 0.12 : 0.24)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = compact ? 0.45 : 0.75;
-
     for (var i = 0; i < bandCount; i++) {
       final (_, bandPath) = cache.bands[i];
       final t = 0.16 + 0.78 * ((i + 1) / math.max(1, bandCount));
-      canvas
-        ..drawPath(bandPath, Paint()..color = interp(t))
-        ..drawPath(bandPath, strokePaint);
+      canvas.drawPath(bandPath, Paint()..color = interp(t));
+    }
+    // The band outlines are nested rings that do not overlap, so one stroke
+    // after the fills draws them as the per-band strokes did. The thumbnail
+    // drops these sub-pixel separators.
+    if (!compact) {
+      canvas.drawPath(
+        cache.bandEdges,
+        Paint()
+          ..color = Colors.white.withValues(alpha: dark ? 0.12 : 0.24)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.75,
+      );
     }
 
-    // Optional spherical graticule over the ocean.
-    if (showGraticule) {
+    // Optional spherical graticule over the ocean (a sub-pixel separator in
+    // the thumbnail, dropped there).
+    if (showGraticule && !compact) {
       canvas.drawPath(
         cache.graticulePath,
         Paint()
           ..color = graticuleColor
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.4 : 0.65,
+          ..strokeWidth = 0.65,
       );
     }
 

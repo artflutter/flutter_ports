@@ -227,7 +227,11 @@ class const ZoomableTreemapThumbnail({super.key}) extends StatelessWidget {
 
 class _ZoomableTreemapThumbnailPainter({required final ColorScheme colorScheme})
     extends CustomPainter {
-  final HierarchyNode<_TreeNode> _root = _buildTreeRoot();
+  /// The hierarchy and the tiles for each size are built once, not on each
+  /// thumbnail mount and paint.
+  static final HierarchyNode<_TreeNode> _root = _buildTreeRoot();
+  static final Map<Rect, List<_TiledChild>> _tileCache =
+      <Rect, List<_TiledChild>>{};
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -250,7 +254,13 @@ class _ZoomableTreemapThumbnailPainter({required final ColorScheme colorScheme})
       Paint()..color = colorScheme.primaryContainer,
     );
 
-    final tiles = _layoutDirectChildren(_root, bodyRect);
+    if (_tileCache.length > 8 && !_tileCache.containsKey(bodyRect)) {
+      _tileCache.clear();
+    }
+    final tiles = _tileCache[bodyRect] ??= _layoutDirectChildren(
+      _root,
+      bodyRect,
+    );
     final paint = Paint()..style = PaintingStyle.fill;
     for (final tile in tiles) {
       paint.color = tile.color.withValues(alpha: 0.88);

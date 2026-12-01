@@ -141,9 +141,19 @@ class _IndexThumbPainter({
         ..x = ((d, _, _) => x(d.date))
         ..y = ((d, _, _) => y(d.close / baseVal));
       paint.color = _palette[s % _palette.length];
-      canvas.drawPath(lineGen.toUiPath(series.values), paint);
+      canvas.drawPath(lineGen.toUiPath(_thumbValues[s]), paint);
     }
   }
+
+  /// Every second week (and the last one) of each series: about one point per
+  /// logical pixel of the thumbnail.
+  static final List<List<_StockPoint>> _thumbValues = [
+    for (final series in _stockSeries)
+      [
+        for (var i = 0; i < series.values.length; i += 2) series.values[i],
+        if (series.values.length.isEven) series.values.last,
+      ],
+  ];
 
   @override
   bool shouldRepaint(covariant _IndexThumbPainter oldDelegate) =>

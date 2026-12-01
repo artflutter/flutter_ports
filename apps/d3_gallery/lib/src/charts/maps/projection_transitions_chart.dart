@@ -338,7 +338,8 @@ d3g.GeoProjection _blendedProjection(
   final proj = d3g.geoProjection(blendedRaw)
     ..scale = fitScale
     ..translate = (size.width * 0.5, size.height * 0.5)
-    ..precision = compact ? 0.6 : 0.35;
+    // A coarser resampling is invisible at thumbnail size.
+    ..precision = compact ? 2 : 0.35;
 
   final clipA = from.clipAngle;
   final clipB = to.clipAngle;
@@ -351,6 +352,28 @@ d3g.GeoProjection _blendedProjection(
     }
   }
   return proj;
+}
+
+/// The thumbnail sphere and land by size: the thumbnail blend is fixed, so
+/// its six copies project the map once.
+final Map<Size, (Path, Path)> _thumbnailPaths = <Size, (Path, Path)>{};
+
+(Path, Path) _thumbnailSphereAndLand(
+  _RawProjOption from,
+  _RawProjOption to,
+  double alpha,
+  Size size,
+) {
+  final cached = _thumbnailPaths[size];
+  if (cached != null) return cached;
+  if (_thumbnailPaths.length > 8) _thumbnailPaths.clear();
+  final geoPath = d3g.geoPath(
+    _blendedProjection(from, to, alpha, size, compact: true),
+  );
+  return _thumbnailPaths[size] = (
+    geoPath.toUiPath(_sphere),
+    geoPath.toUiPath(_worldLand),
+  );
 }
 
 /// Live miniature thumbnail for the Projection transitions gallery card.
@@ -593,10 +616,19 @@ class _ProjectionTransitionPainter({
   @override
   void paint(Canvas canvas, Size size) {
     final dark = colorScheme.brightness == Brightness.dark;
-    final proj = _blendedProjection(from, to, alpha, size, compact: compact);
-    final geoPath = d3g.geoPath(proj);
-
-    final spherePath = geoPath.toUiPath(_sphere);
+    final Path spherePath;
+    final Path landPath;
+    Path? graticulePath;
+    if (compact) {
+      (spherePath, landPath) = _thumbnailSphereAndLand(from, to, alpha, size);
+    } else {
+      final geoPath = d3g.geoPath(
+        _blendedProjection(from, to, alpha, size, compact: false),
+      );
+      spherePath = geoPath.toUiPath(_sphere);
+      landPath = geoPath.toUiPath(_worldLand);
+      graticulePath = geoPath.toUiPath(_graticule10);
+    }
     final oceanColor = dark ? const Color(0xFF0F1D32) : const Color(0xFFE0F2FE);
     final landColor = dark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
     final gratColor = dark
@@ -606,28 +638,33 @@ class _ProjectionTransitionPainter({
     canvas
       ..save()
       ..clipPath(spherePath)
-      ..drawPath(spherePath, Paint()..color = oceanColor)
-      ..drawPath(
-        geoPath.toUiPath(_graticule10),
+      ..drawPath(spherePath, Paint()..color = oceanColor);
+    // The graticule and the coast outline are thin separators: a thumbnail
+    // leaves them out.
+    if (graticulePath != null) {
+      canvas.drawPath(
+        graticulePath,
         Paint()
           ..color = gratColor
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.45 : 0.7,
+          ..strokeWidth = 0.7,
       );
+    }
 
-    final landPath = geoPath.toUiPath(_worldLand);
-    canvas
-      ..drawPath(
-        landPath,
-        Paint()..color = landColor.withValues(alpha: dark ? 0.78 : 0.82),
-      )
-      ..drawPath(
+    canvas.drawPath(
+      landPath,
+      Paint()..color = landColor.withValues(alpha: dark ? 0.78 : 0.82),
+    );
+    if (!compact) {
+      canvas.drawPath(
         landPath,
         Paint()
           ..color = colorScheme.surface.withValues(alpha: 0.65)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.45 : 0.9,
-      )
+          ..strokeWidth = 0.9,
+      );
+    }
+    canvas
       ..restore()
       ..drawPath(
         spherePath,

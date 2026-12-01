@@ -67,30 +67,36 @@ class _ScatterThumbPainter({required final Color gridColor})
     final x = scaleLinear(domain: [0, 10], range: [pad, size.width - pad]);
     final y = scaleLinear(domain: [0, 10], range: [size.height - pad, pad]);
 
-    final gridPaint = Paint()
-      ..color = gridColor.withValues(alpha: 0.65)
-      ..strokeWidth = 0.8;
+    // One path for the grid and one dot path per cluster.
+    final gridPath = Path();
     for (var t = 2; t <= 8; t += 2) {
-      canvas
-        ..drawLine(
-          Offset(x(t), pad),
-          Offset(x(t), size.height - pad),
-          gridPaint,
-        )
-        ..drawLine(
-          Offset(pad, y(t)),
-          Offset(size.width - pad, y(t)),
-          gridPaint,
-        );
+      gridPath
+        ..moveTo(x(t), pad)
+        ..lineTo(x(t), size.height - pad)
+        ..moveTo(pad, y(t))
+        ..lineTo(size.width - pad, y(t));
     }
+    canvas.drawPath(
+      gridPath,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..color = gridColor.withValues(alpha: 0.65)
+        ..strokeWidth = 0.8,
+    );
 
-    final dotPaint = Paint()..style = PaintingStyle.fill;
+    final dotPaths = <int, Path>{};
     for (var i = 0; i < _scatterPoints.length; i += 2) {
       final p = _scatterPoints[i];
-      dotPaint.color = _palette[p.cluster % _palette.length].withValues(
+      (dotPaths[p.cluster] ??= Path()).addOval(
+        Rect.fromCircle(center: Offset(x(p.x), y(p.y)), radius: 2.3),
+      );
+    }
+    final dotPaint = Paint()..style = PaintingStyle.fill;
+    for (final MapEntry(key: cluster, value: path) in dotPaths.entries) {
+      dotPaint.color = _palette[cluster % _palette.length].withValues(
         alpha: 0.85,
       );
-      canvas.drawCircle(Offset(x(p.x), y(p.y)), 2.3, dotPaint);
+      canvas.drawPath(path, dotPaint);
     }
   }
 

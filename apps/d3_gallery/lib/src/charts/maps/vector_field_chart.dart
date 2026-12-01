@@ -418,7 +418,6 @@ class const VectorFieldThumbnail({super.key}) extends StatelessWidget {
         projectionKind: _WindProjection.naturalEarth1,
         colorScale: _WindColorScale.turbo,
         stepDeg: 20,
-        hoverGeo: null,
         colorScheme: scheme,
         compact: true,
       ),
@@ -566,14 +565,24 @@ class _VectorFieldPageState() extends State<VectorFieldPage> {
             onExit: (_) => setState(() => _hoverGeo = null),
             child: CustomPaint(
               size: _lastSize,
-              painter: _VectorFieldPainter(
+              foregroundPainter: _VectorFieldProbePainter(
                 pattern: _pattern,
                 projectionKind: _projectionKind,
                 colorScale: _colorScale,
-                stepDeg: _stepDeg,
                 hoverGeo: _hoverGeo,
-                colorScheme: scheme,
-                compact: false,
+              ),
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  size: _lastSize,
+                  painter: _VectorFieldPainter(
+                    pattern: _pattern,
+                    projectionKind: _projectionKind,
+                    colorScale: _colorScale,
+                    stepDeg: _stepDeg,
+                    colorScheme: scheme,
+                    compact: false,
+                  ),
+                ),
               ),
             ),
           );
@@ -589,27 +598,135 @@ class _VectorFieldPageState() extends State<VectorFieldPage> {
   }
 }
 
+const double _maxSpeed = 38;
+
+/// The color bins of the wind arrows: the arrows of one bin share one color
+/// and one width, so each bin is one stroke path. The bins are finer than the
+/// eye can tell apart at each size.
+int _arrowBins({required bool compact}) => compact ? 12 : 64;
+
+/// The projected paths of one vector field frame.
+final class _WindGeometry({
+  required final Path sphere,
+  required final Path? graticule,
+  required final Path land,
+  required final List<Path?> arrowBins,
+});
+
+_WindGeometry _buildWindGeometry(
+  _WindPattern pattern,
+  _WindProjection projectionKind,
+  double stepDeg,
+  Size size, {
+  required bool compact,
+}) {
+  final proj = _buildProjection(
+    projectionKind,
+    size,
+    pad: compact ? 6.0 : 18.0,
+    bottomReserve: compact ? 0.0 : 34.0,
+  );
+  final path = d3g.geoPath(proj);
+  final baseArrowLen = compact
+      ? math.max<double>(5, size.width * 0.036)
+      : math.max<double>(8, stepDeg * 0.82);
+  final bins = _arrowBins(compact: compact);
+  final arrowBins = List<Path?>.filled(bins, null);
+
+  for (var lat = -75.0; lat <= 75.0; lat += stepDeg) {
+    final cosLat = math.cos(lat * math.pi / 180.0).clamp(0.25, 1.0);
+    final lonStep = math.min<double>(45, stepDeg / cosLat);
+    for (var lon = -175.0; lon <= 175.0; lon += lonStep) {
+      final origin = proj((lon, lat));
+      if (origin == null) continue;
+      final (u, v) = _sampleWind(lon, lat, pattern);
+      final speed = math.sqrt(u * u + v * v);
+      if (speed < 0.4) continue;
+
+      final norm = (speed / _maxSpeed).clamp(0.0, 1.0);
+
+      // Project a small step along the wind vector to match local map
+      // meridian/parallel orientation accurately.
+      const epsDeg = 1.6;
+      final tipGeo = (
+        lon + (u / speed) * epsDeg / cosLat,
+        (lat + (v / speed) * epsDeg).clamp(-85.0, 85.0),
+      );
+      final tipProj = proj(tipGeo);
+      if (tipProj == null) continue;
+
+      final dx = tipProj.$1 - origin.$1;
+      final dy = tipProj.$2 - origin.$2;
+      final dLen = math.sqrt(dx * dx + dy * dy);
+      if (dLen < 1e-4) continue;
+
+      final ux = dx / dLen;
+      final uy = dy / dLen;
+      final arrowLen = baseArrowLen * (0.42 + 0.78 * norm);
+      final p0x = origin.$1 - ux * arrowLen * 0.4;
+      final p0y = origin.$2 - uy * arrowLen * 0.4;
+      final p1x = origin.$1 + ux * arrowLen * 0.6;
+      final p1y = origin.$2 + uy * arrowLen * 0.6;
+
+      final headLen = math.max<double>(compact ? 2.6 : 4.2, arrowLen * 0.34);
+      const headCos = 0.82;
+      const headSin = 0.57;
+      final bin = (norm * (bins - 1)).round();
+      (arrowBins[bin] ??= Path())
+        ..moveTo(p0x, p0y)
+        ..lineTo(p1x, p1y)
+        ..moveTo(
+          p1x - headLen * (ux * headCos - uy * headSin),
+          p1y - headLen * (uy * headCos + ux * headSin),
+        )
+        ..lineTo(p1x, p1y)
+        ..lineTo(
+          p1x - headLen * (ux * headCos + uy * headSin),
+          p1y - headLen * (uy * headCos - ux * headSin),
+        );
+    }
+  }
+
+  return _WindGeometry(
+    sphere: path.toUiPath(_sphere),
+    // The thumbnail drops the faint sub-pixel graticule.
+    graticule: compact ? null : path.toUiPath(_graticule),
+    land: path.toUiPath(_worldLand),
+    arrowBins: arrowBins,
+  );
+}
+
 class _VectorFieldPainter({
   required final _WindPattern pattern,
   required final _WindProjection projectionKind,
   required final _WindColorScale colorScale,
   required final double stepDeg,
-  required final d3g.GeoPosition? hoverGeo,
   required final ColorScheme colorScheme,
   required final bool compact,
 }) extends CustomPainter {
+  static Size? _compactSize;
+  static _WindGeometry? _compactGeometry;
+
+  _WindGeometry _geometry(Size size) {
+    _WindGeometry build() => _buildWindGeometry(
+      pattern,
+      projectionKind,
+      stepDeg,
+      size,
+      compact: compact,
+    );
+    if (!compact) return build();
+    // The thumbnail has fixed inputs: its paths depend on the size only.
+    final cached = _compactGeometry;
+    if (cached != null && _compactSize == size) return cached;
+    _compactSize = size;
+    return _compactGeometry = build();
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final dark = colorScheme.brightness == Brightness.dark;
-    final pad = compact ? 6.0 : 18.0;
-    final bottomReserve = compact ? 0.0 : 34.0;
-    final proj = _buildProjection(
-      projectionKind,
-      size,
-      pad: pad,
-      bottomReserve: bottomReserve,
-    );
-    final path = d3g.geoPath(proj);
+    final geometry = _geometry(size);
     final interp = _interpolatorFor(colorScale);
 
     final oceanBg = dark ? const Color(0xFF0A1424) : const Color(0xFF101D30);
@@ -617,122 +734,46 @@ class _VectorFieldPainter({
     final landStroke = Colors.white.withValues(alpha: 0.28);
     final gratColor = Colors.white.withValues(alpha: 0.08);
 
-    final spherePath = path.toUiPath(_sphere);
+    final spherePath = geometry.sphere;
     canvas
       ..save()
       ..clipPath(spherePath)
-      ..drawPath(spherePath, Paint()..color = oceanBg)
-      ..drawPath(
-        path.toUiPath(_graticule),
+      ..drawPath(spherePath, Paint()..color = oceanBg);
+    if (geometry.graticule case final graticule?) {
+      canvas.drawPath(
+        graticule,
         Paint()
           ..color = gratColor
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.45 : 0.65,
+          ..strokeWidth = 0.65,
       );
+    }
 
-    final landPath = path.toUiPath(_worldLand);
-    canvas
-      ..drawPath(landPath, Paint()..color = landFill)
-      ..drawPath(
-        landPath,
+    canvas.drawPath(geometry.land, Paint()..color = landFill);
+    // The thumbnail drops the faint sub-pixel coastline.
+    if (!compact) {
+      canvas.drawPath(
+        geometry.land,
         Paint()
           ..color = landStroke
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.55 : 0.85,
+          ..strokeWidth = 0.85,
       );
-
-    const maxSpeed = 38.0;
-    final baseArrowLen = compact
-        ? math.max<double>(5, size.width * 0.036)
-        : math.max<double>(8, stepDeg * 0.82);
+    }
 
     final shaftPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-
-    for (var lat = -75.0; lat <= 75.0; lat += stepDeg) {
-      final cosLat = math.cos(lat * math.pi / 180.0).clamp(0.25, 1.0);
-      final lonStep = math.min<double>(45, stepDeg / cosLat);
-      for (var lon = -175.0; lon <= 175.0; lon += lonStep) {
-        final origin = proj((lon, lat));
-        if (origin == null) continue;
-        final (u, v) = _sampleWind(lon, lat, pattern);
-        final speed = math.sqrt(u * u + v * v);
-        if (speed < 0.4) continue;
-
-        final norm = (speed / maxSpeed).clamp(0.0, 1.0);
-        final color = interp(norm);
-
-        // Project a small step along the wind vector to match local map
-        // meridian/parallel orientation accurately.
-        const epsDeg = 1.6;
-        final tipGeo = (
-          lon + (u / speed) * epsDeg / cosLat,
-          (lat + (v / speed) * epsDeg).clamp(-85.0, 85.0),
-        );
-        final tipProj = proj(tipGeo);
-        if (tipProj == null) continue;
-
-        final dx = tipProj.$1 - origin.$1;
-        final dy = tipProj.$2 - origin.$2;
-        final dLen = math.sqrt(dx * dx + dy * dy);
-        if (dLen < 1e-4) continue;
-
-        final ux = dx / dLen;
-        final uy = dy / dLen;
-        final arrowLen = baseArrowLen * (0.42 + 0.78 * norm);
-        final p0 = Offset(
-          origin.$1 - ux * arrowLen * 0.4,
-          origin.$2 - uy * arrowLen * 0.4,
-        );
-        final p1 = Offset(
-          origin.$1 + ux * arrowLen * 0.6,
-          origin.$2 + uy * arrowLen * 0.6,
-        );
-
-        final headLen = math.max<double>(compact ? 2.6 : 4.2, arrowLen * 0.34);
-        const headCos = 0.82;
-        const headSin = 0.57;
-        final left = Offset(
-          p1.dx - headLen * (ux * headCos - uy * headSin),
-          p1.dy - headLen * (uy * headCos + ux * headSin),
-        );
-        final right = Offset(
-          p1.dx - headLen * (ux * headCos + uy * headSin),
-          p1.dy - headLen * (uy * headCos - ux * headSin),
-        );
-
-        shaftPaint
-          ..color = color
-          ..strokeWidth = compact ? 1.0 : (1.2 + 0.9 * norm);
-        canvas
-          ..drawLine(p0, p1, shaftPaint)
-          ..drawLine(p1, left, shaftPaint)
-          ..drawLine(p1, right, shaftPaint);
-      }
-    }
-
-    if (!compact) {
-      if (hoverGeo case final hovered?) {
-        final pt = proj(hovered);
-        if (pt != null) {
-          final pos = Offset(pt.$1, pt.$2);
-          final (u, v) = _sampleWind(hovered.$1, hovered.$2, pattern);
-          final speed = math.sqrt(u * u + v * v);
-          final color = interp((speed / maxSpeed).clamp(0.0, 1.0));
-          canvas
-            ..drawCircle(
-              pos,
-              9,
-              Paint()
-                ..color = Colors.white.withValues(alpha: 0.9)
-                ..style = PaintingStyle.stroke
-                ..strokeWidth = 2,
-            )
-            ..drawCircle(pos, 4, Paint()..color = color);
-        }
-      }
+    final bins = geometry.arrowBins;
+    for (var bin = 0; bin < bins.length; bin++) {
+      final arrows = bins[bin];
+      if (arrows == null) continue;
+      final norm = bin / (bins.length - 1);
+      shaftPaint
+        ..color = interp(norm)
+        ..strokeWidth = compact ? 1.0 : (1.2 + 0.9 * norm);
+      canvas.drawPath(arrows, shaftPaint);
     }
 
     canvas
@@ -801,6 +842,52 @@ class _VectorFieldPainter({
       projectionKind != oldDelegate.projectionKind ||
       colorScale != oldDelegate.colorScale ||
       stepDeg != oldDelegate.stepDeg ||
-      hoverGeo != oldDelegate.hoverGeo ||
+      compact != oldDelegate.compact ||
       colorScheme != oldDelegate.colorScheme;
+}
+
+/// The hover probe of the page: a separate layer, so a hover repaints only
+/// the probe and not the field.
+class _VectorFieldProbePainter({
+  required final _WindPattern pattern,
+  required final _WindProjection projectionKind,
+  required final _WindColorScale colorScale,
+  required final d3g.GeoPosition? hoverGeo,
+}) extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final hovered = hoverGeo;
+    if (hovered == null) return;
+    final proj = _buildProjection(
+      projectionKind,
+      size,
+      pad: 18,
+      bottomReserve: 34,
+    );
+    final pt = proj(hovered);
+    if (pt == null) return;
+    final pos = Offset(pt.$1, pt.$2);
+    final (u, v) = _sampleWind(hovered.$1, hovered.$2, pattern);
+    final speed = math.sqrt(u * u + v * v);
+    final color = _interpolatorFor(colorScale)(
+      (speed / _maxSpeed).clamp(0.0, 1.0),
+    );
+    canvas
+      ..drawCircle(
+        pos,
+        9,
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.9)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      )
+      ..drawCircle(pos, 4, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(covariant _VectorFieldProbePainter oldDelegate) =>
+      pattern != oldDelegate.pattern ||
+      projectionKind != oldDelegate.projectionKind ||
+      colorScale != oldDelegate.colorScale ||
+      hoverGeo != oldDelegate.hoverGeo;
 }

@@ -190,8 +190,14 @@ class const CascadedTreemapThumbnail({super.key}) extends StatelessWidget {
 }
 
 class _CascadedTreemapThumbnailPainter() extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
+  static Size? _cachedSize;
+  static List<(Color, Path, Path)> _layers = const [];
+
+  /// One (fill color, shadow path, fill path) layer per depth: all tiles of a
+  /// depth share their color and never overlap, so a depth draws as one
+  /// shadow and one fill, in the order of the levels.
+  static List<(Color, Path, Path)> _layersFor(Size size) {
+    if (size == _cachedSize) return _layers;
     const pad = 6.0;
     final inner = Size(
       math.max(24, size.width - pad * 2),
@@ -203,39 +209,48 @@ class _CascadedTreemapThumbnailPainter() extends CustomPainter {
       headerHeight: 5,
     );
     final maxDepth = root.height;
-
-    canvas
-      ..save()
-      ..translate(pad, pad);
-
-    final shadowPaint = Paint()
-      ..color = const Color(0x30000000)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2);
-    final fillPaint = Paint()..style = PaintingStyle.fill;
-    final strokePaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.6
-      ..color = Colors.white.withValues(alpha: 0.45);
-
+    final shadows = <int, Path>{};
+    final fills = <int, Path>{};
     for (final node in root.descendants()) {
       if (node.depth == 0) continue;
       final w = node.x1 - node.x0;
       final h = node.y1 - node.y0;
       if (w <= 1 || h <= 1) continue;
-      final rect = Rect.fromLTWH(node.x0, node.y0, w, h);
-      final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(2));
-      canvas.drawRRect(rrect.shift(const Offset(1, 1.5)), shadowPaint);
-      fillPaint.color = _depthColor(
-        node.depth,
-        maxDepth,
-        _CascadePalette.magma,
+      final rrect = RRect.fromRectAndRadius(
+        Rect.fromLTWH(node.x0 + pad, node.y0 + pad, w, h),
+        const Radius.circular(2),
       );
-      canvas
-        ..drawRRect(rrect, fillPaint)
-        ..drawRRect(rrect, strokePaint);
+      (shadows[node.depth] ??= Path()).addRRect(
+        rrect.shift(const Offset(1, 1.5)),
+      );
+      (fills[node.depth] ??= Path()).addRRect(rrect);
     }
+    final depths = fills.keys.toList()..sort();
+    _cachedSize = size;
+    return _layers = [
+      for (final d in depths)
+        (
+          _depthColor(d, maxDepth, _CascadePalette.magma),
+          shadows[d]!,
+          fills[d]!,
+        ),
+    ];
+  }
 
-    canvas.restore();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final shadowPaint = Paint()
+      ..color = const Color(0x30000000)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2);
+    final fillPaint = Paint()..style = PaintingStyle.fill;
+
+    // The thin white tile outlines are invisible at card size.
+    for (final (color, shadow, fill) in _layersFor(size)) {
+      fillPaint.color = color;
+      canvas
+        ..drawPath(shadow, shadowPaint)
+        ..drawPath(fill, fillPaint);
+    }
   }
 
   @override

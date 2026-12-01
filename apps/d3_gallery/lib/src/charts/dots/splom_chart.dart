@@ -560,6 +560,11 @@ class _SplomThumbnailPainter({
         scaleLinear(domain: [dim.min, dim.max], range: [cell - 2, 2]),
     ];
 
+    // One path for the diagonal fills, one for the borders, and one path of
+    // dots per species.
+    final diagPath = Path();
+    final borderPath = Path();
+    final dotPaths = [for (final _ in _PenguinSpecies.values) Path()];
     for (var row = 0; row < n; row++) {
       for (var col = 0; col < n; col++) {
         final rect = Rect.fromLTWH(
@@ -569,22 +574,32 @@ class _SplomThumbnailPainter({
           cell,
         );
         if (row == col) {
-          canvas.drawRect(rect, diagPaint);
+          diagPath.addRect(rect);
         }
-        canvas.drawRect(rect, borderPaint);
+        borderPath.addRect(rect);
         if (row == col) continue;
         final xs = xScales[col];
         final ys = yScales[row];
         for (var i = 0; i < _penguins.length; i += 2) {
           final p = _penguins[i];
-          dotPaint.color = _speciesColor(p.species).withValues(alpha: 0.78);
-          canvas.drawCircle(
-            Offset(rect.left + xs(p.metric(col)), rect.top + ys(p.metric(row))),
-            1.4,
-            dotPaint,
+          dotPaths[p.species.index].addOval(
+            Rect.fromCircle(
+              center: Offset(
+                rect.left + xs(p.metric(col)),
+                rect.top + ys(p.metric(row)),
+              ),
+              radius: 1.4,
+            ),
           );
         }
       }
+    }
+    canvas
+      ..drawPath(diagPath, diagPaint)
+      ..drawPath(borderPath, borderPaint);
+    for (final species in _PenguinSpecies.values) {
+      dotPaint.color = _speciesColor(species).withValues(alpha: 0.78);
+      canvas.drawPath(dotPaths[species.index], dotPaint);
     }
   }
 

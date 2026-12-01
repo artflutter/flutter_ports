@@ -88,23 +88,24 @@ class _DirectedChordThumbPainter({required final Color surfaceColor})
       ..save()
       ..translate(size.width / 2, size.height / 2);
 
+    // One ribbon path per source color.
+    final ribbons = <int, Path>{};
     for (final c in _chords) {
-      final color = _palette[c.source.index % _palette.length];
-      canvas.drawPath(
-        ribGen.toUiPath(c),
-        Paint()..color = color.withValues(alpha: 0.56),
-      );
+      final colorIndex = c.source.index % _palette.length;
+      (ribbons[colorIndex] ??= Path()).addPath(ribGen.toUiPath(c), Offset.zero);
+    }
+    final ribbonPaint = Paint();
+    for (final MapEntry(key: colorIndex, value: path) in ribbons.entries) {
+      ribbonPaint.color = _palette[colorIndex].withValues(alpha: 0.56);
+      canvas.drawPath(path, ribbonPaint);
     }
 
-    final border = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.9
-      ..color = surfaceColor;
+    // The thin separator border of the group arcs vanishes at this size.
     for (final g in _chords.groups) {
-      final path = arcGen.toUiPath(g);
-      canvas
-        ..drawPath(path, Paint()..color = _palette[g.index % _palette.length])
-        ..drawPath(path, border);
+      canvas.drawPath(
+        arcGen.toUiPath(g),
+        Paint()..color = _palette[g.index % _palette.length],
+      );
     }
     canvas.restore();
   }

@@ -907,7 +907,7 @@ final class _ProjectedCountry({
 final class _WorldChoroplethLayout({
   required final List<_ProjectedCountry> countries,
   required final Path spherePath,
-  required final Path graticulePath,
+  required final Path? graticulePath,
   required final Rect clipRect,
   required final Size size,
 });
@@ -949,9 +949,25 @@ _WorldChoroplethLayout _buildWorldLayout(
         _ProjectedCountry(country: c, path: geoPath.toUiPath(c.geometry)),
     ],
     spherePath: spherePath,
-    graticulePath: geoPath.toUiPath(_graticule10),
+    // The thumbnail drops the faint sub-pixel graticule.
+    graticulePath: compact ? null : geoPath.toUiPath(_graticule10),
     clipRect: clipRect,
     size: size,
+  );
+}
+
+Size? _compactLayoutSize;
+_WorldChoroplethLayout? _compactLayout;
+
+/// The thumbnail layout, computed once for each size.
+_WorldChoroplethLayout _compactLayoutFor(Size size) {
+  final cached = _compactLayout;
+  if (cached != null && _compactLayoutSize == size) return cached;
+  _compactLayoutSize = size;
+  return _compactLayout = _buildWorldLayout(
+    size,
+    _WorldProjMode.equalEarth,
+    compact: true,
   );
 }
 
@@ -966,11 +982,7 @@ class const WorldChoroplethThumbnail({super.key}) extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = Size(constraints.maxWidth, constraints.maxHeight);
-        final layout = _buildWorldLayout(
-          size,
-          _WorldProjMode.equalEarth,
-          compact: true,
-        );
+        final layout = _compactLayoutFor(size);
         return CustomPaint(
           size: size,
           painter: _WorldChoroplethPainter(
@@ -1143,32 +1155,39 @@ class _WorldChoroplethPainter({
         ? Colors.white.withValues(alpha: 0.1)
         : const Color(0xFF94A3B8).withValues(alpha: 0.28);
 
-    canvas
-      ..save()
-      ..clipPath(layout.spherePath)
-      ..drawPath(layout.spherePath, Paint()..color = oceanColor)
-      ..drawPath(
-        layout.graticulePath,
+    // The projection already clips each country to the sphere; the
+    // thumbnail skips the path clip, which only trims sub-pixel stroke
+    // overhangs.
+    if (!compact) {
+      canvas
+        ..save()
+        ..clipPath(layout.spherePath);
+    }
+    canvas.drawPath(layout.spherePath, Paint()..color = oceanColor);
+    if (layout.graticulePath case final graticulePath?) {
+      canvas.drawPath(
+        graticulePath,
         Paint()
           ..color = gratColor
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.35 : 0.6,
+          ..strokeWidth = 0.6,
       );
+    }
 
     final fillPaint = Paint()..style = PaintingStyle.fill;
     final strokePaint = Paint()
       ..color = dark ? const Color(0xFF0F172A) : Colors.white
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round
-      ..strokeWidth = compact ? 0.45 : 0.85;
+      ..strokeWidth = 0.85;
 
     _ProjectedCountry? hoveredItem;
     for (final item in layout.countries) {
       if (item.country.name == hoveredName) hoveredItem = item;
       fillPaint.color = scale(metric.valueOf(item.country));
-      canvas
-        ..drawPath(item.path, fillPaint)
-        ..drawPath(item.path, strokePaint);
+      canvas.drawPath(item.path, fillPaint);
+      // The thumbnail drops the sub-pixel country borders.
+      if (!compact) canvas.drawPath(item.path, strokePaint);
     }
 
     if (hoveredItem != null) {
@@ -1182,15 +1201,14 @@ class _WorldChoroplethPainter({
       );
     }
 
-    canvas
-      ..restore()
-      ..drawPath(
-        layout.spherePath,
-        Paint()
-          ..color = colorScheme.onSurface.withValues(alpha: 0.35)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.8 : 1.1,
-      );
+    if (!compact) canvas.restore();
+    canvas.drawPath(
+      layout.spherePath,
+      Paint()
+        ..color = colorScheme.onSurface.withValues(alpha: 0.35)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = compact ? 0.8 : 1.1,
+    );
 
     if (!compact) {
       _paintLegend(canvas, size, dark, interp);

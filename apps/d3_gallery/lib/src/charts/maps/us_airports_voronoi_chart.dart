@@ -192,6 +192,70 @@ d3g.GeoAlbersUsaProjection _makeUsProjection(Size size, bool compact) {
     ..fitExtent(((pad, pad), (pad + w, pad + h)), _usBoundary);
 }
 
+/// The projected US map, the Delaunay triangulation of the airports and their
+/// Voronoi cells cut to the US outline, for one size.
+final class _UsVoronoiGeometry({
+  required final Path usPath,
+  required final double totalPxArea,
+  required final List<(double, double)> pts,
+  required final List<int> idxMap,
+  required final Delaunay delaunay,
+  required final Voronoi voronoi,
+  required final List<Path> cells,
+  required final List<double> cellAreas,
+});
+
+/// The last geometry of the thumbnail and of the page, one for each size.
+final List<_UsVoronoiGeometry?> _geometryCache = <_UsVoronoiGeometry?>[
+  null,
+  null,
+];
+final List<Size?> _geometryCacheSize = <Size?>[null, null];
+
+_UsVoronoiGeometry _usVoronoiGeometry(Size size, {required bool compact}) {
+  final slot = compact ? 0 : 1;
+  final cached = _geometryCache[slot];
+  if (cached != null && _geometryCacheSize[slot] == size) return cached;
+
+  final proj = _makeUsProjection(size, compact);
+  final geoPath = d3g.geoPath(proj);
+  final usPath = geoPath.toUiPath(_usBoundary);
+  final pts = <(double, double)>[];
+  final idxMap = <int>[];
+  for (var i = 0; i < _usAirports.length; i++) {
+    final a = _usAirports[i];
+    final p = proj((a.lon, a.lat));
+    if (p != null) {
+      pts.add(p);
+      idxMap.add(i);
+    }
+  }
+  final delaunay = Delaunay.from(pts);
+  final voronoi = delaunay.voronoi((0, 0, size.width, size.height));
+  final cells = <Path>[];
+  final cellAreas = <double>[];
+  for (var i = 0; i < pts.length; i++) {
+    final poly = voronoi.cellPolygon(i);
+    cellAreas.add(poly == null ? 0.0 : polygonArea(poly).abs());
+    // Each cell is cut to the US outline once here, so the painter needs no
+    // path clip for the fills.
+    cells.add(
+      Path.combine(PathOperation.intersect, voronoi.cellToUiPath(i), usPath),
+    );
+  }
+  _geometryCacheSize[slot] = size;
+  return _geometryCache[slot] = _UsVoronoiGeometry(
+    usPath: usPath,
+    totalPxArea: math.max<double>(1, geoPath.area(_usBoundary)),
+    pts: pts,
+    idxMap: idxMap,
+    delaunay: delaunay,
+    voronoi: voronoi,
+    cells: cells,
+    cellAreas: cellAreas,
+  );
+}
+
 /// Static miniature thumbnail for the US airports Voronoi gallery card.
 class const UsAirportsVoronoiThumbnail({super.key}) extends StatelessWidget {
   /// Creates a [UsAirportsVoronoiThumbnail].
@@ -293,23 +357,12 @@ class _UsAirportsVoronoiPageState() extends State<UsAirportsVoronoiPage> {
       chart: LayoutBuilder(
         builder: (context, constraints) {
           final size = Size(constraints.maxWidth, constraints.maxHeight);
-          final proj = _makeUsProjection(size, false);
-          final geoPath = d3g.geoPath(proj);
-          final usPath = geoPath.toUiPath(_usBoundary);
-          final totalPxArea = math.max<double>(1, geoPath.area(_usBoundary));
-
-          final pts = <(double, double)>[];
-          final idxMap = <int>[];
-          for (var i = 0; i < _usAirports.length; i++) {
-            final a = _usAirports[i];
-            final p = proj((a.lon, a.lat));
-            if (p != null) {
-              pts.add(p);
-              idxMap.add(i);
-            }
-          }
-          final delaunay = Delaunay.from(pts);
-          final voronoi = delaunay.voronoi((0, 0, size.width, size.height));
+          final geometry = _usVoronoiGeometry(size, compact: false);
+          final usPath = geometry.usPath;
+          final totalPxArea = geometry.totalPxArea;
+          final idxMap = geometry.idxMap;
+          final delaunay = geometry.delaunay;
+          final voronoi = geometry.voronoi;
 
           void locate(Offset pos) {
             if (!usPath.contains(pos)) {
@@ -384,40 +437,23 @@ class _UsAirportsVoronoiPainter({
 
   @override
   void paint(Canvas canvas, Size size) {
-    final proj = _makeUsProjection(size, compact);
-    final geoPath = d3g.geoPath(proj);
-    final usPath = geoPath.toUiPath(_usBoundary);
-
-    final pts = <(double, double)>[];
-    final airports = <_UsAirport>[];
-    for (final a in _usAirports) {
-      final p = proj((a.lon, a.lat));
-      if (p != null) {
-        pts.add(p);
-        airports.add(a);
-      }
-    }
+    final geometry = _usVoronoiGeometry(size, compact: compact);
+    final usPath = geometry.usPath;
+    final pts = geometry.pts;
     if (pts.length < 3) return;
-
-    final delaunay = Delaunay.from(pts);
-    final voronoi = delaunay.voronoi((0, 0, size.width, size.height));
+    final delaunay = geometry.delaunay;
     final hovered = hoveredIndex?.value;
     final dark = colorScheme.brightness == Brightness.dark;
 
-    // Base land silhouette & clipped Voronoi cells inside US border.
-    canvas
-      ..drawPath(
-        usPath,
-        Paint()
-          ..color = dark ? const Color(0xFF162032) : const Color(0xFFF1F5F9),
-      )
-      ..save()
-      ..clipPath(usPath);
+    // Base land silhouette & Voronoi cells cut to the US border.
+    canvas.drawPath(
+      usPath,
+      Paint()..color = dark ? const Color(0xFF162032) : const Color(0xFFF1F5F9),
+    );
 
     final cellFill = Paint()..style = PaintingStyle.fill;
     for (var i = 0; i < pts.length; i++) {
-      final poly = voronoi.cellPolygon(i);
-      final area = poly == null ? 0.0 : polygonArea(poly).abs();
+      final area = geometry.cellAreas[i];
       final t = (math.sqrt(area) / math.max<double>(40, size.width * 0.22))
           .clamp(0.12, 0.92);
       final isHovered = hovered?.localIndex == i;
@@ -425,82 +461,93 @@ class _UsAirportsVoronoiPainter({
           ? colorScheme.primary.withValues(alpha: 0.65)
           : _cellPalette(dark ? 1.0 - t * 0.65 : t)
                 .withValues(alpha: compact ? 0.55 : (dark ? 0.34 : 0.42));
-      canvas.drawPath(voronoi.cellToUiPath(i), cellFill);
+      canvas.drawPath(geometry.cells[i], cellFill);
     }
 
+    // The thumbnail drops the sub-pixel cell borders, so it needs no clip.
+    if (!compact) {
+      canvas
+        ..save()
+        ..clipPath(usPath)
+        ..drawPath(
+          geometry.voronoi.toUiPath(),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 0.9
+            ..color = (dark ? Colors.white : const Color(0xFF1E293B))
+                .withValues(alpha: 0.36),
+        );
+
+      if (showDelaunay) {
+        canvas.drawPath(
+          delaunay.toUiPath(),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 0.85
+            ..color = colorScheme.tertiary.withValues(alpha: 0.45),
+        );
+      }
+
+      // Highlight Delaunay edges to hovered airport's neighbors.
+      if (hovered != null) {
+        final (hx, hy) = pts[hovered.localIndex];
+        final neighborPaint = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4
+          ..color = colorScheme.primary.withValues(alpha: 0.7);
+        for (final nIdx in delaunay.neighbors(hovered.localIndex)) {
+          final (nx, ny) = pts[nIdx];
+          canvas.drawLine(Offset(hx, hy), Offset(nx, ny), neighborPaint);
+        }
+      }
+      canvas.restore();
+    }
+
+    // Crisp US outer boundary.
     canvas.drawPath(
-      voronoi.toUiPath(),
+      usPath,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = compact ? 0.6 : 0.9
-        ..color = (dark ? Colors.white : const Color(0xFF1E293B)).withValues(
-          alpha: compact ? 0.42 : 0.36,
-        ),
+        ..strokeWidth = compact ? 0.9 : 1.35
+        ..strokeJoin = StrokeJoin.round
+        ..color = colorScheme.onSurface.withValues(alpha: 0.6),
     );
 
-    if (showDelaunay) {
-      canvas.drawPath(
-        delaunay.toUiPath(),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.85
-          ..color = colorScheme.tertiary.withValues(alpha: 0.45),
-      );
-    }
-
-    // Highlight Delaunay edges to hovered airport's neighbors.
-    if (!compact && hovered != null) {
-      final (hx, hy) = pts[hovered.localIndex];
-      final neighborPaint = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4
-        ..color = colorScheme.primary.withValues(alpha: 0.7);
-      for (final nIdx in delaunay.neighbors(hovered.localIndex)) {
-        final (nx, ny) = pts[nIdx];
-        canvas.drawLine(Offset(hx, hy), Offset(nx, ny), neighborPaint);
-      }
-    }
-
-    canvas
-      ..restore()
-      // Crisp US outer boundary.
-      ..drawPath(
-        usPath,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.9 : 1.35
-          ..strokeJoin = StrokeJoin.round
-          ..color = colorScheme.onSurface.withValues(alpha: 0.6),
-      );
-
-    // Airport markers.
+    // Airport markers: one path for each paint.
     final dotR = compact ? 1.4 : 2.6;
     final dotPaint = Paint()
       ..color = dark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A);
     final hubPaint = Paint()..color = colorScheme.primary;
-    final haloPaint = Paint()
-      ..color = colorScheme.primary.withValues(alpha: 0.28);
-
+    final dots = Path();
+    final hubs = Path();
     for (var i = 0; i < pts.length; i++) {
+      if (hovered?.localIndex == i) continue;
       final (x, y) = pts[i];
-      final isHovered = hovered?.localIndex == i;
-      final a = airports[i];
-      if (isHovered) {
-        canvas
-          ..drawCircle(Offset(x, y), dotR * 3.8, haloPaint)
-          ..drawCircle(
-            Offset(x, y),
-            dotR * 1.9,
-            Paint()..color = colorScheme.onPrimary,
-          )
-          ..drawCircle(Offset(x, y), dotR * 1.35, hubPaint);
-      } else {
-        canvas.drawCircle(
+      final hub = _usAirports[geometry.idxMap[i]].isMajorHub;
+      (hub ? hubs : dots).addOval(
+        Rect.fromCircle(
+          center: Offset(x, y),
+          radius: hub ? dotR * 1.15 : dotR * 0.85,
+        ),
+      );
+    }
+    canvas
+      ..drawPath(dots, dotPaint)
+      ..drawPath(hubs, hubPaint);
+    if (hovered != null) {
+      final (x, y) = pts[hovered.localIndex];
+      canvas
+        ..drawCircle(
           Offset(x, y),
-          a.isMajorHub ? dotR * 1.15 : dotR * 0.85,
-          a.isMajorHub ? hubPaint : dotPaint,
-        );
-      }
+          dotR * 3.8,
+          Paint()..color = colorScheme.primary.withValues(alpha: 0.28),
+        )
+        ..drawCircle(
+          Offset(x, y),
+          dotR * 1.9,
+          Paint()..color = colorScheme.onPrimary,
+        )
+        ..drawCircle(Offset(x, y), dotR * 1.35, hubPaint);
     }
 
     if (!compact && showLabels) {
@@ -511,7 +558,7 @@ class _UsAirportsVoronoiPainter({
         color: colorScheme.onSurface.withValues(alpha: 0.85),
       );
       for (var i = 0; i < pts.length; i++) {
-        final a = airports[i];
+        final a = _usAirports[geometry.idxMap[i]];
         final isHovered = hovered?.localIndex == i;
         if (!a.isMajorHub && !isHovered) continue;
         final (x, y) = pts[i];

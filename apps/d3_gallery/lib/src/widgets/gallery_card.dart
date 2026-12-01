@@ -21,11 +21,19 @@ class const GalleryCard({
   State<GalleryCard> createState() => _GalleryCardState();
 }
 
-class _GalleryCardState() extends State<GalleryCard> {
+// A card stays alive after its first build: a scroll back over it builds no
+// text and records no thumbnail again.
+class _GalleryCardState()
+    extends State<GalleryCard>
+    with AutomaticKeepAliveClientMixin<GalleryCard> {
   bool _hovered = false;
 
   @override
+  bool get wantKeepAlive => true;
+
+  @override
   Widget build(BuildContext context) {
+    super.build(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final entry = widget.entry;

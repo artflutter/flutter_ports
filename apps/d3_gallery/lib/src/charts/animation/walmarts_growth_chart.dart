@@ -1,6 +1,7 @@
 // Original code, not ported from D3: Walmart's growth (@d3/walmarts-growth).
 
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:d3_gallery/src/gallery_model.dart';
 import 'package:d3_gallery/src/widgets/gallery_chart_frame.dart';
@@ -589,7 +590,8 @@ List<_Store> _generateStores() {
       final lon = hub.lon + (z0 * 0.42).clamp(-1.1, 1.1) * hub.spreadLon;
       final lat = hub.lat + (z1 * 0.42).clamp(-1.1, 1.1) * hub.spreadLat;
 
-      if (!d3g.geoContains(_usLand, (lon, lat))) continue;
+      final planar = _planarInside(lon, lat);
+      if (!(planar ?? d3g.geoContains(_usLand, (lon, lat)))) continue;
 
       final span = math.max<double>(2, _endYear - hub.firstYear);
       // Skew earlier openings slightly toward hub.firstYear with continued
@@ -602,6 +604,131 @@ List<_Store> _generateStores() {
 
   list.sort((a, b) => a.year.compareTo(b.year));
   return list;
+}
+
+/// The rings of [_usLand] as flat `x0, y0, x1, y1, ...` coordinate lists, each
+/// followed by its bounding box in [_landRingBoxes].
+final List<Float64List> _landRingCoords = <Float64List>[
+  for (final ring in <List<d3g.GeoPosition>>[
+    _lower48Ring,
+    _alaskaRing,
+    _hawaiiRing,
+  ])
+    Float64List.fromList(<double>[
+      for (final (x, y) in ring) ...<double>[x, y],
+    ]),
+];
+
+final List<Rect> _landRingBoxes = <Rect>[
+  for (final c in _landRingCoords) _ringBox(c),
+];
+
+Rect _ringBox(Float64List c) {
+  var x0 = c[0];
+  var y0 = c[1];
+  var x1 = x0;
+  var y1 = y0;
+  for (var i = 2; i < c.length; i += 2) {
+    x0 = math.min(x0, c[i]);
+    x1 = math.max(x1, c[i]);
+    y0 = math.min(y0, c[i + 1]);
+    y1 = math.max(y1, c[i + 1]);
+  }
+  return Rect.fromLTRB(x0, y0, x1, y1);
+}
+
+/// Fast planar point-in-polygon test on longitude/latitude for the store
+/// scatter.
+///
+/// The great-circle edges of [_usLand] stay within ~0.1° of the straight
+/// lon/lat segments, so a point more than 0.3° from every edge has the same
+/// answer as the spherical `geoContains`. Returns `null` for a point near an
+/// edge; the caller then runs the exact spherical test.
+bool? _planarInside(double lon, double lat) {
+  const margin = 0.3;
+  const margin2 = margin * margin;
+  var inside = false;
+  for (var r = 0; r < _landRingCoords.length; r++) {
+    // A point outside the box of a ring (plus the margin) is outside the ring
+    // and far from its edges: the ring cannot change the answer.
+    final box = _landRingBoxes[r];
+    if (lon < box.left - margin ||
+        lon > box.right + margin ||
+        lat < box.top - margin ||
+        lat > box.bottom + margin) {
+      continue;
+    }
+    final c = _landRingCoords[r];
+    final n = c.length;
+    for (var i = 0, j = n - 2; i < n; j = i, i += 2) {
+      final xi = c[i];
+      final yi = c[i + 1];
+      final xj = c[j];
+      final yj = c[j + 1];
+      final dx = xj - xi;
+      final dy = yj - yi;
+      // Distance to the edge, only when the point is near the edge's box.
+      if (lon > math.min(xi, xj) - margin &&
+          lon < math.max(xi, xj) + margin &&
+          lat > math.min(yi, yj) - margin &&
+          lat < math.max(yi, yj) + margin) {
+        final len2 = dx * dx + dy * dy;
+        var t = len2 == 0 ? 0.0 : ((lon - xi) * dx + (lat - yi) * dy) / len2;
+        if (t < 0) t = 0;
+        if (t > 1) t = 1;
+        final ex = xi + t * dx - lon;
+        final ey = yi + t * dy - lat;
+        if (ex * ex + ey * ey < margin2) return null;
+      }
+      if ((yi > lat) != (yj > lat) && lon < dx * (lat - yi) / dy + xi) {
+        inside = !inside;
+      }
+    }
+  }
+  return inside;
+}
+
+/// Projected map geometry for one canvas size, computed once per size: the
+/// projection fit, the land and border paths, and the screen position of each
+/// store (`NaN` when the projection rejects it).
+final class _WalmartGeometry({
+  required final Path landPath,
+  required final Path bordersPath,
+  required final Float32List storeXy,
+  required final Offset? origin,
+});
+
+final Map<(Size, bool), _WalmartGeometry> _geometryCache =
+    <(Size, bool), _WalmartGeometry>{};
+
+_WalmartGeometry _geometryFor(Size size, {required bool compact}) {
+  final key = (size, compact);
+  final cached = _geometryCache[key];
+  if (cached != null) return cached;
+  if (_geometryCache.length > 8) _geometryCache.clear();
+
+  final pad = compact ? 6.0 : 20.0;
+  final w = math.max<double>(20, size.width - pad * 2);
+  final h = math.max<double>(20, size.height - pad * 2);
+  final proj = d3g.geoAlbersUsa()
+    ..fitExtent(((pad, pad), (pad + w, pad + h)), _usLand);
+  final path = d3g.geoPath(proj);
+
+  final xy = Float32List(_stores.length * 2);
+  for (var i = 0; i < _stores.length; i++) {
+    final s = _stores[i];
+    final pt = proj((s.lon, s.lat));
+    xy[i * 2] = pt?.$1 ?? double.nan;
+    xy[i * 2 + 1] = pt?.$2 ?? double.nan;
+  }
+  final origin = proj((-94.1185, 36.3320));
+
+  return _geometryCache[key] = _WalmartGeometry(
+    landPath: path.toUiPath(_usLand),
+    bordersPath: path.toUiPath(_usInteriorBorders),
+    storeXy: xy,
+    origin: origin == null ? null : Offset(origin.$1, origin.$2),
+  );
 }
 
 const List<String> _months = <String>[
@@ -899,26 +1026,19 @@ class _WalmartsGrowthPainter({
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final pad = compact ? 6.0 : 20.0;
-    final w = math.max<double>(20, size.width - pad * 2);
-    final h = math.max<double>(20, size.height - pad * 2);
-
-    final proj = d3g.geoAlbersUsa()
-      ..fitExtent(((pad, pad), (pad + w, pad + h)), _usLand);
-    final path = d3g.geoPath(proj);
+    final geometry = _geometryFor(size, compact: compact);
     final dark = colorScheme.brightness == Brightness.dark;
 
     final landFill = dark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0);
     final borderColor = dark
         ? const Color(0xFF334155)
         : const Color(0xFFFFFFFF);
-    final landPath = path.toUiPath(_usLand);
-    final bordersPath = path.toUiPath(_usInteriorBorders);
+    final landPath = geometry.landPath;
 
     canvas
       ..drawPath(landPath, Paint()..color = landFill)
       ..drawPath(
-        bordersPath,
+        geometry.bordersPath,
         Paint()
           ..color = borderColor.withValues(alpha: 0.7)
           ..style = PaintingStyle.stroke
@@ -936,47 +1056,102 @@ class _WalmartsGrowthPainter({
         ? const Color(0xFF93C5FD).withValues(alpha: 0.72)
         : const Color(0xFF1E3A8A).withValues(alpha: 0.62);
     final freshColor = dark ? const Color(0xFFFB7185) : const Color(0xFFE11D48);
-    final dotPaint = Paint()..style = PaintingStyle.fill;
-    final ripplePaint = Paint()..style = PaintingStyle.stroke;
 
     const rippleWindow = 1.15;
     final baseR = compact ? 1.15 : 2.1;
+    final xy = geometry.storeXy;
 
-    for (final s in _stores) {
-      if (s.year > currentYear) break;
-      final pt = proj((s.lon, s.lat));
-      if (pt == null) continue;
-      final offset = Offset(pt.$1, pt.$2);
-      final age = currentYear - s.year;
+    if (compact) {
+      _paintCompactStores(
+        canvas,
+        xy,
+        baseR: baseR,
+        rippleWindow: rippleWindow,
+        settledColor: settledColor,
+        freshColor: freshColor,
+      );
+    } else {
+      final dotPaint = Paint()..style = PaintingStyle.fill;
+      final ripplePaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5;
+      for (var i = 0; i < _stores.length; i++) {
+        final s = _stores[i];
+        if (s.year > currentYear) break;
+        final x = xy[i * 2];
+        if (x.isNaN) continue;
+        final offset = Offset(x, xy[i * 2 + 1]);
+        final age = currentYear - s.year;
 
-      if (age < rippleWindow) {
-        final frac = (age / rippleWindow).clamp(0.0, 1.0);
-        final ringR = (compact ? 2.2 : 3.5) + frac * (compact ? 6.0 : 14.0);
-        ripplePaint
-          ..color = freshColor.withValues(alpha: (1 - frac) * 0.85)
-          ..strokeWidth = compact ? 0.9 : 1.5;
-        canvas.drawCircle(offset, ringR, ripplePaint);
-        dotPaint.color = freshColor;
-        canvas.drawCircle(offset, baseR * 1.25, dotPaint);
-      } else {
-        dotPaint.color = settledColor;
-        canvas.drawCircle(offset, baseR, dotPaint);
+        if (age < rippleWindow) {
+          final frac = (age / rippleWindow).clamp(0.0, 1.0);
+          final ringR = 3.5 + frac * 14.0;
+          ripplePaint.color = freshColor.withValues(alpha: (1 - frac) * 0.85);
+          canvas.drawCircle(offset, ringR, ripplePaint);
+          dotPaint.color = freshColor;
+          canvas.drawCircle(offset, baseR * 1.25, dotPaint);
+        } else {
+          dotPaint.color = settledColor;
+          canvas.drawCircle(offset, baseR, dotPaint);
+        }
       }
     }
 
     // Highlight Store #1 in Rogers, AR once opened.
-    if (currentYear >= _startYear) {
-      final origin = proj((-94.1185, 36.3320));
-      if (origin != null) {
-        final o = Offset(origin.$1, origin.$2);
-        canvas
-          ..drawCircle(o, compact ? 2.2 : 4.0, Paint()..color = Colors.white)
-          ..drawCircle(
-            o,
-            compact ? 1.4 : 2.6,
-            Paint()..color = const Color(0xFFF59E0B),
-          );
+    final o = geometry.origin;
+    if (currentYear >= _startYear && o != null) {
+      canvas
+        ..drawCircle(o, compact ? 2.2 : 4.0, Paint()..color = Colors.white)
+        ..drawCircle(
+          o,
+          compact ? 1.4 : 2.6,
+          Paint()..color = const Color(0xFFF59E0B),
+        );
+    }
+  }
+
+  /// Thumbnail dots: the settled dots as one oval path; the few fresh stores
+  /// draw their ripple ring and dot one by one, over the settled dots.
+  void _paintCompactStores(
+    Canvas canvas,
+    Float32List xy, {
+    required double baseR,
+    required double rippleWindow,
+    required Color settledColor,
+    required Color freshColor,
+  }) {
+    // The stores open in year order: every settled store comes before the
+    // first fresh one.
+    final settled = Path();
+    var settledDrawn = false;
+    final dotPaint = Paint()..style = PaintingStyle.fill;
+    final ripplePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.9;
+    for (var i = 0; i < _stores.length; i++) {
+      final s = _stores[i];
+      if (s.year > currentYear) break;
+      final x = xy[i * 2];
+      if (x.isNaN) continue;
+      final offset = Offset(x, xy[i * 2 + 1]);
+      final age = currentYear - s.year;
+      if (age < rippleWindow) {
+        if (!settledDrawn) {
+          settledDrawn = true;
+          canvas.drawPath(settled, Paint()..color = settledColor);
+        }
+        final frac = (age / rippleWindow).clamp(0.0, 1.0);
+        final ringR = 2.2 + frac * 6.0;
+        ripplePaint.color = freshColor.withValues(alpha: (1 - frac) * 0.85);
+        canvas.drawCircle(offset, ringR, ripplePaint);
+        dotPaint.color = freshColor;
+        canvas.drawCircle(offset, baseR * 1.25, dotPaint);
+      } else {
+        settled.addOval(Rect.fromCircle(center: offset, radius: baseR));
       }
+    }
+    if (!settledDrawn) {
+      canvas.drawPath(settled, Paint()..color = settledColor);
     }
   }
 

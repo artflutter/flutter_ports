@@ -297,6 +297,36 @@ class _EpicyclicPainter({
 
   static final List<Color> _palette = schemeTableau10.toUiColors();
 
+  /// The annulus, planet and sun outlines by gear module: built once per
+  /// size, not on each animation frame.
+  static final Map<double, (Path, Path, Path)> _gearPaths = {};
+
+  static (Path, Path, Path) _gearsFor(double module) {
+    final cached = _gearPaths[module];
+    if (cached != null) return cached;
+    final toothDepth = module * 2.25;
+    final gears = (
+      _buildGearPath(
+        teeth: _annulusTeeth,
+        pitchRadius: _annulusTeeth * module,
+        toothDepth: toothDepth,
+        annulus: true,
+      ),
+      _buildGearPath(
+        teeth: _planetTeeth,
+        pitchRadius: _planetTeeth * module,
+        toothDepth: toothDepth,
+      ),
+      _buildGearPath(
+        teeth: _sunTeeth,
+        pitchRadius: _sunTeeth * module,
+        toothDepth: toothDepth,
+      ),
+    );
+    if (_gearPaths.length >= 8) _gearPaths.remove(_gearPaths.keys.first);
+    return _gearPaths[module] = gears;
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final side = math.min(size.width, size.height);
@@ -316,22 +346,7 @@ class _EpicyclicPainter({
     final carrierAngle = fOff;
     final sunAngle = fOff + 5.0 * p;
 
-    final annulusPath = _buildGearPath(
-      teeth: _annulusTeeth,
-      pitchRadius: rAnnulus,
-      toothDepth: toothDepth,
-      annulus: true,
-    );
-    final planetPath = _buildGearPath(
-      teeth: _planetTeeth,
-      pitchRadius: rPlanet,
-      toothDepth: toothDepth,
-    );
-    final sunPath = _buildGearPath(
-      teeth: _sunTeeth,
-      pitchRadius: rSun,
-      toothDepth: toothDepth,
-    );
+    final (annulusPath, planetPath, sunPath) = _gearsFor(module);
 
     final strokeColor = colorScheme.onSurface.withValues(
       alpha: compact ? 0.6 : 0.72,
@@ -340,7 +355,9 @@ class _EpicyclicPainter({
       ..color = strokeColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = compact ? 0.85 : 1.35
-      ..strokeJoin = StrokeJoin.round;
+      // Miter joins: on the obtuse tooth corners they differ from round ones
+      // by about 0.1 px and tessellate with fewer vertices.
+      ..strokeJoin = StrokeJoin.miter;
 
     final annulusColor = _palette[0].withValues(alpha: 0.78);
     final sunColor = _palette[1].withValues(alpha: 0.88);

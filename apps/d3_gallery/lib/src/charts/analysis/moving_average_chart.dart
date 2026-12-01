@@ -1,6 +1,8 @@
 // Original code, not ported from D3: Moving average chart (@d3/moving-average).
 
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:d3_gallery/src/gallery_model.dart';
 import 'package:d3_gallery/src/widgets/gallery_chart_frame.dart';
@@ -78,6 +80,69 @@ List<_AveragePoint> _computeMovingAverage(int window) {
 
 const List<int> _windowPresets = [7, 14, 30, 60, 90];
 
+/// Keeps the first, lowest, highest and last moving-average point of each
+/// column of width [column] (in the units of [xOf]), in series order. The
+/// warm-up points (no average) stay. A line through the result looks like the
+/// line through all points when [column] is one pixel or less.
+List<_AveragePoint> _decimateColumns(
+  List<_AveragePoint> points,
+  double Function(_AveragePoint) xOf,
+  double column,
+) {
+  final out = <_AveragePoint>[];
+  final n = points.length;
+  var i = 0;
+  while (i < n) {
+    final first = points[i];
+    if (!first.movingAverage.isFinite) {
+      out.add(first);
+      i++;
+      continue;
+    }
+    final col = (xOf(first) / column).floor();
+    var minK = i;
+    var maxK = i;
+    var j = i + 1;
+    while (j < n &&
+        points[j].movingAverage.isFinite &&
+        (xOf(points[j]) / column).floor() == col) {
+      final v = points[j].movingAverage;
+      if (v < points[minK].movingAverage) minK = j;
+      if (v > points[maxK].movingAverage) maxK = j;
+      j++;
+    }
+    final last = j - 1;
+    final keep = <int>{i, minK, maxK, last}.toList()..sort();
+    for (final k in keep) {
+      out.add(points[k]);
+    }
+    i = j;
+  }
+  return out;
+}
+
+/// The y scale of the detail chart for [series].
+ScaleLinear<double> _pageYScale(
+  List<_AveragePoint> series, {
+  required bool showDailyCounts,
+  required double plotH,
+}) {
+  var maxAvg = 0.0;
+  var maxDaily = 0.0;
+  for (final p in series) {
+    if (p.movingAverage.isFinite && p.movingAverage > maxAvg) {
+      maxAvg = p.movingAverage;
+    }
+    if (p.dailyCount > maxDaily) {
+      maxDaily = p.dailyCount.toDouble();
+    }
+  }
+  final upperY = showDailyCounts
+      ? math.max<double>(maxAvg * 1.15, maxDaily * 0.65)
+      : maxAvg * 1.12;
+  return scaleLinear(domain: [0, upperY], range: [plotH, 0])..nice();
+}
+
 /// Live miniature thumbnail for the Moving average gallery card.
 class const MovingAverageThumbnail({super.key}) extends StatelessWidget {
   /// Creates a [MovingAverageThumbnail].
@@ -102,9 +167,14 @@ class _MovingAverageThumbPainter({
   required final Color axisColor,
 }) extends CustomPainter {
   static final List<_AveragePoint> _avg30 = _computeMovingAverage(30);
+  static Size? _pathSize;
+  static (ui.Path, ui.Path)? _paths;
 
-  @override
-  void paint(Canvas canvas, Size size) {
+  /// The area and the line for [size], built once per size from at most four
+  /// points per logical pixel column.
+  static (ui.Path, ui.Path) _pathsFor(Size size) {
+    final cached = _paths;
+    if (cached != null && size == _pathSize) return cached;
     const pad = 10.0;
     final w = math.max<double>(1, size.width - pad * 2);
     final h = math.max<double>(1, size.height - pad * 2);
@@ -120,6 +190,7 @@ class _MovingAverageThumbPainter({
       }
     }
     final y = scaleLinear(domain: [0, maxY * 1.08], range: [pad + h, pad]);
+    final points = _decimateColumns(_avg30, (d) => x(d.date), 1);
 
     final areaGen = area<_AveragePoint>()
       ..defined = ((d, _, _) => d.movingAverage.isFinite)
@@ -132,13 +203,21 @@ class _MovingAverageThumbPainter({
       ..x = ((d, _, _) => x(d.date))
       ..y = ((d, _, _) => y(d.movingAverage));
 
+    _pathSize = size;
+    return _paths = (areaGen.toUiPath(points), lineGen.toUiPath(points));
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const pad = 10.0;
+    final w = math.max<double>(1, size.width - pad * 2);
+    final h = math.max<double>(1, size.height - pad * 2);
+    final (areaPath, linePath) = _pathsFor(size);
+
     canvas
+      ..drawPath(areaPath, Paint()..color = strokeColor.withValues(alpha: 0.28))
       ..drawPath(
-        areaGen.toUiPath(_avg30),
-        Paint()..color = strokeColor.withValues(alpha: 0.28),
-      )
-      ..drawPath(
-        lineGen.toUiPath(_avg30),
+        linePath,
         Paint()
           ..color = strokeColor
           ..style = PaintingStyle.stroke
@@ -325,13 +404,24 @@ class _MovingAveragePageState() extends State<MovingAveragePage> {
               onTapDown: (d) => updateHover(d.localPosition),
               child: CustomPaint(
                 size: size,
-                painter: _MovingAveragePainter(
+                foregroundPainter: _MovingAverageHoverPainter(
                   series: _series,
-                  window: _window,
                   showDailyCounts: _showDailyCounts,
                   hoveredIndex: _hoveredIndex,
                   colorScheme: scheme,
-                  axisCache: _axisCache,
+                ),
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    size: size,
+                    painter: _MovingAveragePainter(
+                      series: _series,
+                      window: _window,
+                      showDailyCounts: _showDailyCounts,
+                      devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+                      colorScheme: scheme,
+                      axisCache: _axisCache,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -351,12 +441,10 @@ class _MovingAveragePainter({
   required final List<_AveragePoint> series,
   required final int window,
   required final bool showDailyCounts,
-  required final ValueNotifier<int?> hoveredIndex,
+  required final double devicePixelRatio,
   required final ColorScheme colorScheme,
   required final AxisPaintCache axisCache,
 }) extends CustomPainter {
-  this : super(repaint: hoveredIndex);
-
   @override
   void paint(Canvas canvas, Size size) {
     const marginLeft = 52.0;
@@ -372,20 +460,11 @@ class _MovingAveragePainter({
       range: [0, plotW],
     );
 
-    var maxAvg = 0.0;
-    var maxDaily = 0.0;
-    for (final p in series) {
-      if (p.movingAverage.isFinite && p.movingAverage > maxAvg) {
-        maxAvg = p.movingAverage;
-      }
-      if (p.dailyCount > maxDaily) {
-        maxDaily = p.dailyCount.toDouble();
-      }
-    }
-    final upperY = showDailyCounts
-        ? math.max<double>(maxAvg * 1.15, maxDaily * 0.65)
-        : maxAvg * 1.12;
-    final y = scaleLinear(domain: [0, upperY], range: [plotH, 0])..nice();
+    final y = _pageYScale(
+      series,
+      showDailyCounts: showDailyCounts,
+      plotH: plotH,
+    );
 
     final domainColor = colorScheme.onSurface.withValues(alpha: 0.65);
     final gridColor = colorScheme.outlineVariant.withValues(alpha: 0.5);
@@ -446,16 +525,53 @@ class _MovingAveragePainter({
       ..clipRect(Rect.fromLTWH(0, 0, plotW, plotH));
 
     if (showDailyCounts) {
-      final tickPaint = Paint()
-        ..color = colorScheme.onSurface.withValues(alpha: isDark ? 0.14 : 0.12)
-        ..strokeWidth = math.max<double>(0.8, plotW / series.length);
+      // One triangle list for all daily ticks: the overlapping translucent
+      // ticks still add up, as with one line per tick.
+      final tickColor = colorScheme.onSurface
+          .withValues(alpha: isDark ? 0.14 : 0.12)
+          .toARGB32();
+      final half = math.max<double>(0.8, plotW / series.length) / 2;
+      var count = 0;
+      for (final p in series) {
+        if (p.dailyCount != 0) count++;
+      }
+      final positions = Float32List(count * 12);
+      final colors = Int32List(count * 6)..fillRange(0, count * 6, tickColor);
+      var k = 0;
       for (final p in series) {
         if (p.dailyCount == 0) continue;
         final px = x(p.date);
         final py = y(p.dailyCount.toDouble()).clamp(0.0, plotH);
-        canvas.drawLine(Offset(px, plotH), Offset(px, py), tickPaint);
+        final l = px - half;
+        final r = px + half;
+        positions
+          ..[k++] = l
+          ..[k++] = py
+          ..[k++] = r
+          ..[k++] = py
+          ..[k++] = r
+          ..[k++] = plotH
+          ..[k++] = l
+          ..[k++] = py
+          ..[k++] = r
+          ..[k++] = plotH
+          ..[k++] = l
+          ..[k++] = plotH;
       }
+      canvas.drawVertices(
+        ui.Vertices.raw(ui.VertexMode.triangles, positions, colors: colors),
+        BlendMode.dst,
+        Paint(),
+      );
     }
+
+    // At most four points per device pixel column keep the look of the
+    // full line and area.
+    final points = _decimateColumns(
+      series,
+      (d) => x(d.date),
+      1 / devicePixelRatio,
+    );
 
     final areaGen = area<_AveragePoint>()
       ..defined = ((d, _, _) => d.movingAverage.isFinite)
@@ -470,42 +586,18 @@ class _MovingAveragePainter({
 
     canvas
       ..drawPath(
-        areaGen.toUiPath(series),
+        areaGen.toUiPath(points),
         Paint()..color = primaryColor.withValues(alpha: isDark ? 0.32 : 0.28),
       )
       ..drawPath(
-        lineGen.toUiPath(series),
+        lineGen.toUiPath(points),
         Paint()
           ..color = primaryColor
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2.0
           ..strokeJoin = StrokeJoin.round,
-      );
-
-    final idx = hoveredIndex.value;
-    if (idx != null) {
-      final pt = series[idx];
-      final px = x(pt.date);
-      canvas.drawLine(
-        Offset(px, 0),
-        Offset(px, plotH),
-        Paint()
-          ..color = colorScheme.outline
-          ..strokeWidth = 1,
-      );
-      if (pt.movingAverage.isFinite) {
-        final py = y(pt.movingAverage);
-        canvas
-          ..drawCircle(
-            Offset(px, py),
-            6,
-            Paint()..color = colorScheme.surfaceContainerLowest,
-          )
-          ..drawCircle(Offset(px, py), 4.2, Paint()..color = primaryColor);
-      }
-    }
-
-    canvas.restore();
+      )
+      ..restore();
   }
 
   @override
@@ -513,5 +605,74 @@ class _MovingAveragePainter({
       series != oldDelegate.series ||
       window != oldDelegate.window ||
       showDailyCounts != oldDelegate.showDailyCounts ||
+      devicePixelRatio != oldDelegate.devicePixelRatio ||
+      colorScheme != oldDelegate.colorScheme;
+}
+
+/// Hover rule and marker, repainted alone on each pointer move.
+class _MovingAverageHoverPainter({
+  required final List<_AveragePoint> series,
+  required final bool showDailyCounts,
+  required final ValueNotifier<int?> hoveredIndex,
+  required final ColorScheme colorScheme,
+}) extends CustomPainter {
+  this : super(repaint: hoveredIndex);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final idx = hoveredIndex.value;
+    if (idx == null) return;
+    const marginLeft = 52.0;
+    const marginRight = 22.0;
+    const marginTop = 28.0;
+    const marginBottom = 36.0;
+
+    final plotW = math.max<double>(40, size.width - marginLeft - marginRight);
+    final plotH = math.max<double>(40, size.height - marginTop - marginBottom);
+    final x = scaleUtc(
+      domain: [series.first.date, series.last.date],
+      range: [0, plotW],
+    );
+    final isDark = colorScheme.brightness == Brightness.dark;
+    final primaryColor = isDark
+        ? const Color(0xFF60A5FA)
+        : const Color(0xFF3B75A9);
+
+    final pt = series[idx];
+    final px = x(pt.date);
+    canvas
+      ..save()
+      ..translate(marginLeft, marginTop)
+      ..clipRect(Rect.fromLTWH(0, 0, plotW, plotH))
+      ..drawLine(
+        Offset(px, 0),
+        Offset(px, plotH),
+        Paint()
+          ..color = colorScheme.outline
+          ..strokeWidth = 1,
+      );
+    if (pt.movingAverage.isFinite) {
+      final y = _pageYScale(
+        series,
+        showDailyCounts: showDailyCounts,
+        plotH: plotH,
+      );
+      final py = y(pt.movingAverage);
+      canvas
+        ..drawCircle(
+          Offset(px, py),
+          6,
+          Paint()..color = colorScheme.surfaceContainerLowest,
+        )
+        ..drawCircle(Offset(px, py), 4.2, Paint()..color = primaryColor);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _MovingAverageHoverPainter oldDelegate) =>
+      series != oldDelegate.series ||
+      showDailyCounts != oldDelegate.showDailyCounts ||
+      hoveredIndex != oldDelegate.hoveredIndex ||
       colorScheme != oldDelegate.colorScheme;
 }

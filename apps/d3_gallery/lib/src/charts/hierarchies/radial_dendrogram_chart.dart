@@ -205,6 +205,36 @@ Offset _polarToCartesian(double angle, double radius) {
   return Offset(radius * math.cos(a), radius * math.sin(a));
 }
 
+/// Adds the `linkRadial` curve from `(a0, r0)` to `(a1, r1)` (angle, radius)
+/// to [path] as [segments] straight pieces, for a small thumbnail.
+void _addRadialLinkPolyline(
+  Path path,
+  double a0,
+  double r0,
+  double a1,
+  double r1, {
+  int segments = 6,
+}) {
+  final c0 = math.cos(a0 - math.pi / 2);
+  final s0 = math.sin(a0 - math.pi / 2);
+  final c1 = math.cos(a1 - math.pi / 2);
+  final s1 = math.sin(a1 - math.pi / 2);
+  final m = (r0 + r1) / 2;
+  path.moveTo(r0 * c0, r0 * s0);
+  for (var k = 1; k <= segments; k++) {
+    final t = k / segments;
+    final u = 1 - t;
+    final b0 = u * u * u;
+    final b1 = 3 * u * u * t;
+    final b2 = 3 * u * t * t;
+    final b3 = t * t * t;
+    path.lineTo(
+      b0 * r0 * c0 + b1 * m * c0 + b2 * m * c1 + b3 * r1 * c1,
+      b0 * r0 * s0 + b1 * m * s0 + b2 * m * s1 + b3 * r1 * s1,
+    );
+  }
+}
+
 String _nodeKey(HierarchyNode<_DendroNode> node) =>
     node.ancestors().reversed.map((n) => n.data.name).join(' / ');
 
@@ -227,46 +257,61 @@ class const RadialDendrogramThumbnail({super.key}) extends StatelessWidget {
 class _RadialDendrogramThumbnailPainter({required final Color linkColor})
     extends CustomPainter {
   static final List<Color> _palette = schemeTableau10.toUiColors();
+  static Size? _cachedSize;
+  static (Map<Color, Path>, Map<Color, Path>) _paths = (const {}, const {});
 
-  @override
-  void paint(Canvas canvas, Size size) {
+  /// The links (one path per clade color, straight pieces in place of the
+  /// curves) and the leaf dots (one path per color) for [size].
+  static (Map<Color, Path>, Map<Color, Path>) _pathsFor(Size size) {
+    if (size == _cachedSize) return _paths;
     final radius = math.min(size.width, size.height) * 0.41;
     final root = _computeRadialCluster(
       radius: radius,
       separationMode: _RadialSeparationMode.weighted,
       sortMode: _RadialSortMode.alphabetical,
     );
-    final linkGen =
-        linkRadial<
-            HierarchyPointLink<_DendroNode>,
-            HierarchyPointNode<_DendroNode>
-          >()
-          ..source = ((d) => d.source)
-          ..target = ((d) => d.target)
-          ..angle = ((d) => d.x)
-          ..radius = ((d) => d.y);
+    final links = <Color, Path>{};
+    for (final link in root.links()) {
+      final color = _palette[_cladeIndex(link.target) % _palette.length]
+          .withValues(alpha: 0.55);
+      _addRadialLinkPolyline(
+        links[color] ??= Path(),
+        link.source.x,
+        link.source.y,
+        link.target.x,
+        link.target.y,
+      );
+    }
+    final dots = <Color, Path>{};
+    for (final leaf in root.leaves()) {
+      final color = _palette[_cladeIndex(leaf) % _palette.length];
+      (dots[color] ??= Path()).addOval(
+        Rect.fromCircle(center: _polarToCartesian(leaf.x, leaf.y), radius: 2.1),
+      );
+    }
+    _cachedSize = size;
+    return _paths = (links, dots);
+  }
 
+  @override
+  void paint(Canvas canvas, Size size) {
+    final (links, dots) = _pathsFor(size);
     canvas
       ..save()
       ..translate(size.width / 2, size.height / 2);
 
     final linkPaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.9
-      ..color = linkColor;
-    for (final link in root.links()) {
-      final clade = _cladeIndex(link.target);
-      linkPaint.color = _palette[clade % _palette.length].withValues(
-        alpha: 0.55,
-      );
-      canvas.drawPath(linkGen.toUiPath(link), linkPaint);
+      ..strokeWidth = 0.9;
+    for (final MapEntry(key: color, value: path) in links.entries) {
+      linkPaint.color = color;
+      canvas.drawPath(path, linkPaint);
     }
 
     final dotPaint = Paint()..style = PaintingStyle.fill;
-    for (final leaf in root.leaves()) {
-      final clade = _cladeIndex(leaf);
-      dotPaint.color = _palette[clade % _palette.length];
-      canvas.drawCircle(_polarToCartesian(leaf.x, leaf.y), 2.1, dotPaint);
+    for (final MapEntry(key: color, value: path) in dots.entries) {
+      dotPaint.color = color;
+      canvas.drawPath(path, dotPaint);
     }
 
     canvas.restore();
@@ -274,7 +319,7 @@ class _RadialDendrogramThumbnailPainter({required final Color linkColor})
 
   @override
   bool shouldRepaint(covariant _RadialDendrogramThumbnailPainter oldDelegate) =>
-      linkColor != oldDelegate.linkColor;
+      false;
 }
 
 /// Interactive Radial cluster dendrogram (`@d3/radial-cluster/2`).

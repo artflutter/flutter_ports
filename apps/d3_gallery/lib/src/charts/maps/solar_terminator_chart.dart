@@ -546,6 +546,70 @@ class _SolarTerminatorPageState() extends State<SolarTerminatorPage> {
   }
 }
 
+/// The projected paths of one solar terminator frame.
+final class _TerminatorGeometry({
+  required final Path sphere,
+  required final Path? graticule,
+  required final List<Path>? references,
+  required final Path land,
+  required final Path night90,
+  required final List<Path>? twilightBands,
+  required final Offset? sun,
+});
+
+_TerminatorGeometry _buildTerminatorGeometry(
+  _TerminatorProj mode,
+  Size size, {
+  required int dayOfYear,
+  required double utcHour,
+  required bool showTwilight,
+  required bool compact,
+}) {
+  final proj = _makeTerminatorProjection(mode, size, compact);
+  // The thumbnail resamples coarser: fewer path points, no visible change.
+  if (compact) proj.precision = 1;
+  final path = d3g.geoPath(proj);
+
+  final solar = _computeSolarPosition(dayOfYear, utcHour);
+  final antipode = (_wrapLon(solar.subsolarLon + 180.0), -solar.subsolarLat);
+  final circlePrecision = compact ? 3.0 : 1.5;
+  final nightCircle90 = d3g.geoCircle(
+    center: antipode,
+    precision: circlePrecision,
+  )();
+  final night90 = path.toUiPath(nightCircle90);
+  final sunScreen = proj((solar.subsolarLon, solar.subsolarLat));
+
+  return _TerminatorGeometry(
+    sphere: path.toUiPath(_sphere),
+    // The thumbnail drops the faint sub-pixel graticule.
+    graticule: compact ? null : path.toUiPath(_graticule),
+    references: compact
+        ? null
+        : <Path>[
+            path.toUiPath(_equatorLine),
+            path.toUiPath(_tropicCancer),
+            path.toUiPath(_tropicCapricorn),
+          ],
+    land: path.toUiPath(_worldLand),
+    night90: night90,
+    twilightBands: showTwilight
+        ? <Path>[
+            night90,
+            for (final radius in const <double>[84, 78, 72])
+              path.toUiPath(
+                d3g.geoCircle(
+                  center: antipode,
+                  radius: radius,
+                  precision: circlePrecision,
+                )(),
+              ),
+          ]
+        : null,
+    sun: sunScreen == null ? null : Offset(sunScreen.$1, sunScreen.$2),
+  );
+}
+
 class _SolarTerminatorPainter({
   required final _TerminatorProj mode,
   required final int dayOfYear,
@@ -554,15 +618,31 @@ class _SolarTerminatorPainter({
   required final ColorScheme colorScheme,
   required final bool compact,
 }) extends CustomPainter {
+  static Size? _compactSize;
+  static _TerminatorGeometry? _compactGeometry;
+
+  _TerminatorGeometry _geometry(Size size) {
+    _TerminatorGeometry build() => _buildTerminatorGeometry(
+      mode,
+      size,
+      dayOfYear: dayOfYear,
+      utcHour: utcHour,
+      showTwilight: showTwilight,
+      compact: compact,
+    );
+    if (!compact) return build();
+    // The thumbnail has fixed inputs: its paths depend on the size only.
+    final cached = _compactGeometry;
+    if (cached != null && _compactSize == size) return cached;
+    _compactSize = size;
+    return _compactGeometry = build();
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
-    final proj = _makeTerminatorProjection(mode, size, compact);
-    final path = d3g.geoPath(proj);
-    final spherePath = path.toUiPath(_sphere);
+    final geometry = _geometry(size);
+    final spherePath = geometry.sphere;
     final dark = colorScheme.brightness == Brightness.dark;
-
-    final solar = _computeSolarPosition(dayOfYear, utcHour);
-    final antipode = (_wrapLon(solar.subsolarLon + 180.0), -solar.subsolarLat);
 
     final dayOcean = dark ? const Color(0xFF1D4D74) : const Color(0xFFDBEAFE);
     final dayLand = dark ? const Color(0xFF2F6B55) : const Color(0xFFA7F3D0);
@@ -570,84 +650,82 @@ class _SolarTerminatorPainter({
         ? const Color(0xFF6EE7B7).withValues(alpha: 0.45)
         : const Color(0xFF047857).withValues(alpha: 0.45);
 
-    canvas
-      ..save()
-      ..clipPath(spherePath)
-      ..drawPath(spherePath, Paint()..color = dayOcean)
-      ..drawPath(
-        path.toUiPath(_graticule),
+    // The projection already clips each geometry to the sphere; the thumbnail
+    // skips the path clip, which only trims sub-pixel stroke overhangs.
+    if (!compact) {
+      canvas
+        ..save()
+        ..clipPath(spherePath);
+    }
+    canvas.drawPath(spherePath, Paint()..color = dayOcean);
+    if (geometry.graticule case final graticule?) {
+      canvas.drawPath(
+        graticule,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.3 : 0.5
+          ..strokeWidth = 0.5
           ..color = (dark ? Colors.white : const Color(0xFF334155)).withValues(
             alpha: 0.14,
           ),
       );
+    }
 
     // Equator and Tropics reference parallels.
-    if (!compact) {
+    if (geometry.references case [
+      final equator,
+      final cancer,
+      final capricorn,
+    ]) {
       final refPaint = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 0.75
         ..color = (dark ? Colors.amberAccent : const Color(0xFFB45309))
             .withValues(alpha: 0.35);
       canvas
-        ..drawPath(path.toUiPath(_equatorLine), refPaint)
+        ..drawPath(equator, refPaint)
         ..drawPath(
-          path.toUiPath(_tropicCancer),
+          cancer,
           refPaint..color = refPaint.color.withValues(alpha: 0.25),
         )
-        ..drawPath(path.toUiPath(_tropicCapricorn), refPaint);
+        ..drawPath(capricorn, refPaint);
     }
 
-    final landPath = path.toUiPath(_worldLand);
-    canvas
-      ..drawPath(landPath, Paint()..color = dayLand)
-      ..drawPath(
-        landPath,
+    canvas.drawPath(geometry.land, Paint()..color = dayLand);
+    // The thumbnail drops the faint sub-pixel coastline.
+    if (!compact) {
+      canvas.drawPath(
+        geometry.land,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.5 : 0.85
+          ..strokeWidth = 0.85
           ..color = landStroke,
       );
+    }
 
     // Night hemisphere and concentric twilight bands around the antipode.
-    final nightCircle90 = d3g.geoCircle(
-      center: antipode,
-      precision: compact ? 3 : 1.5,
-    )();
-    final nightPath90 = path.toUiPath(nightCircle90);
-
-    if (showTwilight) {
-      final bands = <(double, double)>[
-        (90.0, 0.24), // Civil twilight (0° to -6°)
-        (84.0, 0.20), // Nautical twilight (-6° to -12°)
-        (78.0, 0.18), // Astronomical twilight (-12° to -18°)
-        (72.0, 0.22), // Full astronomical night (< -18°)
+    if (geometry.twilightBands case final bands?) {
+      const alphas = <double>[
+        0.24, // Civil twilight (0° to -6°)
+        0.20, // Nautical twilight (-6° to -12°)
+        0.18, // Astronomical twilight (-12° to -18°)
+        0.22, // Full astronomical night (< -18°)
       ];
-      for (final (radius, alpha) in bands) {
-        final poly = radius == 90.0
-            ? nightCircle90
-            : d3g.geoCircle(
-                center: antipode,
-                radius: radius,
-                precision: compact ? 3 : 1.5,
-              )();
+      for (var i = 0; i < bands.length; i++) {
         canvas.drawPath(
-          path.toUiPath(poly),
-          Paint()..color = const Color(0xFF07122B).withValues(alpha: alpha),
+          bands[i],
+          Paint()..color = const Color(0xFF07122B).withValues(alpha: alphas[i]),
         );
       }
     } else {
       canvas.drawPath(
-        nightPath90,
+        geometry.night90,
         Paint()..color = const Color(0xFF07122B).withValues(alpha: 0.62),
       );
     }
 
     // Crisp terminator sunset/sunrise line.
     canvas.drawPath(
-      nightPath90,
+      geometry.night90,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = compact ? 0.9 : 1.45
@@ -655,9 +733,7 @@ class _SolarTerminatorPainter({
     );
 
     // Golden subsolar point marker.
-    final sunScreen = proj((solar.subsolarLon, solar.subsolarLat));
-    if (sunScreen != null) {
-      final sunOffset = Offset(sunScreen.$1, sunScreen.$2);
+    if (geometry.sun case final sunOffset?) {
       final r = compact ? 4.5 : 8.5;
       canvas
         ..drawCircle(
@@ -680,15 +756,14 @@ class _SolarTerminatorPainter({
         );
     }
 
-    canvas
-      ..restore()
-      ..drawPath(
-        spherePath,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.9 : 1.35
-          ..color = colorScheme.onSurface.withValues(alpha: 0.45),
-      );
+    if (!compact) canvas.restore();
+    canvas.drawPath(
+      spherePath,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = compact ? 0.9 : 1.35
+        ..color = colorScheme.onSurface.withValues(alpha: 0.45),
+    );
   }
 
   @override

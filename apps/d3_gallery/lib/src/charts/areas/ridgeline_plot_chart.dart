@@ -77,6 +77,16 @@ final double _ridgeGlobalMax = _corridorProfiles
     .expand((p) => p.values)
     .reduce(math.max);
 
+/// Closes a ridge line into its filled area down to the baseline `y = 0`.
+///
+/// `area()` with a constant `y0` traces the baseline with the same curve over
+/// collinear points, which is the straight segment from [x1] back to [x0]:
+/// the same shape with two segments in place of one curve segment per sample.
+Path _ridgeArea(Path ridge, double x0, double x1) => Path.from(ridge)
+  ..lineTo(x1, 0)
+  ..lineTo(x0, 0)
+  ..close();
+
 /// Live miniature thumbnail for the Ridgeline plot gallery card.
 class const RidgelinePlotThumbnail({super.key}) extends StatelessWidget {
   /// Creates a [RidgelinePlotThumbnail].
@@ -116,12 +126,12 @@ class _RidgelineThumbnailPainter({
       range: [0, -5.5 * yBand.step],
     );
 
-    final areaGen = area<double>()
+    // Straight segments: the B-spline costs raster time and its smoothing is
+    // invisible at thumbnail size.
+    final lineGen = line<double>()
       ..x = ((_, i, _) => x(i))
-      ..y0Const(0)
-      ..y1 = ((v, _, _) => z(v))
-      ..curve = curveBasis;
-    final lineGen = areaGen.lineY1();
+      ..y = ((v, _, _) => z(v))
+      ..curve = curveLinear;
 
     final fillPaint = Paint()..color = fillColor;
     final strokePaint = Paint()
@@ -131,11 +141,12 @@ class _RidgelineThumbnailPainter({
 
     for (final profile in _corridorProfiles) {
       final baseline = yBand(profile.name)! + yBand.bandwidth;
+      final ridge = lineGen.toUiPath(profile.values);
       canvas
         ..save()
         ..translate(0, baseline)
-        ..drawPath(areaGen.toUiPath(profile.values), fillPaint)
-        ..drawPath(lineGen.toUiPath(profile.values), strokePaint)
+        ..drawPath(_ridgeArea(ridge, x(0), x(_ridgeSamples - 1)), fillPaint)
+        ..drawPath(ridge, strokePaint)
         ..restore();
     }
   }
@@ -288,7 +299,7 @@ class _RidgelinePlotPageState() extends State<RidgelinePlotPage> {
       ),
       notes:
           'Built with flutter_d3_scale_port (scaleBand, scaleLinear), '
-          'flutter_d3_shape_port (area, lineY1, curveBasis), '
+          'flutter_d3_shape_port (line, curveBasis), '
           'flutter_d3_scale_chromatic_port (interpolateViridis), and '
           'flutter_d3_axis_port.',
     );
@@ -361,12 +372,10 @@ class _RidgelinePlotPainter({
       ),
     );
 
-    final areaGen = area<double>()
+    final lineGen = line<double>()
       ..x = ((_, i, _) => x(i * 24.0 / (_ridgeSamples - 1)))
-      ..y0Const(0)
-      ..y1 = ((v, _, _) => z(v))
+      ..y = ((v, _, _) => z(v))
       ..curve = curveBasis;
-    final lineGen = areaGen.lineY1();
 
     final hovered = hoveredRow.value;
     final neutralFill = colorScheme.brightness == Brightness.dark
@@ -395,12 +404,13 @@ class _RidgelinePlotPainter({
           ? colorScheme.primary
           : colorScheme.onSurface.withValues(alpha: dimmed ? 0.25 : 0.78);
 
+      final ridge = lineGen.toUiPath(profile.values);
       canvas
         ..save()
         ..translate(0, baseline)
-        ..drawPath(areaGen.toUiPath(profile.values), Paint()..color = fillColor)
+        ..drawPath(_ridgeArea(ridge, x(0), x(24)), Paint()..color = fillColor)
         ..drawPath(
-          lineGen.toUiPath(profile.values),
+          ridge,
           Paint()
             ..color = strokeColor
             ..style = PaintingStyle.stroke

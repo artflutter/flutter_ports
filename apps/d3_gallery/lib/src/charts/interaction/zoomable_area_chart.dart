@@ -329,9 +329,13 @@ class _ZoomableAreaChartPageState()
                 size: size,
                 painter: _ZoomableAreaPainter(
                   controller: _zoom,
-                  hoveredIndex: _hoveredIndex,
                   colorScheme: scheme,
                   axisCache: _axisCache,
+                ),
+                foregroundPainter: _ZoomableAreaHoverPainter(
+                  controller: _zoom,
+                  hoveredIndex: _hoveredIndex,
+                  colorScheme: scheme,
                 ),
               ),
             ),
@@ -350,11 +354,10 @@ class _ZoomableAreaChartPageState()
 
 class _ZoomableAreaPainter({
   required final D3ZoomController controller,
-  required final ValueNotifier<int?> hoveredIndex,
   required final ColorScheme colorScheme,
   required final AxisPaintCache axisCache,
 }) extends CustomPainter {
-  this : super(repaint: Listenable.merge([controller, hoveredIndex]));
+  this : super(repaint: controller);
 
   static final d3fmt.NumberFormat _yFmt = d3fmt.format('.2s');
 
@@ -416,62 +419,55 @@ class _ZoomableAreaPainter({
       ..save()
       ..clipRect(Rect.fromLTWH(_marginLeft, _marginTop, plotW, plotH));
 
-    final areaGen = area<_FlightDay>()
-      ..x = ((d, _, _) => zx(d.date))
-      ..y0Const(_marginTop + plotH)
-      ..y1 = ((d, _, _) => y(d.flights));
-
-    final lineGen = line<_FlightDay>()
-      ..x = ((d, _, _) => zx(d.date))
-      ..y = ((d, _, _) => y(d.flights));
-
-    canvas
-      ..drawPath(
-        areaGen.toUiPath(_flightsData),
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              fillColor.withValues(alpha: 0.42),
-              fillColor.withValues(alpha: 0.06),
-            ],
-          ).createShader(Rect.fromLTWH(_marginLeft, _marginTop, plotW, plotH)),
-      )
-      ..drawPath(
-        lineGen.toUiPath(_flightsData),
-        Paint()
-          ..color = fillColor
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.6
-          ..strokeJoin = StrokeJoin.round,
-      );
-
-    final idx = hoveredIndex.value;
-    if (idx != null) {
-      final pt = _flightsData[idx];
-      final px = zx(pt.date);
-      final py = y(pt.flights);
-      if (px >= _marginLeft && px <= _marginLeft + plotW) {
-        canvas
-          ..drawLine(
-            Offset(px, _marginTop),
-            Offset(px, _marginTop + plotH),
-            Paint()
-              ..color = colorScheme.primary.withValues(alpha: 0.7)
-              ..strokeWidth = 1.2,
-          )
-          ..drawCircle(
-            Offset(px, py),
-            5.5,
-            Paint()..color = colorScheme.surfaceContainerLowest,
-          )
-          ..drawCircle(
-            Offset(px, py),
-            3.8,
-            Paint()..color = colorScheme.primary,
-          );
+    // The line keeps only the points in view and one point on each side, so
+    // a zoomed path stays short; the area closes along the baseline with two
+    // points in place of one baseline point per day.
+    const left = _marginLeft;
+    final right = _marginLeft + plotW;
+    final points = <Offset>[];
+    var prevX = double.negativeInfinity;
+    for (var i = 0; i < _flightsData.length; i++) {
+      final d = _flightsData[i];
+      final px = zx(d.date);
+      final nextX = i + 1 < _flightsData.length
+          ? zx(_flightsData[i + 1].date)
+          : double.infinity;
+      if (nextX >= left && prevX <= right) {
+        points.add(Offset(px, y(d.flights)));
       }
+      prevX = px;
+    }
+    if (points.isNotEmpty) {
+      final linePath = Path()..addPolygon(points, false);
+      final areaPath = Path()
+        ..addPolygon(points, false)
+        ..lineTo(points.last.dx, _marginTop + plotH)
+        ..lineTo(points.first.dx, _marginTop + plotH)
+        ..close();
+      canvas
+        ..drawPath(
+          areaPath,
+          Paint()
+            ..shader =
+                LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    fillColor.withValues(alpha: 0.42),
+                    fillColor.withValues(alpha: 0.06),
+                  ],
+                ).createShader(
+                  Rect.fromLTWH(_marginLeft, _marginTop, plotW, plotH),
+                ),
+        )
+        ..drawPath(
+          linePath,
+          Paint()
+            ..color = fillColor
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.6
+            ..strokeJoin = StrokeJoin.round,
+        );
     }
 
     canvas.restore();
@@ -487,5 +483,60 @@ class _ZoomableAreaPainter({
 
   @override
   bool shouldRepaint(covariant _ZoomableAreaPainter oldDelegate) =>
+      colorScheme != oldDelegate.colorScheme;
+}
+
+/// Draws the hover rule and dot over the area, so a hover repaints only
+/// this layer.
+class _ZoomableAreaHoverPainter({
+  required final D3ZoomController controller,
+  required final ValueNotifier<int?> hoveredIndex,
+  required final ColorScheme colorScheme,
+}) extends CustomPainter {
+  this : super(repaint: Listenable.merge([controller, hoveredIndex]));
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final idx = hoveredIndex.value;
+    if (idx == null) return;
+    final plotW = math.max<double>(40, size.width - _marginLeft - _marginRight);
+    final plotH = math.max<double>(
+      40,
+      size.height - _marginTop - _marginBottom,
+    );
+    final baseX = scaleUtc(
+      domain: [_flightsData.first.date, _flightsData.last.date],
+      range: [_marginLeft, _marginLeft + plotW],
+    );
+    final zx = controller.value.rescaleX(baseX);
+    final y = scaleLinear(
+      domain: [0, _maxFlights],
+      range: [_marginTop + plotH, _marginTop],
+    );
+    final pt = _flightsData[idx];
+    final px = zx(pt.date);
+    final py = y(pt.flights);
+    if (px < _marginLeft || px > _marginLeft + plotW) return;
+    canvas
+      ..save()
+      ..clipRect(Rect.fromLTWH(_marginLeft, _marginTop, plotW, plotH))
+      ..drawLine(
+        Offset(px, _marginTop),
+        Offset(px, _marginTop + plotH),
+        Paint()
+          ..color = colorScheme.primary.withValues(alpha: 0.7)
+          ..strokeWidth = 1.2,
+      )
+      ..drawCircle(
+        Offset(px, py),
+        5.5,
+        Paint()..color = colorScheme.surfaceContainerLowest,
+      )
+      ..drawCircle(Offset(px, py), 3.8, Paint()..color = colorScheme.primary)
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _ZoomableAreaHoverPainter oldDelegate) =>
       colorScheme != oldDelegate.colorScheme;
 }

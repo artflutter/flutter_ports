@@ -133,6 +133,41 @@ class _DensityContoursThumbPainter({
     thresholdsCount: 14,
   )(_faithfulData);
 
+  // The levels are fixed in the reference box: their paths are built once.
+  // Every fourth level is a major line; the others share a minor paint.
+  static final (ui.Path, ui.Path, List<ui.Path>) _paths = () {
+    final major = ui.Path();
+    final minor = ui.Path();
+    final fills = <ui.Path>[];
+    for (var i = 0; i < _levels.length; i++) {
+      final path = _densityContourToPath(_levels[i]);
+      fills.add(path);
+      (i % 4 == 0 ? major : minor).addPath(path, Offset.zero);
+    }
+    return (major, minor, fills);
+  }();
+
+  static double _dotUnit = -1;
+  static ui.Path _dots = ui.Path();
+
+  /// One path holds every sampled observation dot of radius `1.2 / unit`.
+  static ui.Path _dotsFor(double unit) {
+    if (unit == _dotUnit) return _dots;
+    final r = 1.2 / unit;
+    final path = ui.Path();
+    for (var i = 0; i < _faithfulData.length; i += 2) {
+      final d = _faithfulData[i];
+      path.addOval(
+        Rect.fromCircle(
+          center: Offset(_x(d.duration), _y(d.waiting)),
+          radius: r,
+        ),
+      );
+    }
+    _dotUnit = unit;
+    return _dots = path;
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     const pad = 8.0;
@@ -140,34 +175,30 @@ class _DensityContoursThumbPainter({
     final h = math.max<double>(1, size.height - pad * 2);
     final sx = w / _refW;
     final sy = h / _refH;
+    final unit = math.min(sx, sy);
 
     canvas
       ..save()
       ..translate(pad, pad)
       ..scale(sx, sy);
 
-    final fillPaint = Paint()..style = PaintingStyle.fill;
+    final (major, minor, fills) = _paths;
+    final fillPaint = Paint()
+      ..style = PaintingStyle.fill
+      ..color = strokeColor.withValues(alpha: 0.045);
+    for (final path in fills) {
+      canvas.drawPath(path, fillPaint);
+    }
     final linePaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.75 / math.min(sx, sy);
-
-    for (var i = 0; i < _levels.length; i++) {
-      final path = _densityContourToPath(_levels[i]);
-      fillPaint.color = strokeColor.withValues(alpha: 0.045);
-      linePaint.color = strokeColor.withValues(alpha: i % 4 == 0 ? 0.65 : 0.3);
-      canvas
-        ..drawPath(path, fillPaint)
-        ..drawPath(path, linePaint);
-    }
-
-    final pPaint = Paint()..color = dotColor;
-    final r = 1.2 / math.min(sx, sy);
-    for (var i = 0; i < _faithfulData.length; i += 2) {
-      final d = _faithfulData[i];
-      canvas.drawCircle(Offset(_x(d.duration), _y(d.waiting)), r, pPaint);
-    }
-
-    canvas.restore();
+      ..strokeWidth = 0.75 / unit
+      ..color = strokeColor.withValues(alpha: 0.3);
+    canvas.drawPath(minor, linePaint);
+    linePaint.color = strokeColor.withValues(alpha: 0.65);
+    canvas
+      ..drawPath(major, linePaint)
+      ..drawPath(_dotsFor(unit), Paint()..color = dotColor)
+      ..restore();
   }
 
   @override
@@ -196,7 +227,10 @@ class _DensityContoursPageState() extends State<DensityContoursPage> {
   bool _showPoints = true;
   final ValueNotifier<int?> _hoveredIndex = ValueNotifier<int?>(null);
   final AxisPaintCache _axisCache = AxisPaintCache();
-  final _DensityCache _densityCache = _DensityCache();
+
+  /// Shared across mounts: reopening the page at the same size and options
+  /// reuses the levels.
+  static final _DensityCache _densityCache = _DensityCache();
   final d3fmt.NumberFormat _durFmt = d3fmt.format('.2f');
   final d3fmt.NumberFormat _waitFmt = d3fmt.format('.1f');
 
@@ -378,15 +412,23 @@ class _DensityContoursPageState() extends State<DensityContoursPage> {
               onTapDown: (d) => updateHover(d.localPosition),
               child: CustomPaint(
                 size: size,
-                painter: _DensityContoursPainter(
-                  bandwidth: _bandwidth,
-                  thresholds: _thresholds,
-                  showFill: _showFill,
-                  showPoints: _showPoints,
+                foregroundPainter: _DensityHoverPainter(
                   hoveredIndex: _hoveredIndex,
                   colorScheme: scheme,
-                  axisCache: _axisCache,
-                  densityCache: _densityCache,
+                ),
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    size: size,
+                    painter: _DensityContoursPainter(
+                      bandwidth: _bandwidth,
+                      thresholds: _thresholds,
+                      showFill: _showFill,
+                      showPoints: _showPoints,
+                      colorScheme: scheme,
+                      axisCache: _axisCache,
+                      densityCache: _densityCache,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -407,13 +449,10 @@ class _DensityContoursPainter({
   required final int thresholds,
   required final bool showFill,
   required final bool showPoints,
-  required final ValueNotifier<int?> hoveredIndex,
   required final ColorScheme colorScheme,
   required final AxisPaintCache axisCache,
   required final _DensityCache densityCache,
 }) extends CustomPainter {
-  this : super(repaint: hoveredIndex);
-
   static final Color Function(double) _blues = interpolateBlues
       .toUiColorInterpolator();
   static final Color Function(double) _gnBu = interpolateGnBu
@@ -517,6 +556,10 @@ class _DensityContoursPainter({
     final maxVal = levels.isEmpty
         ? 1.0
         : math.max<double>(1e-9, levels.last.value);
+    // The level lines do not cross: the major and the minor lines each go
+    // into one path, stroked once after the fills.
+    final majorPath = ui.Path();
+    final minorPath = ui.Path();
     for (var i = 0; i < levels.length; i++) {
       final c = levels[i];
       final path = _densityContourToPath(c);
@@ -526,14 +569,16 @@ class _DensityContoursPainter({
             .withValues(alpha: isDark ? 0.10 : 0.08);
         canvas.drawPath(path, fillPaint);
       }
-      final isMajor = i % 5 == 0;
-      strokePaint
-        ..color = contourStrokeBase.withValues(
-          alpha: isMajor ? (isDark ? 0.75 : 0.65) : (isDark ? 0.34 : 0.28),
-        )
-        ..strokeWidth = isMajor ? 1.35 : 0.75;
-      canvas.drawPath(path, strokePaint);
+      (i % 5 == 0 ? majorPath : minorPath).addPath(path, Offset.zero);
     }
+    strokePaint
+      ..color = contourStrokeBase.withValues(alpha: isDark ? 0.34 : 0.28)
+      ..strokeWidth = 0.75;
+    canvas.drawPath(minorPath, strokePaint);
+    strokePaint
+      ..color = contourStrokeBase.withValues(alpha: isDark ? 0.75 : 0.65)
+      ..strokeWidth = 1.35;
+    canvas.drawPath(majorPath, strokePaint);
 
     if (showPoints) {
       final haloPaint = Paint()
@@ -548,29 +593,6 @@ class _DensityContoursPainter({
       }
     }
 
-    final idx = hoveredIndex.value;
-    if (idx != null) {
-      final obs = _faithfulData[idx];
-      final pt = Offset(x(obs.duration), y(obs.waiting));
-      canvas
-        ..drawLine(
-          Offset(pt.dx, 0),
-          Offset(pt.dx, plotH),
-          Paint()
-            ..color = colorScheme.outline.withValues(alpha: 0.55)
-            ..strokeWidth = 0.9,
-        )
-        ..drawLine(
-          Offset(0, pt.dy),
-          Offset(plotW, pt.dy),
-          Paint()
-            ..color = colorScheme.outline.withValues(alpha: 0.55)
-            ..strokeWidth = 0.9,
-        )
-        ..drawCircle(pt, 7, Paint()..color = colorScheme.surfaceContainerLowest)
-        ..drawCircle(pt, 4.8, Paint()..color = colorScheme.primary);
-    }
-
     canvas.restore();
   }
 
@@ -580,5 +602,49 @@ class _DensityContoursPainter({
       thresholds != oldDelegate.thresholds ||
       showFill != oldDelegate.showFill ||
       showPoints != oldDelegate.showPoints ||
+      colorScheme != oldDelegate.colorScheme;
+}
+
+/// Crosshair and marker of the hovered observation, repainted alone on each
+/// pointer move.
+class _DensityHoverPainter({
+  required final ValueNotifier<int?> hoveredIndex,
+  required final ColorScheme colorScheme,
+}) extends CustomPainter {
+  this : super(repaint: hoveredIndex);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final idx = hoveredIndex.value;
+    if (idx == null) return;
+    const marginLeft = 56.0;
+    const marginRight = 24.0;
+    const marginTop = 26.0;
+    const marginBottom = 42.0;
+
+    final plotW = math.max<double>(40, size.width - marginLeft - marginRight);
+    final plotH = math.max<double>(40, size.height - marginTop - marginBottom);
+    final x = scaleLinear(domain: [1.2, 5.5], range: [0, plotW]);
+    final y = scaleLinear(domain: [40, 98], range: [plotH, 0]);
+
+    final obs = _faithfulData[idx];
+    final pt = Offset(x(obs.duration), y(obs.waiting));
+    final linePaint = Paint()
+      ..color = colorScheme.outline.withValues(alpha: 0.55)
+      ..strokeWidth = 0.9;
+    canvas
+      ..save()
+      ..translate(marginLeft, marginTop)
+      ..clipRect(Rect.fromLTWH(0, 0, plotW, plotH))
+      ..drawLine(Offset(pt.dx, 0), Offset(pt.dx, plotH), linePaint)
+      ..drawLine(Offset(0, pt.dy), Offset(plotW, pt.dy), linePaint)
+      ..drawCircle(pt, 7, Paint()..color = colorScheme.surfaceContainerLowest)
+      ..drawCircle(pt, 4.8, Paint()..color = colorScheme.primary)
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _DensityHoverPainter oldDelegate) =>
+      hoveredIndex != oldDelegate.hoveredIndex ||
       colorScheme != oldDelegate.colorScheme;
 }

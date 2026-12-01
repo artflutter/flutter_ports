@@ -163,6 +163,21 @@ class _MusicRevenueThumbPainter({required final Color axisColor})
     extends CustomPainter {
   static final List<Color> _palette = schemeTableau10.toUiColors();
 
+  /// The stacked series and their top, computed once.
+  static final List<StackSeries<Map<String, double>, String>> _series =
+      stack<Map<String, double>, String>(keys: _musicFormats)(
+        _musicRevenueData,
+      );
+  static final double _maxY = () {
+    var maxY = 0.0;
+    for (final s in _series) {
+      for (final pt in s.points) {
+        if (pt.y1 > maxY) maxY = pt.y1;
+      }
+    }
+    return maxY;
+  }();
+
   @override
   void paint(Canvas canvas, Size size) {
     const padX = 6.0;
@@ -171,33 +186,26 @@ class _MusicRevenueThumbPainter({required final Color axisColor})
     final w = math.max<double>(1, size.width - padX * 2);
     final h = math.max<double>(1, size.height - padTop - padBottom);
 
-    final series = stack<Map<String, double>, String>(keys: _musicFormats)(
-      _musicRevenueData,
-    );
-    var maxY = 0.0;
-    for (final s in series) {
-      for (final pt in s.points) {
-        if (pt.y1 > maxY) maxY = pt.y1;
-      }
-    }
-
     final x = scaleBand<int>(domain: _musicYears, range: [padX, padX + w])
       ..padding = 0.14;
-    final y = scaleLinear(domain: [0, maxY], range: [padTop + h, padTop]);
+    final y = scaleLinear(domain: [0, _maxY], range: [padTop + h, padTop]);
 
+    // One path per format: the stacked bars of one color never overlap.
     final paint = Paint()..style = PaintingStyle.fill;
     final bw = math.max<double>(1, x.bandwidth);
-    for (var si = 0; si < series.length; si++) {
-      paint.color = _palette[si % _palette.length];
-      final pts = series[si].points;
+    for (var si = 0; si < _series.length; si++) {
+      final pts = _series[si].points;
+      final path = Path();
       for (var i = 0; i < pts.length; i++) {
         final bx = x(_musicYears[i]);
         if (bx == null) continue;
         final top = y(pts[i].y1);
         final bot = y(pts[i].y0);
         if (bot - top <= 0.2) continue;
-        canvas.drawRect(Rect.fromLTWH(bx, top, bw, bot - top), paint);
+        path.addRect(Rect.fromLTWH(bx, top, bw, bot - top));
       }
+      paint.color = _palette[si % _palette.length];
+      canvas.drawPath(path, paint);
     }
 
     canvas.drawLine(

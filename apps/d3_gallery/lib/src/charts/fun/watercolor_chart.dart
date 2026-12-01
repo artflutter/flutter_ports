@@ -325,6 +325,58 @@ class _WatercolorPageState() extends State<WatercolorPage> {
   }
 }
 
+/// The closed wash paths and the paper grain of one scene at one size.
+final class _WatercolorGeometry(
+  final List<Path> washes,
+  final Map<int, Path> grainByAlpha,
+);
+
+final Map<(List<_WashLayer>, Size), _WatercolorGeometry>
+_watercolorGeometryCache = {};
+
+/// Grain alphas are grouped in steps of 1 / [_grainAlphaSteps] (invisible on
+/// 2 to 5 % alpha dots), so each group is one path.
+const double _grainAlphaSteps = 200;
+
+_WatercolorGeometry _watercolorGeometry(List<_WashLayer> layers, Size size) {
+  final key = (layers, size);
+  final cached = _watercolorGeometryCache.remove(key);
+  if (cached != null) return _watercolorGeometryCache[key] = cached;
+
+  final washes = <Path>[];
+  for (final layer in layers) {
+    final verts = layer.vertices;
+    final path = Path();
+    if (verts.length >= 3) {
+      path.moveTo(verts.first.dx * size.width, verts.first.dy * size.height);
+      for (var i = 1; i < verts.length; i++) {
+        path.lineTo(verts[i].dx * size.width, verts[i].dy * size.height);
+      }
+      path.close();
+    }
+    washes.add(path);
+  }
+
+  final grainByAlpha = <int, Path>{};
+  for (final g in _paperGrain) {
+    final step = (g.alpha * _grainAlphaSteps).round();
+    (grainByAlpha[step] ??= Path()).addOval(
+      Rect.fromCircle(
+        center: Offset(g.nx * size.width, g.ny * size.height),
+        radius: g.radius,
+      ),
+    );
+  }
+
+  if (_watercolorGeometryCache.length >= 8) {
+    _watercolorGeometryCache.remove(_watercolorGeometryCache.keys.first);
+  }
+  return _watercolorGeometryCache[key] = _WatercolorGeometry(
+    washes,
+    grainByAlpha,
+  );
+}
+
 class _WatercolorPainter({
   required final List<_WashLayer> layers,
   required final ColorScheme colorScheme,
@@ -348,33 +400,39 @@ class _WatercolorPainter({
 
     canvas.drawRect(Offset.zero & size, Paint()..color = paperColor);
 
+    final geometry = _watercolorGeometry(layers, size);
+
+    // Over the opaque paper, multiply with a translucent pigment (c, a) equals
+    // modulate with the opaque color 1 - a + c * a: a fixed-function blend,
+    // so the GPU reads no destination copy per glaze.
     final fillPaint = Paint()
       ..style = PaintingStyle.fill
       ..isAntiAlias = true
-      ..blendMode = isDark ? BlendMode.screen : BlendMode.multiply;
+      ..blendMode = isDark ? BlendMode.screen : BlendMode.modulate;
 
     final edgePaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = compact ? 0.6 : 1.0
       ..isAntiAlias = true;
 
-    for (final layer in layers) {
-      final verts = layer.vertices;
-      if (verts.length < 3) continue;
-      final path = Path()
-        ..moveTo(verts.first.dx * size.width, verts.first.dy * size.height);
-      for (var i = 1; i < verts.length; i++) {
-        path.lineTo(verts[i].dx * size.width, verts[i].dy * size.height);
-      }
-      path.close();
+    for (var l = 0; l < layers.length; l++) {
+      final layer = layers[l];
+      if (layer.vertices.length < 3) continue;
+      final path = geometry.washes[l];
+      final c = layer.color;
       fillPaint.color = isDark
-          ? layer.color.withValues(alpha: layer.color.a * 0.75)
-          : layer.color;
+          ? c.withValues(alpha: c.a * 0.75)
+          : Color.from(
+              alpha: 1,
+              red: 1 - c.a * (1 - c.r),
+              green: 1 - c.a * (1 - c.g),
+              blue: 1 - c.a * (1 - c.b),
+            );
       canvas.drawPath(path, fillPaint);
 
       // Subtle wet pigment pooling along outer edge on selected passes.
-      if (!compact && layer.color.a > 0.055) {
-        edgePaint.color = layer.color.withValues(alpha: layer.color.a * 0.35);
+      if (!compact && c.a > 0.055) {
+        edgePaint.color = c.withValues(alpha: c.a * 0.35);
         canvas.drawPath(path, edgePaint);
       }
     }
@@ -383,13 +441,10 @@ class _WatercolorPainter({
     if (!compact) {
       final grainBase = isDark ? Colors.white : const Color(0xFF5A4B3C);
       final grainPaint = Paint()..style = PaintingStyle.fill;
-      for (final g in _paperGrain) {
-        grainPaint.color = grainBase.withValues(alpha: g.alpha);
-        canvas.drawCircle(
-          Offset(g.nx * size.width, g.ny * size.height),
-          g.radius,
-          grainPaint,
-        );
+      for (final MapEntry(key: step, value: grain)
+          in geometry.grainByAlpha.entries) {
+        grainPaint.color = grainBase.withValues(alpha: step / _grainAlphaSteps);
+        canvas.drawPath(grain, grainPaint);
       }
     }
   }

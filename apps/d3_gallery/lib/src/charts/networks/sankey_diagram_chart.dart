@@ -356,8 +356,13 @@ class _SankeyThumbnailPainter({required final Color outlineColor})
     extends CustomPainter {
   static final List<Color> _palette = schemeTableau10.toUiColors();
 
-  @override
-  void paint(Canvas canvas, Size size) {
+  /// One ribbon path per source color and one node path per color, for the
+  /// last thumbnail size.
+  static final Map<Size, (Map<int, Path>, Map<int, Path>)> _pathsBySize = {};
+
+  static (Map<int, Path>, Map<int, Path>) _pathsFor(Size size) {
+    final cached = _pathsBySize[size];
+    if (cached != null) return cached;
     final layout = _computeSankey(
       bounds: Rect.fromLTWH(8, 8, size.width - 16, size.height - 16),
       align: _SankeyAlign.justify,
@@ -365,22 +370,38 @@ class _SankeyThumbnailPainter({required final Color outlineColor})
       nodePadding: 3,
       iterations: 10,
     );
-
+    final ribbons = <int, Path>{};
     for (final l in layout.links) {
-      final path = _buildRibbonPath(l);
-      final c0 = _palette[l.source.index % _palette.length];
-      final c1 = _palette[l.target.index % _palette.length];
-      final paint = Paint()
-        ..shader = LinearGradient(
-          colors: [c0.withValues(alpha: 0.45), c1.withValues(alpha: 0.45)],
-        ).createShader(Rect.fromLTRB(l.source.x1, 0, l.target.x0, size.height));
+      (ribbons[l.source.index % _palette.length] ??= Path()).addPath(
+        _buildRibbonPath(l),
+        Offset.zero,
+      );
+    }
+    final nodes = <int, Path>{};
+    for (final n in layout.nodes) {
+      (nodes[n.index % _palette.length] ??= Path()).addRect(
+        Rect.fromLTRB(n.x0, n.y0, n.x1, n.y1),
+      );
+    }
+    _pathsBySize
+      ..clear()
+      ..[size] = (ribbons, nodes);
+    return (ribbons, nodes);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // At thumbnail size the ribbons take the source color (the page's
+    // "source" mode), so the ribbons of one color draw as one path.
+    final (ribbons, nodes) = _pathsFor(size);
+    final paint = Paint()..style = PaintingStyle.fill;
+    for (final MapEntry(key: colorIndex, value: path) in ribbons.entries) {
+      paint.color = _palette[colorIndex].withValues(alpha: 0.45);
       canvas.drawPath(path, paint);
     }
-
-    final nodePaint = Paint()..style = PaintingStyle.fill;
-    for (final n in layout.nodes) {
-      nodePaint.color = _palette[n.index % _palette.length];
-      canvas.drawRect(Rect.fromLTRB(n.x0, n.y0, n.x1, n.y1), nodePaint);
+    for (final MapEntry(key: colorIndex, value: path) in nodes.entries) {
+      paint.color = _palette[colorIndex];
+      canvas.drawPath(path, paint);
     }
   }
 

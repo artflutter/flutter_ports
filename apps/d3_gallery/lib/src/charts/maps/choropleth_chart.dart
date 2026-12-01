@@ -1027,11 +1027,32 @@ final class _ProjectedCounty({
   required final Path path,
 });
 
+/// The quantize class (0-8) of a rate: the domain and the class count are
+/// fixed, so each palette only recolors the same nine classes.
+final d3s.ScaleQuantize<int> _binScale = d3s.scaleQuantizeOf<int>(
+  domain: const <double>[1, 10],
+  range: List<int>.generate(9, (i) => i),
+);
+
 final class _CountyMapLayout({
   required final List<_ProjectedCounty> counties,
+  required final List<Path> binFills,
   required final Path stateBorders,
   required final Size size,
 });
+
+/// Layouts by size and mode: the six thumbnail copies share one layout, and
+/// a page reopened at the same size projects nothing again.
+final Map<(Size, bool), _CountyMapLayout> _layoutCache =
+    <(Size, bool), _CountyMapLayout>{};
+
+_CountyMapLayout _countyMapLayout(Size size, {required bool compact}) {
+  final key = (size, compact);
+  final cached = _layoutCache[key];
+  if (cached != null) return cached;
+  if (_layoutCache.length > 8) _layoutCache.clear();
+  return _layoutCache[key] = _buildCountyMapLayout(size, compact: compact);
+}
 
 _CountyMapLayout _buildCountyMapLayout(Size size, {required bool compact}) {
   final padH = compact ? 6.0 : 18.0;
@@ -1039,21 +1060,36 @@ _CountyMapLayout _buildCountyMapLayout(Size size, {required bool compact}) {
   final padBottom = compact ? 6.0 : 16.0;
   final w = math.max<double>(20, size.width - padH * 2);
   final h = math.max<double>(20, size.height - padTop - padBottom);
-  final proj = d3g.geoAlbersUsa()
-    ..fitExtent(((padH, padTop), (padH + w, padTop + h)), _usCollection);
+  final proj = d3g.geoAlbersUsa();
+  // A coarser resampling is invisible at thumbnail size.
+  if (compact) proj.precision = 2;
+  proj.fitExtent(((padH, padTop), (padH + w, padTop + h)), _usCollection);
   final geoPath = d3g.geoPath(proj);
 
-  final projected = <_ProjectedCounty>[
-    for (final c in _counties)
-      _ProjectedCounty(feature: c, path: geoPath.toUiPath(c.geometry)),
+  // A thumbnail fills one path per quantize class (counties never overlap);
+  // the page draws each county on its own.
+  final binFills = <Path>[
+    if (compact)
+      for (var i = 0; i < 9; ++i) Path(),
   ];
+  final projected = <_ProjectedCounty>[];
+  for (final c in _counties) {
+    final path = geoPath.toUiPath(c.geometry);
+    projected.add(_ProjectedCounty(feature: c, path: path));
+    if (compact) binFills[_binScale(c.rate)].addPath(path, Offset.zero);
+  }
   final borders = geoPath.toUiPath(_usCollection);
   return _CountyMapLayout(
     counties: projected,
+    binFills: binFills,
     stateBorders: borders,
     size: size,
   );
 }
+
+final d3s.ScaleQuantize<Color> _thumbnailScale = _buildColorScale(
+  _ChoroplethPalette.blues,
+);
 
 /// Live miniature thumbnail for the US county choropleth gallery card.
 class const ChoroplethThumbnail({super.key}) extends StatelessWidget {
@@ -1066,13 +1102,12 @@ class const ChoroplethThumbnail({super.key}) extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = Size(constraints.maxWidth, constraints.maxHeight);
-        final layout = _buildCountyMapLayout(size, compact: true);
+        final layout = _countyMapLayout(size, compact: true);
         return CustomPaint(
           size: size,
           painter: _ChoroplethPainter(
             layout: layout,
-            scale: _buildColorScale(_ChoroplethPalette.blues),
-            hoveredId: null,
+            scale: _thumbnailScale,
             colorScheme: scheme,
             compact: true,
           ),
@@ -1097,17 +1132,16 @@ class const ChoroplethPage({
 
 class _ChoroplethPageState() extends State<ChoroplethPage> {
   _ChoroplethPalette _palette = _ChoroplethPalette.blues;
-  int? _hoveredId;
-  Size _cachedSize = Size.zero;
-  _CountyMapLayout? _cachedLayout;
+  late d3s.ScaleQuantize<Color> _scale = _buildColorScale(_palette);
 
-  _CountyMapLayout _layoutFor(Size size) {
-    if (_cachedLayout != null && _cachedSize == size) {
-      return _cachedLayout!;
-    }
-    _cachedSize = size;
-    _cachedLayout = _buildCountyMapLayout(size, compact: false);
-    return _cachedLayout!;
+  /// The hovered county id: a pointer move repaints the overlay and the
+  /// readout only, never the page.
+  final ValueNotifier<int?> _hoveredId = ValueNotifier<int?>(null);
+
+  @override
+  void dispose() {
+    _hoveredId.dispose();
+    super.dispose();
   }
 
   _CountyFeature? _hitTest(Offset pt, _CountyMapLayout layout) {
@@ -1123,10 +1157,10 @@ class _ChoroplethPageState() extends State<ChoroplethPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final scale = _buildColorScale(_palette);
-    final hovered = _hoveredId == null
-        ? null
-        : _counties.where((c) => c.id == _hoveredId).firstOrNull;
+    final readoutStyle = theme.textTheme.bodySmall?.copyWith(
+      fontFamily: 'monospace',
+      color: scheme.onSurfaceVariant,
+    );
 
     return GalleryChartScaffold(
       entry: widget.entry,
@@ -1146,47 +1180,51 @@ class _ChoroplethPageState() extends State<ChoroplethPage> {
             ChoiceChip(
               label: Text(p.label),
               selected: _palette == p,
-              onSelected: (_) => setState(() => _palette = p),
+              onSelected: (_) => setState(() {
+                _palette = p;
+                _scale = _buildColorScale(p);
+              }),
             ),
         ],
       ),
-      readout: Text(
-        hovered == null
-            ? 'Hover any US county (${_counties.length} regions) to inspect '
-                  'unemployment rate · 9-class scaleQuantize'
-            : '${hovered.name}, ${hovered.stateName} (${hovered.stateCode}) · '
-                  'Unemployment: ${hovered.rate.toStringAsFixed(1)}%',
-        style: theme.textTheme.bodySmall?.copyWith(
-          fontFamily: 'monospace',
-          color: scheme.onSurfaceVariant,
-        ),
+      readout: ValueListenableBuilder<int?>(
+        valueListenable: _hoveredId,
+        builder: (context, hoveredId, _) {
+          final hovered = hoveredId == null
+              ? null
+              : _counties.where((c) => c.id == hoveredId).firstOrNull;
+          return Text(
+            hovered == null
+                ? 'Hover any US county (${_counties.length} regions) to '
+                      'inspect unemployment rate · 9-class scaleQuantize'
+                : '${hovered.name}, ${hovered.stateName} '
+                      '(${hovered.stateCode}) · '
+                      'Unemployment: ${hovered.rate.toStringAsFixed(1)}%',
+            style: readoutStyle,
+          );
+        },
       ),
       chart: LayoutBuilder(
         builder: (context, constraints) {
           final size = Size(constraints.maxWidth, constraints.maxHeight);
-          final layout = _layoutFor(size);
+          final layout = _countyMapLayout(size, compact: false);
           return MouseRegion(
             cursor: SystemMouseCursors.basic,
-            onHover: (e) {
-              final hit = _hitTest(e.localPosition, layout);
-              final id = hit?.id;
-              if (id != _hoveredId) {
-                setState(() => _hoveredId = id);
-              }
-            },
-            onExit: (_) {
-              if (_hoveredId != null) {
-                setState(() => _hoveredId = null);
-              }
-            },
+            onHover: (e) =>
+                _hoveredId.value = _hitTest(e.localPosition, layout)?.id,
+            onExit: (_) => _hoveredId.value = null,
             child: CustomPaint(
               size: size,
               painter: _ChoroplethPainter(
                 layout: layout,
-                scale: scale,
-                hoveredId: _hoveredId,
+                scale: _scale,
                 colorScheme: scheme,
                 compact: false,
+              ),
+              foregroundPainter: _ChoroplethHoverPainter(
+                layout: layout,
+                hoveredId: _hoveredId,
+                colorScheme: scheme,
               ),
             ),
           );
@@ -1201,10 +1239,42 @@ class _ChoroplethPageState() extends State<ChoroplethPage> {
   }
 }
 
+/// The outline of the hovered county, over the base map.
+class _ChoroplethHoverPainter({
+  required final _CountyMapLayout layout,
+  required final ValueNotifier<int?> hoveredId,
+  required final ColorScheme colorScheme,
+}) extends CustomPainter {
+  this : super(repaint: hoveredId);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final id = hoveredId.value;
+    if (id == null) return;
+    for (final item in layout.counties) {
+      if (item.feature.id != id) continue;
+      canvas.drawPath(
+        item.path,
+        Paint()
+          ..color = colorScheme.onSurface
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = 2.0,
+      );
+      return;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ChoroplethHoverPainter oldDelegate) =>
+      layout != oldDelegate.layout ||
+      hoveredId != oldDelegate.hoveredId ||
+      colorScheme != oldDelegate.colorScheme;
+}
+
 class _ChoroplethPainter({
   required final _CountyMapLayout layout,
   required final d3s.ScaleQuantize<Color> scale,
-  required final int? hoveredId,
   required final ColorScheme colorScheme,
   required final bool compact,
 }) extends CustomPainter {
@@ -1212,20 +1282,27 @@ class _ChoroplethPainter({
   void paint(Canvas canvas, Size size) {
     final dark = colorScheme.brightness == Brightness.dark;
     final fillPaint = Paint()..style = PaintingStyle.fill;
-    final countyStroke = Paint()
-      ..color = (dark ? const Color(0xFF0F172A) : Colors.white).withValues(
-        alpha: compact ? 0.25 : 0.35,
-      )
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = compact ? 0.25 : 0.45;
-
-    _ProjectedCounty? hoveredItem;
-    for (final item in layout.counties) {
-      if (item.feature.id == hoveredId) hoveredItem = item;
-      fillPaint.color = scale(item.feature.rate);
-      canvas
-        ..drawPath(item.path, fillPaint)
-        ..drawPath(item.path, countyStroke);
+    if (compact) {
+      // One fill per quantize class and no county borders: they are
+      // sub-pixel separators at thumbnail size.
+      final colors = scale.range;
+      for (var i = 0; i < layout.binFills.length; ++i) {
+        fillPaint.color = colors[i];
+        canvas.drawPath(layout.binFills[i], fillPaint);
+      }
+    } else {
+      final countyStroke = Paint()
+        ..color = (dark ? const Color(0xFF0F172A) : Colors.white).withValues(
+          alpha: 0.35,
+        )
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.45;
+      for (final item in layout.counties) {
+        fillPaint.color = scale(item.feature.rate);
+        canvas
+          ..drawPath(item.path, fillPaint)
+          ..drawPath(item.path, countyStroke);
+      }
     }
 
     // Crisp state outlines over the county grid.
@@ -1237,17 +1314,6 @@ class _ChoroplethPainter({
         ..strokeJoin = StrokeJoin.round
         ..strokeWidth = compact ? 0.55 : 1.1,
     );
-
-    if (hoveredItem != null) {
-      canvas.drawPath(
-        hoveredItem.path,
-        Paint()
-          ..color = colorScheme.onSurface
-          ..style = PaintingStyle.stroke
-          ..strokeJoin = StrokeJoin.round
-          ..strokeWidth = 2.0,
-      );
-    }
 
     if (!compact) {
       _paintLegend(canvas, size, dark);
@@ -1324,7 +1390,6 @@ class _ChoroplethPainter({
   @override
   bool shouldRepaint(covariant _ChoroplethPainter oldDelegate) =>
       layout != oldDelegate.layout ||
-      hoveredId != oldDelegate.hoveredId ||
       colorScheme != oldDelegate.colorScheme ||
       scale.range.first != oldDelegate.scale.range.first;
 }

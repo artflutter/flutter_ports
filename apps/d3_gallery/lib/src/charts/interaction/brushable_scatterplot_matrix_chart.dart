@@ -118,36 +118,21 @@ class _SplomThumbPainter({
     const gap = 4.0;
     final cell = (side - gap * 3) / _dimCount;
 
-    final borderPaint = Paint()
-      ..color = borderColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.8;
-    final dotPaint = Paint()..style = PaintingStyle.fill;
+    // One stroke Path for the 16 cell frames and one fill Path for the dots
+    // of each species: four path draws in place of about 850 draw calls. The
+    // data lists the species in order, so the per-species order keeps the
+    // original z-order.
+    final borders = Path();
+    final dots = List<Path>.generate(
+      _PenguinSpecies.values.length,
+      (_) => Path(),
+    );
 
     for (var row = 0; row < _dimCount; row++) {
       for (var col = 0; col < _dimCount; col++) {
         final left = startX + col * (cell + gap);
         final top = startY + row * (cell + gap);
-        final rect = Rect.fromLTWH(left, top, cell, cell);
-        canvas.drawRect(rect, borderPaint);
-
-        if (row == 1 && col == 2) {
-          final bRect = Rect.fromLTWH(
-            left + cell * 0.45,
-            top + cell * 0.48,
-            cell * 0.48,
-            cell * 0.42,
-          );
-          canvas
-            ..drawRect(bRect, Paint()..color = accent.withValues(alpha: 0.2))
-            ..drawRect(
-              bRect,
-              Paint()
-                ..color = accent
-                ..style = PaintingStyle.stroke
-                ..strokeWidth = 0.9,
-            );
-        }
+        borders.addRect(Rect.fromLTWH(left, top, cell, cell));
 
         final dx = _dimDomains[col];
         final dy = _dimDomains[row];
@@ -162,14 +147,47 @@ class _SplomThumbPainter({
 
         for (var i = 0; i < _penguins.length; i += 3) {
           final p = _penguins[i];
-          dotPaint.color = _palette[p.species.index].withValues(alpha: 0.78);
-          canvas.drawCircle(
-            Offset(x(p.values[col]), y(p.values[row])),
-            1.3,
-            dotPaint,
+          dots[p.species.index].addOval(
+            Rect.fromCircle(
+              center: Offset(x(p.values[col]), y(p.values[row])),
+              radius: 1.3,
+            ),
           );
         }
       }
+    }
+
+    canvas.drawPath(
+      borders,
+      Paint()
+        ..color = borderColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.8,
+    );
+
+    // Brush in cell (row 1, col 2), under the dots of that cell.
+    final bLeft = startX + 2 * (cell + gap);
+    final bTop = startY + (cell + gap);
+    final bRect = Rect.fromLTWH(
+      bLeft + cell * 0.45,
+      bTop + cell * 0.48,
+      cell * 0.48,
+      cell * 0.42,
+    );
+    canvas
+      ..drawRect(bRect, Paint()..color = accent.withValues(alpha: 0.2))
+      ..drawRect(
+        bRect,
+        Paint()
+          ..color = accent
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.9,
+      );
+
+    final dotPaint = Paint()..style = PaintingStyle.fill;
+    for (var s = 0; s < dots.length; s++) {
+      dotPaint.color = _palette[s].withValues(alpha: 0.78);
+      canvas.drawPath(dots[s], dotPaint);
     }
   }
 

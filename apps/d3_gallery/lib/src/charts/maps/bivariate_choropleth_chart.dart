@@ -1071,32 +1071,74 @@ final class _ProjectedDistrict({
 
 final class _BivariateMapLayout({
   required final List<_ProjectedDistrict> districts,
+  required final List<Path> classFills,
   required final Path stateBorders,
   required final Size size,
 });
+
+/// Layouts by size and mode: the six thumbnail copies share one layout, and
+/// a page reopened at the same size projects nothing again.
+final Map<(Size, bool), _BivariateMapLayout> _layoutCache =
+    <(Size, bool), _BivariateMapLayout>{};
+
+_BivariateMapLayout _bivariateLayout(Size size, {required bool compact}) {
+  final key = (size, compact);
+  final cached = _layoutCache[key];
+  if (cached != null) return cached;
+  if (_layoutCache.length > 8) _layoutCache.clear();
+  return _layoutCache[key] = _buildBivariateLayout(size, compact: compact);
+}
 
 _BivariateMapLayout _buildBivariateLayout(Size size, {required bool compact}) {
   final padH = compact ? 6.0 : 18.0;
   final padV = compact ? 6.0 : 18.0;
   final w = math.max<double>(20, size.width - padH * 2);
   final h = math.max<double>(20, size.height - padV * 2);
-  final proj = d3g.geoAlbersUsa()
-    ..fitExtent(((padH, padV), (padH + w, padV + h)), _usCollection);
+  final proj = d3g.geoAlbersUsa();
+  // A coarser resampling is invisible at thumbnail size.
+  if (compact) proj.precision = 2;
+  proj.fitExtent(((padH, padV), (padH + w, padV + h)), _usCollection);
   final geoPath = d3g.geoPath(proj);
 
-  final items = <_ProjectedDistrict>[
-    for (final d in _districts)
-      _ProjectedDistrict(
-        district: d,
-        path: geoPath.toUiPath(d.geometry),
-        xClass: _diabetesScale(d.diabetes),
-        yClass: _obesityScale(d.obesity),
-      ),
+  // A thumbnail fills one path per matrix class (`y * 3 + x`; districts
+  // never overlap); the page draws each district on its own.
+  final classFills = <Path>[
+    if (compact)
+      for (var i = 0; i < 9; ++i) Path(),
   ];
+  final items = <_ProjectedDistrict>[];
+  for (final d in _districts) {
+    final item = _ProjectedDistrict(
+      district: d,
+      path: geoPath.toUiPath(d.geometry),
+      xClass: _diabetesScale(d.diabetes),
+      yClass: _obesityScale(d.obesity),
+    );
+    items.add(item);
+    if (compact) {
+      classFills[item.yClass * 3 + item.xClass].addPath(item.path, Offset.zero);
+    }
+  }
   return _BivariateMapLayout(
     districts: items,
+    classFills: classFills,
     stateBorders: geoPath.toUiPath(_usCollection),
     size: size,
+  );
+}
+
+/// The center and the cell size of the rotated legend matrix.
+({double cx, double cy, double cell}) _legendGeometry(
+  Size size, {
+  required bool compact,
+}) {
+  final cell = compact ? 7.0 : (size.width < 520 ? 15.0 : 20.0);
+  final diag = cell * 3 * math.sqrt2;
+  final margin = compact ? 6.0 : 22.0;
+  return (
+    cx: size.width - diag * 0.5 - margin - (compact ? 0 : 12),
+    cy: size.height - diag * 0.5 - margin - (compact ? 0 : 10),
+    cell: cell,
   );
 }
 
@@ -1111,13 +1153,12 @@ class const BivariateChoroplethThumbnail({super.key}) extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = Size(constraints.maxWidth, constraints.maxHeight);
-        final layout = _buildBivariateLayout(size, compact: true);
+        final layout = _bivariateLayout(size, compact: true);
         return CustomPaint(
           size: size,
           painter: _BivariateChoroplethPainter(
             layout: layout,
             palette: _BivariateScheme.bluePink,
-            hoveredId: null,
             colorScheme: scheme,
             compact: true,
           ),
@@ -1143,17 +1184,16 @@ class const BivariateChoroplethPage({
 
 class _BivariateChoroplethPageState() extends State<BivariateChoroplethPage> {
   _BivariateScheme _palette = _BivariateScheme.bluePink;
-  int? _hoveredId;
-  Size _cachedSize = Size.zero;
-  _BivariateMapLayout? _cachedLayout;
 
-  _BivariateMapLayout _layoutFor(Size size) {
-    if (_cachedLayout != null && _cachedSize == size) {
-      return _cachedLayout!;
-    }
-    _cachedSize = size;
-    _cachedLayout = _buildBivariateLayout(size, compact: false);
-    return _cachedLayout!;
+  /// The hovered district: a pointer move repaints the overlay and the
+  /// readout only, never the page.
+  final ValueNotifier<_ProjectedDistrict?> _hovered =
+      ValueNotifier<_ProjectedDistrict?>(null);
+
+  @override
+  void dispose() {
+    _hovered.dispose();
+    super.dispose();
   }
 
   _ProjectedDistrict? _hitTest(Offset pt, _BivariateMapLayout layout) {
@@ -1169,11 +1209,10 @@ class _BivariateChoroplethPageState() extends State<BivariateChoroplethPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final hovered = _hoveredId == null
-        ? null
-        : _districts.where((d) => d.id == _hoveredId).firstOrNull;
-    final xTier = hovered == null ? null : _diabetesScale(hovered.diabetes);
-    final yTier = hovered == null ? null : _obesityScale(hovered.obesity);
+    final readoutStyle = theme.textTheme.bodySmall?.copyWith(
+      fontFamily: 'monospace',
+      color: scheme.onSurfaceVariant,
+    );
 
     return GalleryChartScaffold(
       entry: widget.entry,
@@ -1197,45 +1236,41 @@ class _BivariateChoroplethPageState() extends State<BivariateChoroplethPage> {
             ),
         ],
       ),
-      readout: Text(
-        hovered == null
-            ? 'Hover any US region to compare Diabetes vs. Obesity tertiles · '
-                  '3×3 quantile matrix'
-            : '${hovered.label} (${hovered.stateCode}) · '
-                  'Diabetes: ${hovered.diabetes.toStringAsFixed(1)}% '
-                  '(${_tierLabels[xTier!]}) · '
-                  'Obesity: ${hovered.obesity.toStringAsFixed(1)}% '
-                  '(${_tierLabels[yTier!]})',
-        style: theme.textTheme.bodySmall?.copyWith(
-          fontFamily: 'monospace',
-          color: scheme.onSurfaceVariant,
-        ),
+      readout: ValueListenableBuilder<_ProjectedDistrict?>(
+        valueListenable: _hovered,
+        builder: (context, item, _) {
+          final hovered = item?.district;
+          return Text(
+            hovered == null
+                ? 'Hover any US region to compare Diabetes vs. Obesity '
+                      'tertiles · 3×3 quantile matrix'
+                : '${hovered.label} (${hovered.stateCode}) · '
+                      'Diabetes: ${hovered.diabetes.toStringAsFixed(1)}% '
+                      '(${_tierLabels[item!.xClass]}) · '
+                      'Obesity: ${hovered.obesity.toStringAsFixed(1)}% '
+                      '(${_tierLabels[item.yClass]})',
+            style: readoutStyle,
+          );
+        },
       ),
       chart: LayoutBuilder(
         builder: (context, constraints) {
           final size = Size(constraints.maxWidth, constraints.maxHeight);
-          final layout = _layoutFor(size);
+          final layout = _bivariateLayout(size, compact: false);
           return MouseRegion(
-            onHover: (e) {
-              final hit = _hitTest(e.localPosition, layout);
-              final id = hit?.district.id;
-              if (id != _hoveredId) {
-                setState(() => _hoveredId = id);
-              }
-            },
-            onExit: (_) {
-              if (_hoveredId != null) {
-                setState(() => _hoveredId = null);
-              }
-            },
+            onHover: (e) => _hovered.value = _hitTest(e.localPosition, layout),
+            onExit: (_) => _hovered.value = null,
             child: CustomPaint(
               size: size,
               painter: _BivariateChoroplethPainter(
                 layout: layout,
                 palette: _palette,
-                hoveredId: _hoveredId,
                 colorScheme: scheme,
                 compact: false,
+              ),
+              foregroundPainter: _BivariateHoverPainter(
+                hovered: _hovered,
+                colorScheme: scheme,
               ),
             ),
           );
@@ -1250,10 +1285,54 @@ class _BivariateChoroplethPageState() extends State<BivariateChoroplethPage> {
   }
 }
 
+/// The outline of the hovered district and of its legend cell, over the
+/// base map.
+class _BivariateHoverPainter({
+  required final ValueNotifier<_ProjectedDistrict?> hovered,
+  required final ColorScheme colorScheme,
+}) extends CustomPainter {
+  this : super(repaint: hovered);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final item = hovered.value;
+    if (item == null) return;
+    final outline = Paint()
+      ..color = colorScheme.onSurface
+      ..style = PaintingStyle.stroke
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = 2.0;
+    canvas.drawPath(item.path, outline);
+
+    final (:cx, :cy, :cell) = _legendGeometry(size, compact: false);
+    final grid = cell * 3;
+    canvas
+      ..save()
+      ..translate(cx, cy)
+      ..rotate(-math.pi / 4)
+      ..drawRect(
+        Rect.fromLTWH(
+          -grid * 0.5 + item.xClass * cell,
+          -grid * 0.5 + (2 - item.yClass) * cell,
+          cell,
+          cell,
+        ),
+        Paint()
+          ..color = colorScheme.onSurface
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.0,
+      )
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _BivariateHoverPainter oldDelegate) =>
+      hovered != oldDelegate.hovered || colorScheme != oldDelegate.colorScheme;
+}
+
 class _BivariateChoroplethPainter({
   required final _BivariateMapLayout layout,
   required final _BivariateScheme palette,
-  required final int? hoveredId,
   required final ColorScheme colorScheme,
   required final bool compact,
 }) extends CustomPainter {
@@ -1261,20 +1340,26 @@ class _BivariateChoroplethPainter({
   void paint(Canvas canvas, Size size) {
     final dark = colorScheme.brightness == Brightness.dark;
     final fillPaint = Paint()..style = PaintingStyle.fill;
-    final districtStroke = Paint()
-      ..color = (dark ? const Color(0xFF0F172A) : Colors.white).withValues(
-        alpha: compact ? 0.2 : 0.28,
-      )
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = compact ? 0.25 : 0.4;
-
-    _ProjectedDistrict? hoveredItem;
-    for (final item in layout.districts) {
-      if (item.district.id == hoveredId) hoveredItem = item;
-      fillPaint.color = palette.colors[item.yClass * 3 + item.xClass];
-      canvas
-        ..drawPath(item.path, fillPaint)
-        ..drawPath(item.path, districtStroke);
+    if (compact) {
+      // One fill per matrix class and no district borders: they are
+      // sub-pixel separators at thumbnail size.
+      for (var i = 0; i < layout.classFills.length; ++i) {
+        fillPaint.color = palette.colors[i];
+        canvas.drawPath(layout.classFills[i], fillPaint);
+      }
+    } else {
+      final districtStroke = Paint()
+        ..color = (dark ? const Color(0xFF0F172A) : Colors.white).withValues(
+          alpha: 0.28,
+        )
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.4;
+      for (final item in layout.districts) {
+        fillPaint.color = palette.colors[item.yClass * 3 + item.xClass];
+        canvas
+          ..drawPath(item.path, fillPaint)
+          ..drawPath(item.path, districtStroke);
+      }
     }
 
     canvas.drawPath(
@@ -1286,37 +1371,12 @@ class _BivariateChoroplethPainter({
         ..strokeWidth = compact ? 0.55 : 1.05,
     );
 
-    if (hoveredItem != null) {
-      canvas.drawPath(
-        hoveredItem.path,
-        Paint()
-          ..color = colorScheme.onSurface
-          ..style = PaintingStyle.stroke
-          ..strokeJoin = StrokeJoin.round
-          ..strokeWidth = 2.0,
-      );
-    }
-
-    _paintDiamondLegend(
-      canvas,
-      size,
-      hoveredX: hoveredItem?.xClass,
-      hoveredY: hoveredItem?.yClass,
-    );
+    _paintDiamondLegend(canvas, size);
   }
 
-  void _paintDiamondLegend(
-    Canvas canvas,
-    Size size, {
-    required int? hoveredX,
-    required int? hoveredY,
-  }) {
-    final cell = compact ? 7.0 : (size.width < 520 ? 15.0 : 20.0);
+  void _paintDiamondLegend(Canvas canvas, Size size) {
+    final (:cx, :cy, :cell) = _legendGeometry(size, compact: compact);
     final grid = cell * 3;
-    final diag = grid * math.sqrt2;
-    final margin = compact ? 6.0 : 22.0;
-    final cx = size.width - diag * 0.5 - margin - (compact ? 0 : 12);
-    final cy = size.height - diag * 0.5 - margin - (compact ? 0 : 10);
 
     canvas
       ..save()
@@ -1344,22 +1404,6 @@ class _BivariateChoroplethPainter({
           ..drawRect(rect, swatchPaint)
           ..drawRect(rect, borderPaint);
       }
-    }
-
-    if (hoveredX != null && hoveredY != null) {
-      final activeRect = Rect.fromLTWH(
-        origin.dx + hoveredX * cell,
-        origin.dy + (2 - hoveredY) * cell,
-        cell,
-        cell,
-      );
-      canvas.drawRect(
-        activeRect,
-        Paint()
-          ..color = colorScheme.onSurface
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.0,
-      );
     }
 
     if (!compact) {
@@ -1438,6 +1482,5 @@ class _BivariateChoroplethPainter({
   bool shouldRepaint(covariant _BivariateChoroplethPainter oldDelegate) =>
       layout != oldDelegate.layout ||
       palette != oldDelegate.palette ||
-      hoveredId != oldDelegate.hoveredId ||
       colorScheme != oldDelegate.colorScheme;
 }

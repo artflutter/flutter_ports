@@ -106,7 +106,9 @@ class _SeaIceThumbPainter({required final Color axisColor})
     final lineGen = line<_IcePoint>()
       ..x = ((d, _, _) => x(d.dayOfYear))
       ..y = ((d, _, _) => y(d.extent))
-      ..curve = curveMonotoneX;
+      // Straight segments: the cubic curve costs raster time and its
+      // smoothing is invisible at thumbnail size.
+      ..curve = curveLinear;
 
     canvas.drawLine(
       Offset(pad, pad + h),
@@ -119,9 +121,18 @@ class _SeaIceThumbPainter({required final Color axisColor})
     final stroke = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.9;
-    for (final series in _seaIceYears) {
-      stroke.color = color(series.year).withValues(alpha: 0.65);
-      canvas.drawPath(lineGen.toUiPath(series.points), stroke);
+    // Four years share one path and the color of their middle year: ten
+    // strokes in place of forty, with no visible change at thumbnail size.
+    const yearsPerPath = 4;
+    for (var g = 0; g < _seaIceYears.length; g += yearsPerPath) {
+      final end = math.min(g + yearsPerPath, _seaIceYears.length);
+      final path = Path();
+      for (var i = g; i < end; i++) {
+        path.addPath(lineGen.toUiPath(_seaIceYears[i].points), Offset.zero);
+      }
+      final midYear = (_seaIceYears[g].year + _seaIceYears[end - 1].year) / 2;
+      stroke.color = color(midYear).withValues(alpha: 0.65);
+      canvas.drawPath(path, stroke);
     }
   }
 

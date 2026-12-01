@@ -455,13 +455,34 @@ class _HertzsprungRussellThumbnailPainter() extends CustomPainter {
     final x = scaleLinear(domain: [-0.39, 2.19], range: [pad, pad + w]);
     final y = scaleLinear(domain: [-7, 17], range: [pad, pad + h]);
 
-    final dotPaint = Paint()..style = PaintingStyle.fill;
+    // One path per color band: 16 B–V bands are indistinguishable from the
+    // exact star colors at this dot size.
+    final paths = List<Path>.generate(_bands, (_) => Path());
     for (var i = 0; i < _catalogStars.length; i += 2) {
       final s = _catalogStars[i];
-      dotPaint.color = _bvToColor(s.bv).withValues(alpha: 0.85);
-      canvas.drawCircle(Offset(x(s.bv), y(s.absMag)), 1.25, dotPaint);
+      paths[_bandOf(s.bv)].addOval(
+        Rect.fromCircle(center: Offset(x(s.bv), y(s.absMag)), radius: 1.25),
+      );
+    }
+    final dotPaint = Paint()..style = PaintingStyle.fill;
+    for (var b = 0; b < _bands; b++) {
+      dotPaint.color = _bandColors[b];
+      canvas.drawPath(paths[b], dotPaint);
     }
   }
+
+  static const int _bands = 16;
+  static const double _bvMin = -0.4;
+  static const double _bvMax = 2;
+
+  static int _bandOf(double bv) =>
+      ((bv - _bvMin) / (_bvMax - _bvMin) * _bands).floor().clamp(0, _bands - 1);
+
+  static final List<Color> _bandColors = [
+    for (var b = 0; b < _bands; b++)
+      _bvToColor(_bvMin + (b + 0.5) * (_bvMax - _bvMin) / _bands)
+          .withValues(alpha: 0.85),
+  ];
 
   @override
   bool shouldRepaint(

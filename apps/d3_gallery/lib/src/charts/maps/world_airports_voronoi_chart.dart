@@ -593,6 +593,133 @@ class _WorldAirportsVoronoiPageState() extends State<WorldAirportsVoronoiPage> {
   }
 }
 
+/// The projected paths of one world airports frame.
+final class _WorldHubGeometry({
+  required final Path sphere,
+  required final Rect? sphereCircle,
+  required final Path? graticule,
+  required final Path land,
+  required final List<(double, double)> pts,
+  required final List<int> visIndices,
+  required final Map<int, Path> cellsByRegion,
+  required final Path? activeCell,
+  required final Path? cellEdges,
+  required final List<Path>? arcs,
+  required final Map<int, Path> dotsByRegion,
+  required final Path destDots,
+  required final Offset? activePos,
+});
+
+_WorldHubGeometry _buildWorldHubGeometry(
+  _WorldAirportProj mode,
+  double lambda,
+  double phi,
+  Size size, {
+  required int activeIdx,
+  required bool showVoronoi,
+  required bool showRoutes,
+  required bool compact,
+}) {
+  final proj = _makeWorldHubProjection(mode, lambda, phi, size, compact);
+  final path = d3g.geoPath(proj);
+  final regionCount = _WorldAirportsVoronoiPainter._regionColors.length;
+
+  // Visible airports in projected space.
+  final pts = <(double, double)>[];
+  final visIndices = <int>[];
+  for (var i = 0; i < _worldHubs.length; i++) {
+    final h = _worldHubs[i];
+    if (!_isHubVisible(mode, lambda, phi, h)) continue;
+    final p = proj((h.lon, h.lat));
+    if (p != null) {
+      pts.add(p);
+      visIndices.add(i);
+    }
+  }
+
+  final cellsByRegion = <int, Path>{};
+  Path? activeCell;
+  Path? cellEdges;
+  if (showVoronoi && pts.length >= 3) {
+    final delaunay = Delaunay.from(pts);
+    final voronoi = delaunay.voronoi((0, 0, size.width, size.height));
+    for (var i = 0; i < pts.length; i++) {
+      final hubIdx = visIndices[i];
+      if (hubIdx == activeIdx) {
+        activeCell = voronoi.cellToUiPath(i);
+      } else {
+        (cellsByRegion[_worldHubs[hubIdx].region % regionCount] ??= Path())
+            .addPath(voronoi.cellToUiPath(i), Offset.zero);
+      }
+    }
+    // The thumbnail drops the sub-pixel cell borders.
+    if (!compact) cellEdges = voronoi.toUiPath();
+  }
+
+  List<Path>? arcs;
+  final activeRoutes = _routesForHub(activeIdx).toSet();
+  if (showRoutes) {
+    final origin = _worldHubs[activeIdx];
+    final arcPaths = <Path>[
+      for (final dIdx in _routesForHub(activeIdx))
+        path.toUiPath(
+          _greatCircleArc(
+            (origin.lon, origin.lat),
+            (_worldHubs[dIdx].lon, _worldHubs[dIdx].lat),
+          ),
+        ),
+    ];
+    if (compact) {
+      final merged = Path();
+      for (final arcPath in arcPaths) {
+        merged.addPath(arcPath, Offset.zero);
+      }
+      arcs = <Path>[merged];
+    } else {
+      arcs = arcPaths;
+    }
+  }
+
+  final dotR = compact ? 1.5 : 2.6;
+  final dotsByRegion = <int, Path>{};
+  final destDots = Path();
+  Offset? activePos;
+  for (var i = 0; i < pts.length; i++) {
+    final (x, y) = pts[i];
+    final hubIdx = visIndices[i];
+    if (hubIdx == activeIdx) {
+      activePos = Offset(x, y);
+    } else if (showRoutes && activeRoutes.contains(hubIdx)) {
+      destDots.addOval(
+        Rect.fromCircle(center: Offset(x, y), radius: dotR * 1.25),
+      );
+    } else {
+      (dotsByRegion[_worldHubs[hubIdx].region % regionCount] ??= Path())
+          .addOval(Rect.fromCircle(center: Offset(x, y), radius: dotR * 0.85));
+    }
+  }
+
+  final (tx, ty) = proj.translate;
+  return _WorldHubGeometry(
+    sphere: path.toUiPath(_sphere),
+    sphereCircle: mode == _WorldAirportProj.orthographic
+        ? Rect.fromCircle(center: Offset(tx, ty), radius: proj.scale)
+        : null,
+    // The thumbnail drops the faint sub-pixel graticule.
+    graticule: compact ? null : path.toUiPath(_graticule),
+    land: path.toUiPath(_worldLand),
+    pts: pts,
+    visIndices: visIndices,
+    cellsByRegion: cellsByRegion,
+    activeCell: activeCell,
+    cellEdges: cellEdges,
+    arcs: arcs,
+    dotsByRegion: dotsByRegion,
+    destDots: destDots,
+    activePos: activePos,
+  );
+}
+
 class _WorldAirportsVoronoiPainter({
   required final _WorldAirportProj mode,
   required final double lambda,
@@ -608,74 +735,94 @@ class _WorldAirportsVoronoiPainter({
 
   static final List<Color> _regionColors = schemeTableau10.toUiColors();
 
+  static Size? _compactSize;
+  static _WorldHubGeometry? _compactGeometry;
+
+  _WorldHubGeometry _geometry(Size size, int activeIdx) {
+    _WorldHubGeometry build() => _buildWorldHubGeometry(
+      mode,
+      lambda,
+      phi,
+      size,
+      activeIdx: activeIdx,
+      showVoronoi: showVoronoi,
+      showRoutes: showRoutes,
+      compact: compact,
+    );
+    if (!compact) return build();
+    // The thumbnail has fixed inputs: its paths depend on the size only.
+    final cached = _compactGeometry;
+    if (cached != null && _compactSize == size) return cached;
+    _compactSize = size;
+    return _compactGeometry = build();
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
-    final proj = _makeWorldHubProjection(mode, lambda, phi, size, compact);
-    final path = d3g.geoPath(proj);
-    final spherePath = path.toUiPath(_sphere);
     final dark = colorScheme.brightness == Brightness.dark;
     final activeIdx = hoveredHub?.value ?? selectedHub;
+    final geometry = _geometry(size, activeIdx);
+    final spherePath = geometry.sphere;
 
     final oceanColor = dark ? const Color(0xFF0E1B2E) : const Color(0xFFE0F2FE);
     final landColor = dark ? const Color(0xFF1F364D) : const Color(0xFFCBD5E1);
 
-    canvas
-      ..save()
-      ..clipPath(spherePath)
-      ..drawPath(spherePath, Paint()..color = oceanColor)
-      ..drawPath(
-        path.toUiPath(_graticule),
+    canvas.save();
+    // An orthographic sphere is a circle: a rounded clip in place of the
+    // path clip.
+    if (geometry.sphereCircle case final circle?) {
+      canvas.clipRRect(
+        RRect.fromRectAndRadius(circle, Radius.circular(circle.width / 2)),
+      );
+    } else {
+      canvas.clipPath(spherePath);
+    }
+    canvas.drawPath(spherePath, Paint()..color = oceanColor);
+    if (geometry.graticule case final graticule?) {
+      canvas.drawPath(
+        graticule,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.35 : 0.55
+          ..strokeWidth = 0.55
           ..color = (dark ? Colors.white : const Color(0xFF475569)).withValues(
             alpha: 0.14,
           ),
-      )
-      ..drawPath(path.toUiPath(_worldLand), Paint()..color = landColor);
-
-    // Visible airports in projected space.
-    final pts = <(double, double)>[];
-    final visIndices = <int>[];
-    for (var i = 0; i < _worldHubs.length; i++) {
-      final h = _worldHubs[i];
-      if (!_isHubVisible(mode, lambda, phi, h)) continue;
-      final p = proj((h.lon, h.lat));
-      if (p != null) {
-        pts.add(p);
-        visIndices.add(i);
-      }
+      );
     }
+    canvas.drawPath(geometry.land, Paint()..color = landColor);
 
-    if (showVoronoi && pts.length >= 3) {
-      final delaunay = Delaunay.from(pts);
-      final voronoi = delaunay.voronoi((0, 0, size.width, size.height));
-      final fillPaint = Paint()..style = PaintingStyle.fill;
-      for (var i = 0; i < pts.length; i++) {
-        final hubIdx = visIndices[i];
-        final isActive = hubIdx == activeIdx;
-        final regionCol =
-            _regionColors[_worldHubs[hubIdx].region % _regionColors.length];
-        fillPaint.color = isActive
-            ? colorScheme.primary.withValues(alpha: 0.36)
-            : regionCol.withValues(alpha: compact ? 0.14 : 0.11);
-        canvas.drawPath(voronoi.cellToUiPath(i), fillPaint);
-      }
+    // Voronoi cells: one path for each region color (the cells never
+    // overlap).
+    final fillPaint = Paint()..style = PaintingStyle.fill;
+    for (final MapEntry(key: region, value: cells)
+        in geometry.cellsByRegion.entries) {
+      fillPaint.color = _regionColors[region].withValues(
+        alpha: compact ? 0.14 : 0.11,
+      );
+      canvas.drawPath(cells, fillPaint);
+    }
+    if (geometry.activeCell case final activeCell?) {
       canvas.drawPath(
-        voronoi.toUiPath(),
+        activeCell,
+        fillPaint..color = colorScheme.primary.withValues(alpha: 0.36),
+      );
+    }
+    if (geometry.cellEdges case final cellEdges?) {
+      canvas.drawPath(
+        cellEdges,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.5 : 0.75
+          ..strokeWidth = 0.75
           ..color = (dark ? Colors.white : const Color(0xFF1E293B)).withValues(
-            alpha: compact ? 0.3 : 0.25,
+            alpha: 0.25,
           ),
       );
     }
 
-    // Great-circle arcs radiating from the active hub.
-    if (showRoutes) {
-      final origin = _worldHubs[activeIdx];
-      final routes = _routesForHub(activeIdx);
+    // Great-circle arcs radiating from the active hub. The page keeps one
+    // draw for each arc, so overlapping translucent arcs keep their alpha;
+    // the thumbnail draws them all as one path.
+    if (geometry.arcs case final arcs?) {
       final arcColor = dark ? const Color(0xFFFBBF24) : const Color(0xFFD97706);
       final glowPaint = Paint()
         ..style = PaintingStyle.stroke
@@ -687,62 +834,54 @@ class _WorldAirportsVoronoiPainter({
         ..strokeWidth = compact ? 0.9 : 1.45
         ..strokeCap = StrokeCap.round
         ..color = arcColor.withValues(alpha: 0.9);
-      for (final dIdx in routes) {
-        final dest = _worldHubs[dIdx];
-        final arc = _greatCircleArc(
-          (origin.lon, origin.lat),
-          (dest.lon, dest.lat),
-        );
-        final arcPath = path.toUiPath(arc);
+      for (final arcPath in arcs) {
         canvas
           ..drawPath(arcPath, glowPaint)
           ..drawPath(arcPath, arcPaint);
       }
     }
 
-    // Airport markers & labels.
-    final activeRoutes = _routesForHub(activeIdx).toSet();
+    // Airport markers: one path for each color.
+    final dotPaint = Paint();
+    for (final MapEntry(key: region, value: dots)
+        in geometry.dotsByRegion.entries) {
+      canvas.drawPath(dots, dotPaint..color = _regionColors[region]);
+    }
+    canvas.drawPath(
+      geometry.destDots,
+      dotPaint..color = const Color(0xFFFBBF24),
+    );
     final dotR = compact ? 1.5 : 2.6;
-    for (var i = 0; i < pts.length; i++) {
-      final (x, y) = pts[i];
-      final hubIdx = visIndices[i];
-      final hub = _worldHubs[hubIdx];
-      final isActive = hubIdx == activeIdx;
-      final isDest = showRoutes && activeRoutes.contains(hubIdx);
-      final col = _regionColors[hub.region % _regionColors.length];
-
-      if (isActive) {
-        canvas
-          ..drawCircle(
-            Offset(x, y),
-            dotR * 3.2,
-            Paint()..color = const Color(0xFFF59E0B).withValues(alpha: 0.32),
-          )
-          ..drawCircle(
-            Offset(x, y),
-            dotR * 1.7,
-            Paint()..color = const Color(0xFFF59E0B),
-          )
-          ..drawCircle(
-            Offset(x, y),
-            dotR * 1.7,
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 1.2
-              ..color = Colors.white,
-          );
-      } else {
-        canvas.drawCircle(
-          Offset(x, y),
-          isDest ? dotR * 1.25 : dotR * 0.85,
-          Paint()..color = isDest ? const Color(0xFFFBBF24) : col,
+    if (geometry.activePos case final pos?) {
+      canvas
+        ..drawCircle(
+          pos,
+          dotR * 3.2,
+          Paint()..color = const Color(0xFFF59E0B).withValues(alpha: 0.32),
+        )
+        ..drawCircle(pos, dotR * 1.7, Paint()..color = const Color(0xFFF59E0B))
+        ..drawCircle(
+          pos,
+          dotR * 1.7,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.2
+            ..color = Colors.white,
         );
-      }
+    }
 
-      if (!compact && (isActive || isDest)) {
+    // Labels of the active hub and its destinations.
+    if (!compact) {
+      final activeRoutes = _routesForHub(activeIdx).toSet();
+      for (var i = 0; i < geometry.pts.length; i++) {
+        final hubIdx = geometry.visIndices[i];
+        final isActive = hubIdx == activeIdx;
+        final isDest = showRoutes && activeRoutes.contains(hubIdx);
+        if (!isActive && !isDest) continue;
+        final (x, y) = geometry.pts[i];
         final tp = TextPainter(
           text: TextSpan(
-            text: hub.iata,
+            text: _worldHubs[hubIdx].iata,
             style: TextStyle(
               fontSize: isActive ? 10.5 : 9.0,
               fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,

@@ -1,6 +1,8 @@
 // Original code, not ported from D3: Calendar heatmap (@d3/calendar/2).
 
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:d3_gallery/src/gallery_model.dart';
 import 'package:d3_gallery/src/widgets/gallery_chart_frame.dart';
@@ -108,6 +110,54 @@ int _weekColumn(DateTime d, _CalendarWeekMode mode) {
 int _dayRow(DateTime d, _CalendarWeekMode mode) =>
     mode == _CalendarWeekMode.weekdays ? d.weekday - 1 : d.weekday % 7;
 
+/// The week column and day row of each day of [_calendarByYear], by year,
+/// aligned with the entries of the year.
+final class const _CalendarCells(final Int32List cols, final Int32List rows);
+
+final Map<_CalendarWeekMode, Map<int, _CalendarCells>> _cellsByMode = {};
+
+/// The cells of [mode], computed once.
+Map<int, _CalendarCells> _calendarCells(_CalendarWeekMode mode) =>
+    _cellsByMode.putIfAbsent(mode, () {
+      final byYear = <int, _CalendarCells>{};
+      for (final year in _years) {
+        final days = _calendarByYear[year]!;
+        final cols = Int32List(days.length);
+        final rows = Int32List(days.length);
+        for (var i = 0; i < days.length; i++) {
+          cols[i] = _weekColumn(days[i].date, mode);
+          rows[i] = _dayRow(days[i].date, mode);
+        }
+        byYear[year] = _CalendarCells(cols, rows);
+      }
+      return byYear;
+    });
+
+/// Writes the two triangles of the rectangle [l], [t], [r], [b] as quad
+/// number [quad] into [positions] (12 floats per quad).
+void _putQuad(
+  Float32List positions,
+  int quad,
+  double l,
+  double t,
+  double r,
+  double b,
+) {
+  final p = quad * 12;
+  positions[p] = l;
+  positions[p + 1] = t;
+  positions[p + 2] = r;
+  positions[p + 3] = t;
+  positions[p + 4] = r;
+  positions[p + 5] = b;
+  positions[p + 6] = l;
+  positions[p + 7] = t;
+  positions[p + 8] = r;
+  positions[p + 9] = b;
+  positions[p + 10] = l;
+  positions[p + 11] = b;
+}
+
 String _formatIsoDate(DateTime d) {
   final m = d.month.toString().padLeft(2, '0');
   final day = d.day.toString().padLeft(2, '0');
@@ -133,40 +183,64 @@ class _CalendarThumbnailPainter({required final Color emptyColor})
     extends CustomPainter {
   static final ScaleDiverging<Color> _color = _makeDivergingScale();
 
+  /// 3 compact bands in thumbnail.
+  static final List<int> _yearsToDraw = _years.sublist(1);
+
+  /// The trading days of [_yearsToDraw] as (year index, entry index) pairs.
+  static final List<(int, int)> _tradingDays = [
+    for (var yi = 0; yi < _yearsToDraw.length; yi++)
+      for (final (i, td) in _calendarByYear[_yearsToDraw[yi]]!.indexed)
+        if (td.change != null) (yi, i),
+  ];
+
+  /// One ARGB color per vertex (6 vertices per cell), computed once.
+  static final Int32List _colors = () {
+    final colors = Int32List(_tradingDays.length * 6);
+    for (final (q, (yi, i)) in _tradingDays.indexed) {
+      final td = _calendarByYear[_yearsToDraw[yi]]![i];
+      colors.fillRange(q * 6, q * 6 + 6, _color(td.change!).toARGB32());
+    }
+    return colors;
+  }();
+
+  /// The cell mesh of the last thumbnail size.
+  static final Map<Size, ui.Vertices> _verticesBySize = {};
+
   @override
   void paint(Canvas canvas, Size size) {
-    const padX = 6.0;
-    const padY = 8.0;
-    final yearsToDraw = _years.sublist(1); // 3 compact bands in thumbnail
-    final w = math.max<double>(1, size.width - padX * 2);
-    final h = math.max<double>(1, size.height - padY * 2);
-    const cols = 53;
-    const rows = 5;
-    const yearGap = 6.0;
-    final yearH = (h - yearGap * (yearsToDraw.length - 1)) / yearsToDraw.length;
-    final cell = math.min(w / cols, yearH / rows);
-    final offsetX = padX + (w - cell * cols) / 2;
-
-    final paint = Paint()..style = PaintingStyle.fill;
-    for (var yi = 0; yi < yearsToDraw.length; yi++) {
-      final year = yearsToDraw[yi];
-      final topY = padY + yi * (yearH + yearGap);
-      for (final td in _calendarByYear[year]!) {
-        if (td.change == null) continue;
-        final col = _weekColumn(td.date, _CalendarWeekMode.weekdays);
-        final row = _dayRow(td.date, _CalendarWeekMode.weekdays);
-        paint.color = _color(td.change!);
-        canvas.drawRect(
-          Rect.fromLTWH(
-            offsetX + col * cell + 0.3,
-            topY + row * cell + 0.3,
-            math.max(1, cell - 0.6),
-            math.max(1, cell - 0.6),
-          ),
-          paint,
-        );
+    var vertices = _verticesBySize[size];
+    if (vertices == null) {
+      const padX = 6.0;
+      const padY = 8.0;
+      final w = math.max<double>(1, size.width - padX * 2);
+      final h = math.max<double>(1, size.height - padY * 2);
+      const cols = 53;
+      const rows = 5;
+      const yearGap = 6.0;
+      final yearH =
+          (h - yearGap * (_yearsToDraw.length - 1)) / _yearsToDraw.length;
+      final cell = math.min(w / cols, yearH / rows);
+      final offsetX = padX + (w - cell * cols) / 2;
+      final side = math.max<double>(1, cell - 0.6);
+      final cells = _calendarCells(_CalendarWeekMode.weekdays);
+      final positions = Float32List(_tradingDays.length * 12);
+      for (final (q, (yi, i)) in _tradingDays.indexed) {
+        final c = cells[_yearsToDraw[yi]]!;
+        final topY = padY + yi * (yearH + yearGap);
+        final l = offsetX + c.cols[i] * cell + 0.3;
+        final t = topY + c.rows[i] * cell + 0.3;
+        _putQuad(positions, q, l, t, l + side, t + side);
       }
+      vertices = ui.Vertices.raw(
+        ui.VertexMode.triangles,
+        positions,
+        colors: _colors,
+      );
+      _verticesBySize
+        ..clear()
+        ..[size] = vertices;
     }
+    canvas.drawVertices(vertices, BlendMode.dst, Paint());
   }
 
   @override
@@ -324,14 +398,16 @@ class _CalendarPageState() extends State<CalendarPage> {
                 _hovered.value = null;
                 return;
               }
-              for (final td in _calendarByYear[year]!) {
+              final days = _calendarByYear[year]!;
+              final cells = _calendarCells(_mode)[year]!;
+              for (var i = 0; i < days.length; i++) {
+                final td = days[i];
                 if (_mode == _CalendarWeekMode.weekdays &&
                     (td.date.weekday == DateTime.saturday ||
                         td.date.weekday == DateTime.sunday)) {
                   continue;
                 }
-                if (_weekColumn(td.date, _mode) == col &&
-                    _dayRow(td.date, _mode) == row) {
+                if (cells.cols[i] == col && cells.rows[i] == row) {
                   _hovered.value = td;
                   return;
                 }
@@ -352,6 +428,11 @@ class _CalendarPageState() extends State<CalendarPage> {
                 painter: _CalendarPainter(
                   mode: _mode,
                   geometry: geom,
+                  colorScheme: scheme,
+                ),
+                foregroundPainter: _CalendarHoverPainter(
+                  mode: _mode,
+                  geometry: geom,
                   hovered: _hovered,
                   colorScheme: scheme,
                 ),
@@ -369,6 +450,7 @@ class _CalendarPageState() extends State<CalendarPage> {
   }
 }
 
+@immutable
 final class const _CalendarGeometry({
   required final double gridLeft,
   required final double topPad,
@@ -377,6 +459,19 @@ final class const _CalendarGeometry({
   required final int rowCount,
 }) {
   double yearTop(int index) => topPad + index * yearStride;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _CalendarGeometry &&
+      other.gridLeft == gridLeft &&
+      other.topPad == topPad &&
+      other.cellSize == cellSize &&
+      other.yearStride == yearStride &&
+      other.rowCount == rowCount;
+
+  @override
+  int get hashCode =>
+      Object.hash(gridLeft, topPad, cellSize, yearStride, rowCount);
 }
 
 _CalendarGeometry _computeCalendarGeometry(Size size, _CalendarWeekMode mode) {
@@ -411,11 +506,8 @@ _CalendarGeometry _computeCalendarGeometry(Size size, _CalendarWeekMode mode) {
 class _CalendarPainter({
   required final _CalendarWeekMode mode,
   required final _CalendarGeometry geometry,
-  required final ValueNotifier<_TradingDay?> hovered,
   required final ColorScheme colorScheme,
 }) extends CustomPainter {
-  this : super(repaint: hovered);
-
   static final ScaleDiverging<Color> _color = _makeDivergingScale();
 
   @override
@@ -425,7 +517,7 @@ class _CalendarPainter({
     final initials = mode == _CalendarWeekMode.weekdays
         ? _weekdayInitials
         : _fullWeekInitials;
-    final active = hovered.value;
+    final cellsByYear = _calendarCells(mode);
 
     final fillPaint = Paint()..style = PaintingStyle.fill;
     final emptyColor = colorScheme.surfaceContainerHighest.withValues(
@@ -435,10 +527,35 @@ class _CalendarPainter({
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4
       ..color = colorScheme.surfaceContainerLowest;
-    final hoverBorder = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.8
-      ..color = colorScheme.onSurface;
+
+    // One laid-out painter per weekday initial and per month name.
+    final initialPainters = [
+      for (final initial in initials)
+        TextPainter(
+          text: TextSpan(
+            text: initial,
+            style: TextStyle(
+              color: colorScheme.onSurfaceVariant,
+              fontSize: math.min(9.5, cell * 0.72),
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout(),
+    ];
+    final monthPainters = [
+      for (final name in _monthNames)
+        TextPainter(
+          text: TextSpan(
+            text: name,
+            style: TextStyle(
+              color: colorScheme.onSurfaceVariant,
+              fontSize: 10,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout(),
+    ];
 
     for (var yi = 0; yi < _years.length; yi++) {
       final year = _years[yi];
@@ -463,16 +580,7 @@ class _CalendarPainter({
       // Day-of-week initials immediately left of the cells.
       for (var r = 0; r < initials.length; r++) {
         if (cell < 9 && r.isOdd) continue;
-        final tp = TextPainter(
-          text: TextSpan(
-            text: initials[r],
-            style: TextStyle(
-              color: colorScheme.onSurfaceVariant,
-              fontSize: math.min(9.5, cell * 0.72),
-            ),
-          ),
-          textDirection: TextDirection.ltr,
-        )..layout();
+        final tp = initialPainters[r];
         tp.paint(
           canvas,
           Offset(
@@ -483,14 +591,17 @@ class _CalendarPainter({
       }
 
       // Draw day cells.
-      for (final td in _calendarByYear[year]!) {
+      final days = _calendarByYear[year]!;
+      final cells = cellsByYear[year]!;
+      for (var i = 0; i < days.length; i++) {
+        final td = days[i];
         if (mode == _CalendarWeekMode.weekdays &&
             (td.date.weekday == DateTime.saturday ||
                 td.date.weekday == DateTime.sunday)) {
           continue;
         }
-        final col = _weekColumn(td.date, mode);
-        final row = _dayRow(td.date, mode);
+        final col = cells.cols[i];
+        final row = cells.rows[i];
         final rect = Rect.fromLTWH(
           geometry.gridLeft + col * cell + gap / 2,
           topY + row * cell + gap / 2,
@@ -502,12 +613,6 @@ class _CalendarPainter({
           RRect.fromRectAndRadius(rect, const Radius.circular(1.5)),
           fillPaint,
         );
-        if (active != null && active.date == td.date) {
-          canvas.drawRRect(
-            RRect.fromRectAndRadius(rect, const Radius.circular(1.5)),
-            hoverBorder,
-          );
-        }
       }
 
       // Month labels and crisp Bostock-style month separator paths.
@@ -516,22 +621,10 @@ class _CalendarPainter({
         final mStart = months[mi];
         final firstCol = _weekColumn(mStart, mode);
 
-        TextPainter(
-            text: TextSpan(
-              text: _monthNames[mi],
-              style: TextStyle(
-                color: colorScheme.onSurfaceVariant,
-                fontSize: 10,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            textDirection: TextDirection.ltr,
-          )
-          ..layout()
-          ..paint(
-            canvas,
-            Offset(geometry.gridLeft + firstCol * cell + 2, topY - 14),
-          );
+        monthPainters[mi].paint(
+          canvas,
+          Offset(geometry.gridLeft + firstCol * cell + 2, topY - 14),
+        );
 
         if (mi == 0) continue;
         final d0 = mode == _CalendarWeekMode.weekdays
@@ -561,6 +654,47 @@ class _CalendarPainter({
   bool shouldRepaint(covariant _CalendarPainter oldDelegate) =>
       mode != oldDelegate.mode ||
       geometry != oldDelegate.geometry ||
+      colorScheme != oldDelegate.colorScheme;
+}
+
+/// Draws the border of the hovered day over the calendar, so a hover
+/// repaints only this layer.
+class _CalendarHoverPainter({
+  required final _CalendarWeekMode mode,
+  required final _CalendarGeometry geometry,
+  required final ValueNotifier<_TradingDay?> hovered,
+  required final ColorScheme colorScheme,
+}) extends CustomPainter {
+  this : super(repaint: hovered);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final active = hovered.value;
+    if (active == null) return;
+    final yi = _years.indexOf(active.date.year);
+    if (yi < 0) return;
+    final cell = geometry.cellSize;
+    final gap = math.min<double>(1.5, cell * 0.12);
+    final rect = Rect.fromLTWH(
+      geometry.gridLeft + _weekColumn(active.date, mode) * cell + gap / 2,
+      geometry.yearTop(yi) + _dayRow(active.date, mode) * cell + gap / 2,
+      math.max(1, cell - gap),
+      math.max(1, cell - gap),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, const Radius.circular(1.5)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.8
+        ..color = colorScheme.onSurface,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _CalendarHoverPainter oldDelegate) =>
+      mode != oldDelegate.mode ||
+      geometry != oldDelegate.geometry ||
+      hovered != oldDelegate.hovered ||
       colorScheme != oldDelegate.colorScheme;
 }
 

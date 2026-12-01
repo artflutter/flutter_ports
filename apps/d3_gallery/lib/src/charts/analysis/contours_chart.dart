@@ -50,19 +50,22 @@ double _goldsteinPrice(double x, double y) {
   return term1 * term2;
 }
 
-/// Precomputed Goldstein–Price grid where row `0` corresponds to `y = _yMax`
-/// (top) and row `_gridH - 1` corresponds to `y = _yMin` (bottom).
-final Float64List _gpGrid = () {
-  final values = Float64List(_gridW * _gridH);
-  for (var j = 0; j < _gridH; j++) {
-    final y = _yMax - (j + 0.5) / _gridH * (_yMax - _yMin);
-    for (var i = 0; i < _gridW; i++) {
-      final x = _xMin + (i + 0.5) / _gridW * (_xMax - _xMin);
-      values[j * _gridW + i] = _goldsteinPrice(x, y);
+/// Samples the Goldstein–Price function on a [w] × [h] grid where row `0`
+/// corresponds to `y = _yMax` (top) and row `h - 1` to `y = _yMin` (bottom).
+Float64List _sampleGoldsteinPrice(int w, int h) {
+  final values = Float64List(w * h);
+  for (var j = 0; j < h; j++) {
+    final y = _yMax - (j + 0.5) / h * (_yMax - _yMin);
+    for (var i = 0; i < w; i++) {
+      final x = _xMin + (i + 0.5) / w * (_xMax - _xMin);
+      values[j * w + i] = _goldsteinPrice(x, y);
     }
   }
   return values;
-}();
+}
+
+/// Precomputed Goldstein–Price grid of the detail page.
+final Float64List _gpGrid = _sampleGoldsteinPrice(_gridW, _gridH);
 
 List<double> _logThresholds(int count) {
   const minExp = 1.0;
@@ -115,27 +118,36 @@ class const ContoursThumbnail({super.key}) extends StatelessWidget {
 }
 
 class _ContoursThumbPainter() extends CustomPainter {
+  // The card is ~150 dp wide: a coarser grid gives the same bands with
+  // shorter rings.
+  static const int _thumbW = 60;
+  static const int _thumbH = 45;
   static final List<double> _thresholds = _logThresholds(16);
   static final List<ContourMultiPolygon> _levels = contours(
-    size: (_gridW, _gridH),
+    size: (_thumbW, _thumbH),
     thresholdsValues: _thresholds,
-  )(_gpGrid);
+  )(_sampleGoldsteinPrice(_thumbW, _thumbH));
   static final Color Function(double) _interp = interpolateMagma
       .toUiColorInterpolator();
   static final ScaleLog<double> _colorScale = scaleLog(
     domain: [_thresholds.first, _thresholds.last],
     range: [0.0, 1.0],
   )..clamp = true;
+  static final List<Color> _colors = [
+    for (final c in _levels) _interp(_colorScale(c.value)),
+  ];
+  static Size? _pathSize;
+  static List<ui.Path> _paths = const [];
 
   @override
   void paint(Canvas canvas, Size size) {
-    final sx = size.width / _gridW;
-    final sy = size.height / _gridH;
+    if (_pathSize != size) {
+      final sx = size.width / _thumbW;
+      final sy = size.height / _thumbH;
+      _paths = [for (final c in _levels) _gridContourToPath(c, sx, sy)];
+      _pathSize = size;
+    }
     final fillPaint = Paint()..style = PaintingStyle.fill;
-    final strokePaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.45
-      ..color = Colors.white.withValues(alpha: 0.25);
 
     canvas
       ..save()
@@ -144,12 +156,10 @@ class _ContoursThumbPainter() extends CustomPainter {
       )
       ..drawRect(Offset.zero & size, Paint()..color = _interp(0));
 
-    for (final c in _levels) {
-      final path = _gridContourToPath(c, sx, sy);
-      fillPaint.color = _interp(_colorScale(c.value));
-      canvas
-        ..drawPath(path, fillPaint)
-        ..drawPath(path, strokePaint);
+    // The thin white separators between levels are invisible at card size.
+    for (var i = 0; i < _paths.length; i++) {
+      fillPaint.color = _colors[i];
+      canvas.drawPath(_paths[i], fillPaint);
     }
     canvas.restore();
   }
@@ -343,13 +353,20 @@ class _ContoursPageState() extends State<ContoursPage> {
               onTapDown: (d) => updateHover(d.localPosition),
               child: CustomPaint(
                 size: size,
-                painter: _ContoursChartPainter(
-                  levels: _levels,
-                  thresholds: _thresholds,
-                  palette: _palette,
+                foregroundPainter: _ContoursHoverPainter(
                   hoveredCoord: _hoveredCoord,
-                  colorScheme: scheme,
-                  axisCache: _axisCache,
+                ),
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    size: size,
+                    painter: _ContoursChartPainter(
+                      levels: _levels,
+                      thresholds: _thresholds,
+                      palette: _palette,
+                      colorScheme: scheme,
+                      axisCache: _axisCache,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -370,12 +387,9 @@ class _ContoursChartPainter({
   required final List<ContourMultiPolygon> levels,
   required final List<double> thresholds,
   required final _SurfacePalette palette,
-  required final ValueNotifier<(double, double)?> hoveredCoord,
   required final ColorScheme colorScheme,
   required final AxisPaintCache axisCache,
 }) extends CustomPainter {
-  this : super(repaint: hoveredCoord);
-
   @override
   void paint(Canvas canvas, Size size) {
     const marginLeft = 48.0;
@@ -415,13 +429,16 @@ class _ContoursChartPainter({
       ..strokeWidth = 0.65
       ..color = Colors.white.withValues(alpha: 0.28);
 
+    // The level lines do not cross, so one stroke over all fills draws the
+    // same lines as one stroke after each fill.
+    final strokePath = ui.Path();
     for (final c in levels) {
       final path = _gridContourToPath(c, sx, sy);
       fillPaint.color = interp(colorScale(c.value));
-      canvas
-        ..drawPath(path, fillPaint)
-        ..drawPath(path, strokePaint);
+      canvas.drawPath(path, fillPaint);
+      strokePath.addPath(path, Offset.zero);
     }
+    canvas.drawPath(strokePath, strokePaint);
 
     // Highlight global minimum at (0, -1), f = 3.
     final minPt = Offset(x(0), y(-1));
@@ -451,20 +468,6 @@ class _ContoursChartPainter({
       )
       ..layout()
       ..paint(canvas, Offset(minPt.dx + 9, minPt.dy - 7));
-
-    final hovered = hoveredCoord.value;
-    if (hovered != null) {
-      final px = x(hovered.$1);
-      final py = y(hovered.$2);
-      final crossPaint = Paint()
-        ..color = Colors.white.withValues(alpha: 0.72)
-        ..strokeWidth = 1.0;
-      canvas
-        ..drawLine(Offset(px, 0), Offset(px, plotH), crossPaint)
-        ..drawLine(Offset(0, py), Offset(plotW, py), crossPaint)
-        ..drawCircle(Offset(px, py), 5, Paint()..color = Colors.black54)
-        ..drawCircle(Offset(px, py), 3.2, Paint()..color = Colors.white);
-    }
 
     canvas
       ..restore()
@@ -522,4 +525,49 @@ class _ContoursChartPainter({
       thresholds != oldDelegate.thresholds ||
       palette != oldDelegate.palette ||
       colorScheme != oldDelegate.colorScheme;
+}
+
+/// Crosshair over the contours, repainted alone on each pointer move.
+class _ContoursHoverPainter({
+  required final ValueNotifier<(double, double)?> hoveredCoord,
+}) extends CustomPainter {
+  this : super(repaint: hoveredCoord);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final hovered = hoveredCoord.value;
+    if (hovered == null) return;
+    const marginLeft = 48.0;
+    const marginRight = 24.0;
+    const marginTop = 20.0;
+    const marginBottom = 36.0;
+
+    final plotW = math.max<double>(40, size.width - marginLeft - marginRight);
+    final plotH = math.max<double>(40, size.height - marginTop - marginBottom);
+    final x = scaleLinear(domain: [_xMin, _xMax], range: [0, plotW]);
+    final y = scaleLinear(domain: [_yMin, _yMax], range: [plotH, 0]);
+    final px = x(hovered.$1);
+    final py = y(hovered.$2);
+    final crossPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.72)
+      ..strokeWidth = 1.0;
+    canvas
+      ..save()
+      ..translate(marginLeft, marginTop)
+      ..clipRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(0, 0, plotW, plotH),
+          const Radius.circular(8),
+        ),
+      )
+      ..drawLine(Offset(px, 0), Offset(px, plotH), crossPaint)
+      ..drawLine(Offset(0, py), Offset(plotW, py), crossPaint)
+      ..drawCircle(Offset(px, py), 5, Paint()..color = Colors.black54)
+      ..drawCircle(Offset(px, py), 3.2, Paint()..color = Colors.white)
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _ContoursHoverPainter oldDelegate) =>
+      hoveredCoord != oldDelegate.hoveredCoord;
 }

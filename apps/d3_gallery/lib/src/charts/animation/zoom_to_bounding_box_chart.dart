@@ -761,37 +761,61 @@ class const ZoomToBoundingBoxThumbnail({super.key}) extends StatelessWidget {
   }
 }
 
+/// Thumbnail geometry for one size, computed once: all states but the
+/// featured one merged into one fill path, plus the featured state.
+final class _ThumbnailGeometry({
+  required final Path basePath,
+  required final Path? featuredPath,
+  required final Rect? featuredBounds,
+});
+
+final Map<Size, _ThumbnailGeometry> _thumbnailCache =
+    <Size, _ThumbnailGeometry>{};
+
+_ThumbnailGeometry _thumbnailGeometry(Size size) {
+  final cached = _thumbnailCache[size];
+  if (cached != null) return cached;
+  if (_thumbnailCache.length > 8) _thumbnailCache.clear();
+  final layout = _buildMapLayout(size, compact: true);
+  final base = Path();
+  _ProjectedState? featured;
+  for (final item in layout.states) {
+    if (item.state.code == 'CO') {
+      featured = item;
+    } else {
+      base.addPath(item.path, Offset.zero);
+    }
+  }
+  return _thumbnailCache[size] = _ThumbnailGeometry(
+    basePath: base,
+    featuredPath: featured?.path,
+    featuredBounds: featured?.bounds,
+  );
+}
+
 class _ZoomToBboxThumbnailPainter({required final ColorScheme colorScheme})
     extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final layout = _buildMapLayout(size, compact: true);
+    // One fill for all states and one for the featured state; the sub-pixel
+    // state borders (surface-colored separators) are left out at card size.
+    final geometry = _thumbnailGeometry(size);
     final dark = colorScheme.brightness == Brightness.dark;
     final baseFill = dark ? const Color(0xFF334155) : const Color(0xFFCBD5E1);
-    final stroke = Paint()
-      ..color = colorScheme.surface
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.7;
-    final fill = Paint()..style = PaintingStyle.fill;
+    canvas.drawPath(geometry.basePath, Paint()..color = baseFill);
 
-    _ProjectedState? featured;
-    for (final item in layout.states) {
-      final isTx = item.state.code == 'CO';
-      if (isTx) featured = item;
-      fill.color = isTx ? colorScheme.primary : baseFill;
+    final featuredPath = geometry.featuredPath;
+    final featuredBounds = geometry.featuredBounds;
+    if (featuredPath != null && featuredBounds != null) {
       canvas
-        ..drawPath(item.path, fill)
-        ..drawPath(item.path, stroke);
-    }
-
-    if (featured != null) {
-      canvas.drawRect(
-        featured.bounds.inflate(3),
-        Paint()
-          ..color = colorScheme.tertiary
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.2,
-      );
+        ..drawPath(featuredPath, Paint()..color = colorScheme.primary)
+        ..drawRect(
+          featuredBounds.inflate(3),
+          Paint()
+            ..color = colorScheme.tertiary
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.2,
+        );
     }
   }
 

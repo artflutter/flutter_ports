@@ -136,9 +136,12 @@ class const SequencesSunburstThumbnail({super.key}) extends StatelessWidget {
 
 class _SequencesThumbPainter({required final Color strokeColor})
     extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final radius = math.min(size.width, size.height) * 0.45;
+  /// One arc path per step color, for the last thumbnail radius.
+  static final Map<double, Map<Color, Path>> _pathsByRadius = {};
+
+  static Map<Color, Path> _pathsFor(double radius) {
+    final cached = _pathsByRadius[radius];
+    if (cached != null) return cached;
     final arcGen = arc<d3h.HierarchyRectangularNode<_SeqDatum>>()
       ..startAngle = ((d) => d.x0)
       ..endAngle = ((d) => d.x1)
@@ -147,23 +150,31 @@ class _SequencesThumbPainter({required final Color strokeColor})
       ..innerRadius = ((d) => math.sqrt(d.y0) * radius)
       ..outerRadius = ((d) =>
           math.max<double>(0, math.sqrt(d.y1) * radius - 0.8));
+    final paths = <Color, Path>{};
+    for (final node in _partitionNodes) {
+      final color = _stepColors[node.data.name] ?? const Color(0xFF94A3B8);
+      (paths[color] ??= Path()).addPath(arcGen.toUiPath(node), Offset.zero);
+    }
+    _pathsByRadius
+      ..clear()
+      ..[radius] = paths;
+    return paths;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final radius = math.min(size.width, size.height) * 0.45;
 
     canvas
       ..save()
       ..translate(size.width * 0.5, size.height * 0.5);
 
+    // The thin separator borders between arcs vanish at thumbnail size: the
+    // pad angle keeps the arcs apart.
     final fillPaint = Paint()..style = PaintingStyle.fill;
-    final borderPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.7
-      ..color = strokeColor;
-
-    for (final node in _partitionNodes) {
-      fillPaint.color = _stepColors[node.data.name] ?? const Color(0xFF94A3B8);
-      final path = arcGen.toUiPath(node);
-      canvas
-        ..drawPath(path, fillPaint)
-        ..drawPath(path, borderPaint);
+    for (final MapEntry(key: color, value: path) in _pathsFor(radius).entries) {
+      fillPaint.color = color;
+      canvas.drawPath(path, fillPaint);
     }
 
     canvas.restore();

@@ -64,6 +64,30 @@ List<_WeatherDay> _generateWeatherSeries() {
 
 final List<_WeatherDay> _weatherData = _generateWeatherSeries();
 
+/// Adds the hard gradient step [t0]..[t1] in [color] to [stops] and [colors].
+///
+/// A step that repeats the color of the step before only moves its end stop,
+/// so a run of days with one weather state costs two stops, not two per day.
+/// The gradient is the same.
+void _addColorStep(
+  List<double> stops,
+  List<Color> colors,
+  double t0,
+  double t1,
+  Color color,
+) {
+  if (colors.isNotEmpty && colors.last == color) {
+    stops.last = t1;
+    return;
+  }
+  stops
+    ..add(t0)
+    ..add(t1);
+  colors
+    ..add(color)
+    ..add(color);
+}
+
 /// Live miniature thumbnail for the Variable-color line gallery card.
 class const VariableColorLineThumbnail({super.key}) extends StatelessWidget {
   /// Creates a [VariableColorLineThumbnail].
@@ -106,18 +130,15 @@ class _VariableColorThumbPainter({required final Color axisColor})
       final t1 = i + 1 < _weatherData.length
           ? ((x(_weatherData[i + 1].date) - pad) / w).clamp(0.0, 1.0)
           : 1.0;
-      stops
-        ..add(t0)
-        ..add(t1);
-      colors
-        ..add(_weatherData[i].condition.color)
-        ..add(_weatherData[i].condition.color);
+      _addColorStep(stops, colors, t0, t1, _weatherData[i].condition.color);
     }
 
     final lineGen = line<_WeatherDay>()
       ..x = ((d, _, _) => x(d.date))
       ..y = ((d, _, _) => y(d.tempF))
-      ..curve = curveMonotoneX;
+      // Straight segments: the cubic curve costs raster time and its
+      // smoothing is invisible at thumbnail size.
+      ..curve = curveLinear;
 
     canvas
       ..drawLine(
@@ -428,12 +449,7 @@ class _VariableColorChartPainter({
       final segColor = isMuted
           ? colorScheme.outlineVariant.withValues(alpha: 0.35)
           : d.condition.color;
-      stops
-        ..add(t0)
-        ..add(t1);
-      colors
-        ..add(segColor)
-        ..add(segColor);
+      _addColorStep(stops, colors, t0, t1, segColor);
     }
 
     final lineGen = line<_WeatherDay>()

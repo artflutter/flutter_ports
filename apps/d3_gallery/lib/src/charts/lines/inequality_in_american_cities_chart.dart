@@ -81,34 +81,25 @@ Offset _arcControlPoint(Offset p0, Offset p1) {
   return Offset(mid.dx - dy / dist * bend, mid.dy + dx / dist * bend);
 }
 
-void _drawArrowArc(
-  Canvas canvas,
+/// Adds the curved arc from [p0] to [p1] to [arc] and its arrow head to
+/// [head], so arcs of one color can share one stroke and one fill.
+void _addArrowArc(
+  Path arc,
+  Path head,
   Offset p0,
-  Offset p1,
-  Color color, {
-  required double strokeWidth,
+  Offset p1, {
   required double headSize,
-  required bool showOriginDot,
 }) {
   final ctrl = _arcControlPoint(p0, p1);
-  final path = Path()
+  arc
     ..moveTo(p0.dx, p0.dy)
     ..quadraticBezierTo(ctrl.dx, ctrl.dy, p1.dx, p1.dy);
-
-  canvas.drawPath(
-    path,
-    Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round,
-  );
 
   // Tangent at t = 1 of quadratic Bezier is (p1 - ctrl).
   final tx = p1.dx - ctrl.dx;
   final ty = p1.dy - ctrl.dy;
   final angle = math.atan2(ty, tx);
-  final headPath = Path()
+  head
     ..moveTo(p1.dx, p1.dy)
     ..lineTo(
       p1.dx - headSize * math.cos(angle - 0.48),
@@ -119,7 +110,31 @@ void _drawArrowArc(
       p1.dy - headSize * math.sin(angle + 0.48),
     )
     ..close();
-  canvas.drawPath(headPath, Paint()..color = color);
+}
+
+void _drawArrowArc(
+  Canvas canvas,
+  Offset p0,
+  Offset p1,
+  Color color, {
+  required double strokeWidth,
+  required double headSize,
+  required bool showOriginDot,
+}) {
+  final arc = Path();
+  final head = Path();
+  _addArrowArc(arc, head, p0, p1, headSize: headSize);
+
+  canvas
+    ..drawPath(
+      arc,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth
+        ..strokeCap = StrokeCap.round,
+    )
+    ..drawPath(head, Paint()..color = color);
 
   if (showOriginDot) {
     canvas.drawCircle(p0, strokeWidth * 1.15, Paint()..color = color);
@@ -159,20 +174,38 @@ class _InequalityThumbPainter({required final Color axisColor})
         ..strokeWidth = 1,
     );
 
+    // One stroke path and one head path per color: four draws in place of
+    // two per city.
+    final lessArcs = Path();
+    final lessHeads = Path();
+    final moreArcs = Path();
+    final moreHeads = Path();
     for (final c in _citiesData) {
       final p0 = Offset(x(c.pop1980), y(c.ineq1980));
       final p1 = Offset(x(c.pop2015), y(c.ineq2015));
-      final color = (c.lessEqual ? _lessEqualColor : _moreEqualColor)
-          .withValues(alpha: 0.72);
-      _drawArrowArc(
-        canvas,
+      _addArrowArc(
+        c.lessEqual ? lessArcs : moreArcs,
+        c.lessEqual ? lessHeads : moreHeads,
         p0,
         p1,
-        color,
-        strokeWidth: 1.15,
         headSize: 4,
-        showOriginDot: false,
       );
+    }
+    for (final (arcs, heads, color) in [
+      (lessArcs, lessHeads, _lessEqualColor),
+      (moreArcs, moreHeads, _moreEqualColor),
+    ]) {
+      final paint = Paint()..color = color.withValues(alpha: 0.72);
+      canvas
+        ..drawPath(
+          arcs,
+          Paint()
+            ..color = paint.color
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.15
+            ..strokeCap = StrokeCap.round,
+        )
+        ..drawPath(heads, paint);
     }
   }
 

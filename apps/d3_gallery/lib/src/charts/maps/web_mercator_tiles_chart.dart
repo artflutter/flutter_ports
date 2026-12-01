@@ -435,13 +435,23 @@ class _WebMercatorTilesPageState() extends State<WebMercatorTilesPage> {
               onTapDown: (d) => _inspectOffset(d.localPosition),
               child: CustomPaint(
                 size: _lastSize,
-                painter: _WebMercatorTilesPainter(
+                foregroundPainter: _HoveredTilePainter(
                   zoom: _zoom,
-                  showQuadkeys: _showQuadkeys,
-                  showGraticule: _showGraticule,
                   hoveredTile: _hoveredTile,
                   colorScheme: scheme,
-                  compact: false,
+                ),
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    size: _lastSize,
+                    painter: _WebMercatorTilesPainter(
+                      zoom: _zoom,
+                      showQuadkeys: _showQuadkeys,
+                      showGraticule: _showGraticule,
+                      hoveredTile: null,
+                      colorScheme: scheme,
+                      compact: false,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -494,28 +504,34 @@ class _WebMercatorTilesPainter({
       ..save()
       ..clipRect(square);
 
+    // The checkerboard: the square in one ocean color, then the odd tiles
+    // as one path.
+    final oddTiles = Path();
     for (var y = 0; y < n; y++) {
       for (var x = 0; x < n; x++) {
-        final tileRect = Rect.fromLTWH(
-          square.left + x * tilePx,
-          square.top + y * tilePx,
-          tilePx,
-          tilePx,
-        );
-        canvas.drawRect(
-          tileRect,
-          Paint()..color = (x + y).isEven ? oceanA : oceanB,
+        if ((x + y).isEven) continue;
+        oddTiles.addRect(
+          Rect.fromLTWH(
+            square.left + x * tilePx,
+            square.top + y * tilePx,
+            tilePx,
+            tilePx,
+          ),
         );
       }
     }
+    canvas
+      ..drawRect(square, Paint()..color = oceanA)
+      ..drawPath(oddTiles, Paint()..color = oceanB);
 
-    if (showGraticule) {
+    // The thumbnail drops the faint sub-pixel graticule.
+    if (showGraticule && !compact) {
       canvas.drawPath(
         path.toUiPath(_graticule),
         Paint()
           ..color = gratColor
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.45 : 0.7,
+          ..strokeWidth = 0.7,
       );
     }
 
@@ -535,6 +551,8 @@ class _WebMercatorTilesPainter({
       ..style = PaintingStyle.stroke
       ..strokeWidth = compact ? 0.7 : 1.0;
 
+    // The thumbnail draws its tile grid as one path.
+    final compactGrid = compact ? Path() : null;
     for (var y = 0; y < n; y++) {
       for (var x = 0; x < n; x++) {
         final tileRect = Rect.fromLTWH(
@@ -543,7 +561,11 @@ class _WebMercatorTilesPainter({
           tilePx,
           tilePx,
         );
-        canvas.drawRect(tileRect, gridPaint);
+        if (compactGrid != null) {
+          compactGrid.addRect(tileRect);
+        } else {
+          canvas.drawRect(tileRect, gridPaint);
+        }
 
         if (!compact && tilePx >= 26) {
           final text = showQuadkeys
@@ -592,25 +614,14 @@ class _WebMercatorTilesPainter({
       }
     }
 
-    if (hoveredTile case (final hx, final hy)) {
-      final hRect = Rect.fromLTWH(
-        square.left + hx * tilePx,
-        square.top + hy * tilePx,
-        tilePx,
-        tilePx,
-      );
-      canvas
-        ..drawRect(
-          hRect,
-          Paint()..color = colorScheme.primary.withValues(alpha: 0.22),
-        )
-        ..drawRect(
-          hRect.deflate(1),
-          Paint()
-            ..color = colorScheme.primary
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = compact ? 1.4 : 2.4,
-        );
+    if (compactGrid != null) canvas.drawPath(compactGrid, gridPaint);
+
+    // The page draws its hovered tile in a separate layer
+    // (`_HoveredTilePainter`).
+    if (compact) {
+      if (hoveredTile case (final hx, final hy)) {
+        _paintHoveredTile(canvas, square, n, hx, hy, colorScheme, compact);
+      }
     }
 
     canvas
@@ -629,6 +640,63 @@ class _WebMercatorTilesPainter({
       zoom != oldDelegate.zoom ||
       showQuadkeys != oldDelegate.showQuadkeys ||
       showGraticule != oldDelegate.showGraticule ||
+      (compact && hoveredTile != oldDelegate.hoveredTile) ||
+      compact != oldDelegate.compact ||
+      colorScheme != oldDelegate.colorScheme;
+}
+
+void _paintHoveredTile(
+  Canvas canvas,
+  Rect square,
+  int n,
+  int hx,
+  int hy,
+  ColorScheme colorScheme,
+  bool compact,
+) {
+  final tilePx = square.width / n;
+  final hRect = Rect.fromLTWH(
+    square.left + hx * tilePx,
+    square.top + hy * tilePx,
+    tilePx,
+    tilePx,
+  );
+  canvas
+    ..drawRect(
+      hRect,
+      Paint()..color = colorScheme.primary.withValues(alpha: 0.22),
+    )
+    ..drawRect(
+      hRect.deflate(1),
+      Paint()
+        ..color = colorScheme.primary
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = compact ? 1.4 : 2.4,
+    );
+}
+
+/// The hovered tile of the page: a separate layer, so a hover repaints only
+/// this tile and not the map.
+class _HoveredTilePainter({
+  required final int zoom,
+  required final (int x, int y)? hoveredTile,
+  required final ColorScheme colorScheme,
+}) extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (hoveredTile case (final hx, final hy)) {
+      final square = _mapSquareRect(size, pad: 18);
+      canvas
+        ..save()
+        ..clipRect(square);
+      _paintHoveredTile(canvas, square, 1 << zoom, hx, hy, colorScheme, false);
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _HoveredTilePainter oldDelegate) =>
+      zoom != oldDelegate.zoom ||
       hoveredTile != oldDelegate.hoveredTile ||
       colorScheme != oldDelegate.colorScheme;
 }

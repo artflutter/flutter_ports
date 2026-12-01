@@ -261,7 +261,11 @@ const d3g.GeoMultiPolygon _worldLand = d3g.GeoMultiPolygon(
   ],
 );
 
-final d3g.GeoMultiLineString _graticule10 = d3g.geoGraticule10();
+/// The 10° graticule of `geoGraticule10()` with its points every 5° in place
+/// of 2.5°: at the page scale the chords stay within 0.2 px of the arcs, and
+/// the stroked path has about 40% fewer vertices to rasterize on each frame.
+final d3g.GeoMultiLineString _graticule10 = (d3g.geoGraticule()
+  ..precision = 5)();
 const d3g.GeoSphere _sphere = d3g.GeoSphere();
 
 /// Builds a blended projection from Orthographic (`blend = 0`) to
@@ -501,7 +505,7 @@ class _OrthographicToEquirectangularPageState()
       notes:
           'Built with flutter_d3_geo_port (geoOrthographic, '
           'geoEquirectangular, geoProjection, geoRawProjection, '
-          'geoGraticule10, geoPath) and flutter_d3_ease_port (easeCubicInOut, '
+          'geoGraticule, geoPath) and flutter_d3_ease_port (easeCubicInOut, '
           'easeQuadIn).',
     );
   }
@@ -533,33 +537,40 @@ class _OrthoToEquirectPainter({
         : const Color(0xFF64748B).withValues(alpha: 0.25);
 
     final spherePath = path.toUiPath(_sphere);
-    canvas
-      ..drawPath(spherePath, Paint()..color = oceanColor)
-      ..drawPath(
+    canvas.drawPath(spherePath, Paint()..color = oceanColor);
+    // The thumbnail leaves out the sub-pixel graticule and coastline strokes:
+    // faint separators that cost most of its raster time on a phone.
+    if (!compact) {
+      canvas.drawPath(
         path.toUiPath(_graticule10),
         Paint()
           ..color = graticuleColor
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.5 : 0.75,
+          ..strokeWidth = 0.75,
       );
+    }
 
     final landPath = path.toUiPath(_worldLand);
-    canvas
-      ..drawPath(landPath, Paint()..color = landColor.withValues(alpha: 0.86))
-      ..drawPath(
+    canvas.drawPath(
+      landPath,
+      Paint()..color = landColor.withValues(alpha: 0.86),
+    );
+    if (!compact) {
+      canvas.drawPath(
         landPath,
         Paint()
           ..color = colorScheme.surfaceContainerLowest.withValues(alpha: 0.6)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.5 : 0.9,
-      )
-      ..drawPath(
-        spherePath,
-        Paint()
-          ..color = colorScheme.onSurface.withValues(alpha: 0.45)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 1.0 : 1.4,
+          ..strokeWidth = 0.9,
       );
+    }
+    canvas.drawPath(
+      spherePath,
+      Paint()
+        ..color = colorScheme.onSurface.withValues(alpha: 0.45)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = compact ? 1.0 : 1.4,
+    );
   }
 
   @override

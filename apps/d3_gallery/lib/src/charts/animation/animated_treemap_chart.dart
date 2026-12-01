@@ -977,6 +977,18 @@ List<List<_CellRect>> _computeDecadeLayouts(Size size) {
   return decades;
 }
 
+/// The 22 decade layouts for each size, computed once per size and shared by
+/// the page and the thumbnail (inputs other than the size are fixed).
+final Map<Size, List<List<_CellRect>>> _decadeLayoutCache =
+    <Size, List<List<_CellRect>>>{};
+
+List<List<_CellRect>> _decadeLayoutsFor(Size size) {
+  final cached = _decadeLayoutCache[size];
+  if (cached != null) return cached;
+  if (_decadeLayoutCache.length > 6) _decadeLayoutCache.clear();
+  return _decadeLayoutCache[size] = _computeDecadeLayouts(size);
+}
+
 List<_CellRect> _interpolateDecades(
   List<List<_CellRect>> layouts,
   double progress,
@@ -1029,8 +1041,7 @@ class _AnimatedTreemapThumbnailPainter({required final ColorScheme colorScheme})
       math.max(24, size.width - pad * 2),
       math.max(24, size.height - pad * 2),
     );
-    final layouts = _computeDecadeLayouts(inner);
-    final cells = layouts.last;
+    final cells = _decadeLayoutsFor(inner).last;
 
     canvas
       ..save()
@@ -1125,7 +1136,7 @@ class _AnimatedTreemapPageState()
   List<List<_CellRect>> _layoutsFor(Size size) {
     if (_cachedSize != size || _cachedLayouts.isEmpty) {
       _cachedSize = size;
-      _cachedLayouts = _computeDecadeLayouts(size);
+      _cachedLayouts = _decadeLayoutsFor(size);
     }
     return _cachedLayouts;
   }

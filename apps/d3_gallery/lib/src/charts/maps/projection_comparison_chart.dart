@@ -323,6 +323,54 @@ d3g.GeoProjection _fitProjection(
   }
 }
 
+/// The projected paths of one layer.
+final class _LayerPaths({
+  required final Path sphere,
+  required final bool rectangular,
+  required final Path land,
+  required final Path? graticule,
+});
+
+_LayerPaths _buildLayerPaths(
+  _CompareProj kind,
+  Rect bounds,
+  double lambda, {
+  required bool compact,
+}) {
+  final proj = _fitProjection(kind, bounds, lambda);
+  // A coarser resampling is invisible at thumbnail size.
+  if (compact) proj.precision = 2;
+  final path = d3g.geoPath(proj);
+  return _LayerPaths(
+    sphere: kind == _CompareProj.mercator
+        ? (Path()..addRect(bounds))
+        : path.toUiPath(_sphere),
+    // The equirectangular and Mercator frames are rectangles: a rect clip.
+    rectangular:
+        kind == _CompareProj.mercator || kind == _CompareProj.equirectangular,
+    land: path.toUiPath(_worldLand),
+    graticule: compact ? null : path.toUiPath(_graticule10),
+  );
+}
+
+/// The thumbnail layers by projection and bounds: the thumbnail view is
+/// fixed, so its six copies project the map once.
+final Map<(_CompareProj, Rect), _LayerPaths> _thumbnailLayers =
+    <(_CompareProj, Rect), _LayerPaths>{};
+
+_LayerPaths _thumbnailLayerPaths(_CompareProj kind, Rect bounds) {
+  final key = (kind, bounds);
+  final cached = _thumbnailLayers[key];
+  if (cached != null) return cached;
+  if (_thumbnailLayers.length > 8) _thumbnailLayers.clear();
+  return _thumbnailLayers[key] = _buildLayerPaths(
+    kind,
+    bounds,
+    0,
+    compact: true,
+  );
+}
+
 /// Live miniature thumbnail for the Projection comparison gallery card.
 class const ProjectionComparisonThumbnail({super.key}) extends StatelessWidget {
   /// Creates a [ProjectionComparisonThumbnail].
@@ -602,27 +650,30 @@ class _ProjectionComparisonPainter({
     required double fillAlpha,
     required double strokeWidth,
   }) {
-    final proj = _fitProjection(kind, bounds, lambda);
-    final path = d3g.geoPath(proj);
-    final spherePath = kind == _CompareProj.mercator
-        ? (Path()..addRect(bounds))
-        : path.toUiPath(_sphere);
+    final paths = compact
+        ? _thumbnailLayerPaths(kind, bounds)
+        : _buildLayerPaths(kind, bounds, lambda, compact: false);
+    final spherePath = paths.sphere;
 
-    canvas
-      ..save()
-      ..clipPath(spherePath);
+    canvas.save();
+    if (paths.rectangular) {
+      canvas.clipRect(spherePath.getBounds());
+    } else {
+      canvas.clipPath(spherePath);
+    }
 
-    if (showGraticule) {
+    // The graticule is a thin separator: a thumbnail leaves it out.
+    if (showGraticule && paths.graticule != null) {
       canvas.drawPath(
-        path.toUiPath(_graticule10),
+        paths.graticule!,
         Paint()
-          ..color = accent.withValues(alpha: compact ? 0.16 : 0.2)
+          ..color = accent.withValues(alpha: 0.2)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.4 : 0.65,
+          ..strokeWidth = 0.65,
       );
     }
 
-    final landPath = path.toUiPath(_worldLand);
+    final landPath = paths.land;
     canvas
       ..drawPath(landPath, Paint()..color = accent.withValues(alpha: fillAlpha))
       ..drawPath(
