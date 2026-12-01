@@ -56,32 +56,32 @@ Canonical source: `https://observablehq.com/@d3/gallery@1120` (14 categories, 17
 
 ## Hierarchies (14)
 - [x] Treemap — `@d3/treemap/2`
-- [ ] Cascaded treemap — `@d3/cascaded-treemap`
-- [ ] Nested treemap — `@d3/nested-treemap`
-- [ ] Circle packing — `@d3/pack/2`
-- [ ] Indented tree — `@d3/indented-tree`
-- [ ] Tidy tree — `@d3/tree/2`
-- [ ] Radial tidy tree — `@d3/radial-tree/2`
-- [ ] Cluster dendrogram — `@d3/cluster/2`
-- [ ] Radial dendrogram — `@d3/radial-cluster/2`
-- [ ] Sunburst — `@d3/sunburst/2`
-- [ ] Icicle — `@d3/icicle/2`
-- [ ] Tangled tree visualization — `@nitaku/tangled-tree-visualization-ii`
-- [ ] Phylogenetic tree — `@d3/tree-of-life`
-- [ ] Force-directed tree — `@d3/force-directed-tree`
+- [x] Cascaded treemap — `@d3/cascaded-treemap`
+- [x] Nested treemap — `@d3/nested-treemap`
+- [x] Circle packing — `@d3/pack/2`
+- [x] Indented tree — `@d3/indented-tree`
+- [x] Tidy tree — `@d3/tree/2`
+- [x] Radial tidy tree — `@d3/radial-tree/2`
+- [x] Cluster dendrogram — `@d3/cluster/2`
+- [x] Radial dendrogram — `@d3/radial-cluster/2`
+- [x] Sunburst — `@d3/sunburst/2`
+- [x] Icicle — `@d3/icicle/2`
+- [x] Tangled tree visualization — `@nitaku/tangled-tree-visualization-ii`
+- [x] Phylogenetic tree — `@d3/tree-of-life`
+- [x] Force-directed tree — `@d3/force-directed-tree`
 
 ## Networks (11)
 - [x] Force-directed graph — `@d3/force-directed-graph/2`
-- [ ] Disjoint force-directed graph — `@d3/disjoint-force-directed-graph/2`
-- [ ] Mobile patent suits — `@d3/mobile-patent-suits`
-- [ ] Arc diagram — `@d3/arc-diagram`
-- [ ] Sankey diagram — `@d3/sankey/2`
-- [ ] Hierarchical edge bundling — `@d3/hierarchical-edge-bundling`
-- [ ] Hierarchical edge bundling — `@d3/hierarchical-edge-bundling/2`
-- [ ] Chord diagram — `@d3/chord-diagram`
-- [ ] Chord diagram — `@d3/chord-diagram/2`
-- [ ] Directed chord diagram — `@d3/directed-chord-diagram/2`
-- [ ] Chord dependency diagram — `@d3/chord-dependency-diagram/2`
+- [x] Disjoint force-directed graph — `@d3/disjoint-force-directed-graph/2`
+- [x] Mobile patent suits — `@d3/mobile-patent-suits`
+- [x] Arc diagram — `@d3/arc-diagram`
+- [x] Sankey diagram — `@d3/sankey/2`
+- [x] Hierarchical edge bundling — `@d3/hierarchical-edge-bundling`
+- [x] Hierarchical edge bundling — `@d3/hierarchical-edge-bundling/2`
+- [x] Chord diagram — `@d3/chord-diagram`
+- [x] Chord diagram — `@d3/chord-diagram/2`
+- [x] Directed chord diagram — `@d3/directed-chord-diagram/2`
+- [x] Chord dependency diagram — `@d3/chord-dependency-diagram/2`
 
 ## Bars (14)
 - [x] Bar chart — `@d3/bar-chart/2`

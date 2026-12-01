@@ -5,11 +5,11 @@ import 'package:d3_gallery/src/catalog/areas_catalog.dart';
 import 'package:d3_gallery/src/catalog/bars_catalog.dart';
 import 'package:d3_gallery/src/catalog/dots_catalog.dart';
 import 'package:d3_gallery/src/catalog/essays_catalog.dart';
+import 'package:d3_gallery/src/catalog/hierarchies_catalog.dart';
 import 'package:d3_gallery/src/catalog/lines_catalog.dart';
+import 'package:d3_gallery/src/catalog/networks_catalog.dart';
 import 'package:d3_gallery/src/catalog/radial_catalog.dart';
 import 'package:d3_gallery/src/charts/bar_chart_race_chart.dart';
-import 'package:d3_gallery/src/charts/force_graph_chart.dart';
-import 'package:d3_gallery/src/charts/treemap_chart.dart';
 import 'package:d3_gallery/src/charts/volcano_contours_chart.dart';
 import 'package:d3_gallery/src/charts/voronoi_chart.dart';
 import 'package:d3_gallery/src/charts/world_map_chart.dart';
@@ -34,8 +34,6 @@ List<GalleryChartEntry> _buildCatalog() {
   late final GalleryChartEntry barChartRace;
   late final GalleryChartEntry zoomableScatterplot;
   late final GalleryChartEntry volcanoContours;
-  late final GalleryChartEntry treemap;
-  late final GalleryChartEntry forceGraph;
   late final GalleryChartEntry worldMap;
   late final GalleryChartEntry voronoi;
 
@@ -77,32 +75,6 @@ List<GalleryChartEntry> _buildCatalog() {
     pageBuilder: (_) => VolcanoContoursPage(entry: volcanoContours),
   );
 
-  treemap = GalleryChartEntry(
-    slug: 'treemap',
-    title: 'Treemap',
-    subtitle:
-        'Nested area-proportional rectangles with switchable tiling layouts.',
-    category: GalleryCategory.hierarchies,
-    observablePath: '@d3/treemap/2',
-    sourceFile: 'lib/src/charts/treemap_chart.dart',
-    modules: const ['d3-hierarchy', 'd3-scale-chromatic', 'd3-format'],
-    thumbnailBuilder: (_) => const TreemapThumbnail(),
-    pageBuilder: (_) => TreemapPage(entry: treemap),
-  );
-
-  forceGraph = GalleryChartEntry(
-    slug: 'force-directed-graph',
-    title: 'Force-directed graph',
-    subtitle:
-        'Interactive physics network with draggable nodes and charge tuning.',
-    category: GalleryCategory.networks,
-    observablePath: '@d3/force-directed-graph/2',
-    sourceFile: 'lib/src/charts/force_graph_chart.dart',
-    modules: const ['d3-force', 'd3-timer', 'd3-scale-chromatic'],
-    thumbnailBuilder: (_) => const ForceGraphThumbnail(),
-    pageBuilder: (_) => ForceGraphPage(entry: forceGraph),
-  );
-
   worldMap = GalleryChartEntry(
     slug: 'world-map',
     title: 'World map',
@@ -133,8 +105,8 @@ List<GalleryChartEntry> _buildCatalog() {
     barChartRace,
     zoomableScatterplot,
     volcanoContours,
-    treemap,
-    forceGraph,
+    ...buildHierarchiesCatalog(),
+    ...buildNetworksCatalog(),
     ...buildBarsCatalog(),
     ...buildLinesCatalog(),
     ...buildAreasCatalog(),

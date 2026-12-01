@@ -61,5 +61,7 @@ flutter:
     - lib/src/charts/bars/
     - lib/src/charts/dots/
     - lib/src/charts/essays/
+    - lib/src/charts/hierarchies/
     - lib/src/charts/lines/
+    - lib/src/charts/networks/
     - lib/src/charts/radial/
