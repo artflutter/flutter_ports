@@ -493,3 +493,11 @@ path = "packages/flutter_d3_timer_port/**"
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2010-2021 Mike Bostock"
 SPDX-License-Identifier = "ISC"
+
+# The d3-force 3.0.0 port (ISC), with the copyright line of the upstream
+# LICENSE (D3 ADR 0034).
+[[annotations]]
+path = "packages/flutter_d3_force_port/**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2010-2021 Mike Bostock"
+SPDX-License-Identifier = "ISC"

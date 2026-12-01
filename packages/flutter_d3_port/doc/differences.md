@@ -29,3 +29,6 @@ in [its differences](../../flutter_d3_timer_port/doc/differences.md), D3 ADR 003
 
 The d3-ease native API and faster forms are recorded in
 [its differences](../../flutter_d3_ease_port/doc/differences.md), D3 ADR 0031.
+
+The d3-force native API and its flat quadtree are recorded in
+[its differences](../../flutter_d3_force_port/doc/differences.md), D3 ADR 0034.

@@ -34,4 +34,5 @@ The list below comes from the header of each ADR (`dart run tool/adr_index.dart`
 - [0029](0029-dispatch-native-forms.md) Native forms of d3-dispatch: accepted.
 - [0030](0030-timer-native-forms.md) Native forms of d3-timer: accepted.
 - [0031](0031-ease-native-forms.md) Native forms of d3-ease: accepted.
+- [0034](0034-force-native-forms.md) Native forms of d3-force: accepted.
 <!-- adr-index:end -->

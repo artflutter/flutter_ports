@@ -2089,3 +2089,19 @@ cases skip as `diverges: adapt-ease-typed-api`. Node.js references and baseline 
 and the faster forms. `LICENSE` and `REUSE.toml` keep the two upstream copyright lines (Mike Bostock
 and Robert Penner). `apps/d3_demo?tab=ease` is the easing lab: an `AnimationController` drives
 repaint-only painters, and the static curve path builds only at a change of the configuration.
+
+## d3-force
+
+`packages/flutter_d3_force_port` ports d3-force 3.0.0 (D3 ADR 0034, version 0.1.0). It depends on the
+dispatch, quadtree and timer ports. `lib/d3_force.dart` imports no Flutter library: a node is the mixin
+class `SimulationNode`, a force implements `Force<N>`, `ForceSimulation<N>` keeps the upstream members
+(`forceGet` and `onGet` are the getters), and a link by identifier is `SimulationLinkById<N, K>` with
+`forceLinkById`. `lib/flutter_d3_force_port.dart` adds `ForceSimulationNotifier`. The many-body and
+collide forces share the private flat quadtree of `lib/src/force_tree.dart` (`collide.dart` and
+`manyBody.dart` are its parts): it repeats the d3-quadtree insertion and visit order, so each value equals
+upstream bit for bit, and a tick allocates nothing. The 16 upstream cases, 19 Node.js reference cases
+(each node after each tick), the twins of the frozen first port in `test/support/baseline/`, the timer
+run and the typed API run on the VM, Chrome JS and Wasm. `tool/bench/run_bench.dart` runs the matrix
+(`cli`, `web`, `native`), and `tool/bench/report.dart` prints its tables. `apps/d3_demo?tab=force` is the
+physics playground: a `CustomPainter` with `repaint:`, one link `Path` and one `drawRawAtlas` for the
+nodes, a `FlutterTimerClock` while the tab is active, and no rebuild of the controls per tick.

@@ -1,0 +1,87 @@
+{
+  "label": "android-chrome",
+  "mode": "wasm-opt",
+  "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+  "lines": [
+    {
+      "case": "tick.10k",
+      "ms": 0.02,
+      "min": 0.015,
+      "max": 0.05,
+      "checksum": -14552.88603529334,
+      "sink": 1
+    },
+    {
+      "case": "center.10k",
+      "ms": 0.04,
+      "min": 0.034949999999999995,
+      "max": 0.045,
+      "checksum": 3.2085836210171692e-9,
+      "sink": 1
+    },
+    {
+      "case": "xy.10k",
+      "ms": 0.05500000000000001,
+      "min": 0.05,
+      "max": 0.09,
+      "checksum": -1667.5240323954297,
+      "sink": 1
+    },
+    {
+      "case": "radial.10k",
+      "ms": 0.1,
+      "min": 0.08995,
+      "max": 0.13,
+      "checksum": -12613.048446209772,
+      "sink": 1
+    },
+    {
+      "case": "link.2k",
+      "ms": 0.03505,
+      "min": 0.034949999999999995,
+      "max": 0.05495,
+      "checksum": 1226.6820249260259,
+      "sink": 1
+    },
+    {
+      "case": "manyBody.1k",
+      "ms": 1,
+      "min": 0.95,
+      "max": 1.03,
+      "checksum": -12233.095000305186,
+      "sink": 1
+    },
+    {
+      "case": "manyBody.5k",
+      "ms": 6.4,
+      "min": 6.4,
+      "max": 6.459999999999999,
+      "checksum": 20425.921976161797,
+      "sink": 1
+    },
+    {
+      "case": "collide.1k",
+      "ms": 0.93,
+      "min": 0.8701000000000001,
+      "max": 0.97,
+      "checksum": 1947.0430104061918,
+      "sink": 1
+    },
+    {
+      "case": "collide.5k",
+      "ms": 5.4399999999999995,
+      "min": 5.279999999999999,
+      "max": 5.5,
+      "checksum": -18103.550582937965,
+      "sink": 1
+    },
+    {
+      "case": "graph.2k",
+      "ms": 4.1,
+      "min": 4.0200000000000005,
+      "max": 4.55,
+      "checksum": 229.63843163040917,
+      "sink": 1
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "label": "chrome",
+  "mode": "wasm-opt",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "lines": [
+    {
+      "case": "tick.10k",
+      "ms": 0.015,
+      "min": 0.005,
+      "max": 0.02,
+      "checksum": -14552.88603529334,
+      "sink": 1
+    },
+    {
+      "case": "center.10k",
+      "ms": 0.03,
+      "min": 0.03,
+      "max": 0.034999999999999996,
+      "checksum": 3.2085836210171692e-9,
+      "sink": 1
+    },
+    {
+      "case": "xy.10k",
+      "ms": 0.04,
+      "min": 0.04,
+      "max": 0.045,
+      "checksum": -1667.5240323954297,
+      "sink": 1
+    },
+    {
+      "case": "radial.10k",
+      "ms": 0.05,
+      "min": 0.045,
+      "max": 0.095,
+      "checksum": -12613.048446209772,
+      "sink": 1
+    },
+    {
+      "case": "link.2k",
+      "ms": 0.025,
+      "min": 0.02,
+      "max": 0.16499999999999998,
+      "checksum": 1226.6820249260259,
+      "sink": 1
+    },
+    {
+      "case": "manyBody.1k",
+      "ms": 0.73,
+      "min": 0.72,
+      "max": 0.73,
+      "checksum": -12233.095000305186,
+      "sink": 1
+    },
+    {
+      "case": "manyBody.5k",
+      "ms": 4.76,
+      "min": 4.66,
+      "max": 5.14,
+      "checksum": 20425.921976161797,
+      "sink": 1
+    },
+    {
+      "case": "collide.1k",
+      "ms": 0.53,
+      "min": 0.5,
+      "max": 0.58,
+      "checksum": 1947.0430104061918,
+      "sink": 1
+    },
+    {
+      "case": "collide.5k",
+      "ms": 3.46,
+      "min": 3.44,
+      "max": 3.5200000000000005,
+      "checksum": -18103.550582937965,
+      "sink": 1
+    },
+    {
+      "case": "graph.2k",
+      "ms": 2.77,
+      "min": 2.73,
+      "max": 2.79,
+      "checksum": 229.63843163040917,
+      "sink": 1
+    }
+  ]
+}

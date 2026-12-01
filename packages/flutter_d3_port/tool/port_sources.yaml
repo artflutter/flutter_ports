@@ -161,24 +161,6 @@ sources:
       - source: test/
         dart: packages/flutter_d3_port/test/specs/d3-fetch/
 
-  - header: d3-force
-    version: "v3.0.0"
-    version_source: the newest release tag in the range "3" of the d3 v7.9.0 package.json:50 on 2026-10-20. The d3 v7.9.0 yarn.lock:1009-1010 also locks 3.0.0.
-    url: https://github.com/d3/d3-force
-    language: js
-    spdx: ISC
-    holder: Mike Bostock
-    pin:
-      kind: submodule
-      path: third_party/d3-force
-      ref: "v3.0.0"
-      commit: 156712c8c3285d77cb487e1685c5adafcd0394a4
-    targets:
-      - source: src/
-        dart: packages/flutter_d3_port/lib/src/d3-force/
-      - source: test/
-        dart: packages/flutter_d3_port/test/specs/d3-force/
-
   - header: d3-polygon
     version: "v3.0.1"
     version_source: the newest release tag in the range "3" of the d3 v7.9.0 package.json:56 on 2026-10-20. The d3 v7.9.0 yarn.lock:1047-1048 also locks 3.0.1.

@@ -1,0 +1,14 @@
+{
+  "label": "android",
+  "mode": "frames",
+  "frames": 661,
+  "warmupFrames": 120,
+  "buildP50Us": 2167,
+  "buildP95Us": 5812,
+  "buildMaxUs": 8613,
+  "rasterP50Us": 2221,
+  "rasterP95Us": 3100,
+  "rasterMaxUs": 4218,
+  "totalP95Us": 10913,
+  "over8ms": 1
+}

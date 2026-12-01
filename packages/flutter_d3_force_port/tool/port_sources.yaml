@@ -1,0 +1,39 @@
+marker: d3-force
+
+sources:
+  - header: d3-force
+    version: "v3.0.0"
+    version_source: d3ForceVersion in packages/flutter_d3_force_port/lib/src/upstream.dart
+    url: https://github.com/d3/d3-force
+    language: js
+    spdx: ISC
+    holder: Mike Bostock
+    pin:
+      kind: submodule
+      path: third_party/d3-force
+      ref: "v3.0.0"
+      commit: 156712c8c3285d77cb487e1685c5adafcd0394a4
+    targets:
+      - source: src/
+        dart: packages/flutter_d3_force_port/lib/src/
+      - source: test/
+        dart: packages/flutter_d3_force_port/test/
+    files:
+      - src/center.js
+      - src/collide.js
+      - src/constant.js
+      - src/index.js
+      - src/jiggle.js
+      - src/lcg.js
+      - src/link.js
+      - src/manyBody.js
+      - src/radial.js
+      - src/simulation.js
+      - src/x.js
+      - src/y.js
+      - test/asserts.js
+      - test/center-test.js
+      - test/collide-test.js
+      - test/find-test.js
+      - test/simulation-test.js
+      - test/x-test.js

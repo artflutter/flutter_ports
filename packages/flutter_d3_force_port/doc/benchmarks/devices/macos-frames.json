@@ -1,0 +1,14 @@
+{
+  "label": "macos",
+  "mode": "frames",
+  "frames": 642,
+  "warmupFrames": 120,
+  "buildP50Us": 443,
+  "buildP95Us": 1058,
+  "buildMaxUs": 1361,
+  "rasterP50Us": 635,
+  "rasterP95Us": 715,
+  "rasterMaxUs": 973,
+  "totalP95Us": 1923,
+  "over8ms": 0
+}

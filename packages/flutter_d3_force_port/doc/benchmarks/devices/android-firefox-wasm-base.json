@@ -1,0 +1,87 @@
+{
+  "label": "android-firefox",
+  "mode": "wasm-base",
+  "userAgent": "Mozilla/5.0 (Android 17; Mobile; rv:160.0) Gecko/160.0 Firefox/160.0",
+  "lines": [
+    {
+      "case": "tick.10k",
+      "ms": 0.05,
+      "min": 0,
+      "max": 0.1,
+      "checksum": -14552.88603529334,
+      "sink": 1
+    },
+    {
+      "case": "center.10k",
+      "ms": 0.1,
+      "min": 0.05,
+      "max": 0.15,
+      "checksum": 3.2085836210171692e-9,
+      "sink": 1
+    },
+    {
+      "case": "xy.10k",
+      "ms": 0.1,
+      "min": 0.1,
+      "max": 0.15,
+      "checksum": -1667.5240323954297,
+      "sink": 1
+    },
+    {
+      "case": "radial.10k",
+      "ms": 0.15,
+      "min": 0.15,
+      "max": 0.35,
+      "checksum": -12613.048446209772,
+      "sink": 1
+    },
+    {
+      "case": "link.2k",
+      "ms": 0.1,
+      "min": 0,
+      "max": 0.1,
+      "checksum": 1226.6820249260259,
+      "sink": 1
+    },
+    {
+      "case": "manyBody.1k",
+      "ms": 7.4,
+      "min": 7.2,
+      "max": 12.9,
+      "checksum": -12233.095000305186,
+      "sink": 1
+    },
+    {
+      "case": "manyBody.5k",
+      "ms": 60.8,
+      "min": 52.4,
+      "max": 92,
+      "checksum": 20425.921976161797,
+      "sink": 1
+    },
+    {
+      "case": "collide.1k",
+      "ms": 5.2,
+      "min": 5,
+      "max": 5.5,
+      "checksum": 1947.0430104061918,
+      "sink": 1
+    },
+    {
+      "case": "collide.5k",
+      "ms": 36.4,
+      "min": 33.6,
+      "max": 41,
+      "checksum": -18103.550582937965,
+      "sink": 1
+    },
+    {
+      "case": "graph.2k",
+      "ms": 30.8,
+      "min": 28.5,
+      "max": 32.8,
+      "checksum": 229.63843163040917,
+      "sink": 1
+    }
+  ]
+}

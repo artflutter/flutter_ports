@@ -336,4 +336,15 @@ void main() {
     expect(easeBack, same(easeBackInOut));
     expect(d3EaseVersion, '3.0.1');
   });
+  test('the bundle exports d3-force', () {
+    final nodes = [SimulationNode(), SimulationNode()];
+    final simulation = forceSimulation(nodes)
+      ..stop()
+      ..force('charge', forceManyBody())
+      ..tick();
+    expect(simulation.nodes.first.index, 0);
+    expect(nodes[0].x, isNot(nodes[1].x));
+    expect(d3ForceVersion, '3.0.0');
+    simulation.force('charge', null);
+  });
 }
