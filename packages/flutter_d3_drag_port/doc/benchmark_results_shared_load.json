@@ -1,0 +1,2109 @@
+{
+  "wasm-base": {
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 182.4127906976744,
+        "min": 125.79487645348837,
+        "max": 662.3819040697674,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 1107.421875,
+        "min": 288.9811197916667,
+        "max": 6983.968098958333,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 101.82291666666667,
+        "min": 73.53515625,
+        "max": 1984.4075520833333,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 278.0949519230769,
+        "min": 260.59194711538464,
+        "max": 1792.1424278846155,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 127.87224264705883,
+        "min": 75.09191176470588,
+        "max": 615.5330882352941,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 270.76480263157896,
+        "min": 268.81167763157896,
+        "max": 423.0571546052632,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 525.031887755102,
+        "min": 517.7774234693877,
+        "max": 4926.100127551021,
+        "sink": 1
+      }
+    ]
+  },
+  "aot-base": {
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 92.65506628787878,
+        "min": 67.53077651515152,
+        "max": 1144.8419744318182,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 198.9235101744186,
+        "min": 120.36700581395348,
+        "max": 557.6398982558139,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 88.3491847826087,
+        "min": 65.48063858695652,
+        "max": 144.2085597826087,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 192.18306107954547,
+        "min": 130.63742897727272,
+        "max": 1075.9055397727273,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 80.05173141891892,
+        "min": 52.635399070945944,
+        "max": 114.07305743243244,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 213.5498046875,
+        "min": 129.98046875,
+        "max": 930.35888671875,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 775.5082831325301,
+        "min": 624.6234939759037,
+        "max": 2778.4262048192772,
+        "sink": 1
+      }
+    ]
+  },
+  "js-opt": {
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 60.647035256410255,
+        "min": 23.888221153846153,
+        "max": 119.91686698717949,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 279.77380087209303,
+        "min": 41.356286337209305,
+        "max": 1221.3163154069769,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 42.26529396186441,
+        "min": 22.510593220338983,
+        "max": 433.51926641949154,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 212.84816576086956,
+        "min": 39.932914402173914,
+        "max": 1540.1239809782608,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 150.37434895833334,
+        "min": 37.556966145833336,
+        "max": 727.2867838541666,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 49.585802801724135,
+        "min": 42.98558728448276,
+        "max": 428.0711206896552,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 720.4026442307693,
+        "min": 366.8870192307692,
+        "max": 19578.72596153846,
+        "sink": 1
+      }
+    ]
+  },
+  "aot-opt": {
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 47.26760451858108,
+        "min": 33.32849451013514,
+        "max": 71.16039379222973,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 149.06083776595744,
+        "min": 122.94298537234043,
+        "max": 228.95196143617022,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 70.51908052884616,
+        "min": 39.52574118589744,
+        "max": 148.11197916666666,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 140.4770359848485,
+        "min": 111.2985321969697,
+        "max": 398.02320075757575,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 56.827088389967635,
+        "min": 48.78071905339806,
+        "max": 73.03992212783172,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 151.08816964285714,
+        "min": 138.70675223214286,
+        "max": 183.94252232142858,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 422.03844142259413,
+        "min": 353.7526150627615,
+        "max": 580.5439330543933,
+        "sink": 1
+      }
+    ]
+  },
+  "wasm-opt": {
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 108.14587823275862,
+        "min": 69.72319504310344,
+        "max": 894.04296875,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 1115.3564453125,
+        "min": 303.7109375,
+        "max": 8610.2294921875,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 108.70682565789474,
+        "min": 94.57236842105263,
+        "max": 4150.339226973684,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 335.9375,
+        "min": 329.58984375,
+        "max": 375.0,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 175.4092261904762,
+        "min": 111.00260416666667,
+        "max": 1988.4207589285713,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 372.16796875,
+        "min": 341.11328125,
+        "max": 14949.4140625,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 657.5100806451613,
+        "min": 387.8528225806452,
+        "max": 2552.1673387096776,
+        "sink": 1
+      }
+    ]
+  },
+  "node": {
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 2563.2120768229092,
+        "min": 2198.2081705729147,
+        "max": 6265.848795572922,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 2546.7666015625,
+        "min": 2199.4222005208653,
+        "max": 10966.905273437502,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 5945.688720703113,
+        "min": 2219.1874999999973,
+        "max": 27578.54199218751,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 4325.927734374938,
+        "min": 2349.609375000024,
+        "max": 19836.751302083325,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 2926.1744791666547,
+        "min": 2126.9531249999604,
+        "max": 8781.060221354128,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 5728.698730468773,
+        "min": 2505.1677246094027,
+        "max": 16338.836669921864,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 30390.624999999007,
+        "min": 9976.398437499867,
+        "max": 131237.46875000108,
+        "sink": 1
+      }
+    ]
+  },
+  "js-base": {
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 34.788830445544555,
+        "min": 26.726871905940595,
+        "max": 109.51423267326733,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 61.533154539801,
+        "min": 47.569768345771145,
+        "max": 148.74358675373134,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 46.92639802631579,
+        "min": 24.684758771929825,
+        "max": 240.36458333333334,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 62.32819733796296,
+        "min": 48.470956307870374,
+        "max": 227.0553023726852,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 36.233618951612904,
+        "min": 32.27066532258065,
+        "max": 80.91607862903226,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 98.94875919117646,
+        "min": 57.76079963235294,
+        "max": 1832.8067555147059,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 714.453125,
+        "min": 552.734375,
+        "max": 1522.65625,
+        "sink": 1
+      }
+    ]
+  },
+  "chrome-desktop-js-base": {
+    "label": "chrome-desktop",
+    "mode": "js-base",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 24.495714882943144,
+        "min": 24.332410117056856,
+        "max": 24.660652696488295,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 48.13256766381766,
+        "min": 43.681000712250714,
+        "max": 50.35835113960114,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 25.724896393369175,
+        "min": 24.676579301075268,
+        "max": 27.301747311827956,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 51.736383228840126,
+        "min": 50.511853448275865,
+        "max": 52.34864811912226,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 31.148712695694716,
+        "min": 30.768407534246574,
+        "max": 32.87250795009785,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 62.183380126953125,
+        "min": 61.03515625,
+        "max": 62.9425048828125,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 428.6721570397112,
+        "min": 414.5701714801444,
+        "max": 434.34115523465704,
+        "sink": 1
+      }
+    ]
+  },
+  "chrome-android-js-opt": {
+    "label": "chrome-android",
+    "mode": "js-opt",
+    "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 51.21831293706294,
+        "min": 50.19053212412587,
+        "max": 54.29141171328671,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 80.58508367486338,
+        "min": 79.51246584699453,
+        "max": 85.38251366120218,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 57.2757577537594,
+        "min": 56.17437147556391,
+        "max": 59.474859022556394,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 84.71275034530387,
+        "min": 83.62828038674033,
+        "max": 89.56319060773481,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 60.837518601190474,
+        "min": 60.06634424603175,
+        "max": 63.55406746031746,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 88.63010296242774,
+        "min": 88.05997109826589,
+        "max": 93.14035404624278,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 743.006993006993,
+        "min": 710.2272727272727,
+        "max": 770.3780594405595,
+        "sink": 1
+      }
+    ]
+  },
+  "firefox-desktop-wasm-base": {
+    "label": "firefox-desktop",
+    "mode": "wasm-base",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:161.0) Gecko/20100101 Firefox/161.0",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 3125,
+        "min": 781.25,
+        "max": 6250,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 5859.375,
+        "min": 976.5625,
+        "max": 212890.625,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 976.5625,
+        "min": 0,
+        "max": 3906.25,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 29296.875,
+        "min": 976.5625,
+        "max": 1072265.625,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 732.421875,
+        "min": 488.28125,
+        "max": 1953.125,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 3906.25,
+        "min": 976.5625,
+        "max": 45898.4375,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 13020.833333333334,
+        "min": 5208.333333333333,
+        "max": 153645.83333333334,
+        "sink": 1
+      }
+    ]
+  },
+  "chrome-android-upstream": {
+    "label": "chrome-android",
+    "mode": "upstream",
+    "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 1839.1927005723119,
+        "min": 1806.6406288805108,
+        "max": 1839.1927199748654,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 1989.746087929234,
+        "min": 1953.125,
+        "max": 2087.402346660383,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 1904.296877910383,
+        "min": 1867.675775429234,
+        "max": 1965.332034160383,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 2087.402332108468,
+        "min": 1953.125,
+        "max": 2136.23046875,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 1928.710931679234,
+        "min": 1843.261721660383,
+        "max": 1977.539068320766,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 2062.988292891532,
+        "min": 1965.3320196084678,
+        "max": 2148.437502910383,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 9700.52081781129,
+        "min": 9440.104166666666,
+        "max": 10221.354197710752,
+        "sink": 1
+      }
+    ]
+  },
+  "firefox-desktop-upstream": {
+    "label": "firefox-desktop",
+    "mode": "upstream",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:161.0) Gecko/20100101 Firefox/161.0",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 16601.5625,
+        "min": 5859.375,
+        "max": 187500,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 177734.375,
+        "min": 6835.9375,
+        "max": 2965820.3125,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 7812.5,
+        "min": 5859.375,
+        "max": 157226.5625,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 15625,
+        "min": 5859.375,
+        "max": 160156.25,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 15136.71875,
+        "min": 7324.21875,
+        "max": 121093.75,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 13671.875,
+        "min": 6835.9375,
+        "max": 181640.625,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 164062.5,
+        "min": 28645.833333333332,
+        "max": 476562.5,
+        "sink": 1
+      }
+    ]
+  },
+  "firefox-desktop-js-base": {
+    "label": "firefox-desktop",
+    "mode": "js-base",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:161.0) Gecko/20100101 Firefox/161.0",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 615.6589673913044,
+        "min": 233.5258152173913,
+        "max": 16622.792119565216,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 488.28125,
+        "min": 0,
+        "max": 1280273.4375,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 976.5625,
+        "min": 0,
+        "max": 3196289.0625,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 1953.125,
+        "min": 0,
+        "max": 22460.9375,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 976.5625,
+        "min": 0,
+        "max": 12695.3125,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 976.5625,
+        "min": 0,
+        "max": 1953.125,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 6770.833333333333,
+        "min": 4687.5,
+        "max": 360937.5,
+        "sink": 1
+      }
+    ]
+  },
+  "ios-native-base": {
+    "label": "ios",
+    "mode": "native-base",
+    "userAgent": "3.14.0-315.3.beta (beta) (Thu Oct 22 14:42:43 2026 -0700) on \"ios_arm64\"",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 23.02564538043478,
+        "min": 22.93648097826087,
+        "max": 23.140285326086957,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 55.650111607142854,
+        "min": 55.555943080357146,
+        "max": 56.703404017857146,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 24.251057330827066,
+        "min": 23.6328125,
+        "max": 24.703359962406015,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 65.00771604938272,
+        "min": 63.999003343621396,
+        "max": 69.21537422839506,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 26.02626682300163,
+        "min": 25.159627345024468,
+        "max": 27.78662826264274,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 63.73886234504132,
+        "min": 62.21348786157025,
+        "max": 63.95677298553719,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 203.26611247947454,
+        "min": 196.86473727422003,
+        "max": 206.0370484400657,
+        "sink": 1
+      }
+    ]
+  },
+  "firefox-android-js-opt": {
+    "label": "firefox-android",
+    "mode": "js-opt",
+    "userAgent": "Mozilla/5.0 (Android 17; Mobile; rv:160.0) Gecko/160.0 Firefox/160.0",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 83.70535714285714,
+        "min": 78.125,
+        "max": 89.28571428571429,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 146.02803738317758,
+        "min": 136.90128504672896,
+        "max": 146.02803738317758,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 94.12650602409639,
+        "min": 88.24359939759036,
+        "max": 94.12650602409639,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 153.18627450980392,
+        "min": 143.6121323529412,
+        "max": 162.76041666666666,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 95.85889570552148,
+        "min": 95.85889570552148,
+        "max": 101.85007668711657,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 161.08247422680412,
+        "min": 151.01481958762886,
+        "max": 161.08247422680412,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 1126.126126126126,
+        "min": 1055.7432432432433,
+        "max": 1126.126126126126,
+        "sink": 1
+      }
+    ]
+  },
+  "android-native-opt": {
+    "label": "android",
+    "mode": "native-opt",
+    "userAgent": "3.14.0-315.3.beta (beta) (Thu Oct 22 14:42:43 2026 -0700) on \"android_arm64\"",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 54.6788578539823,
+        "min": 53.568342090707965,
+        "max": 54.72638965707964,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 131.53230042016807,
+        "min": 130.77731092436974,
+        "max": 132.1313681722689,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 58.6884911380597,
+        "min": 58.43341884328358,
+        "max": 59.10753847947761,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 137.9459347345133,
+        "min": 137.41876382743362,
+        "max": 142.25836559734512,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 63.151041666666664,
+        "min": 62.77453564257028,
+        "max": 65.99444653614458,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 145.67364386792454,
+        "min": 145.40647110849056,
+        "max": 151.29348466981133,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 368.05037313432837,
+        "min": 361.5904850746269,
+        "max": 381.5764925373134,
+        "sink": 1
+      }
+    ]
+  },
+  "safari-desktop-wasm-base": {
+    "label": "safari-desktop",
+    "mode": "wasm-base",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Safari/605.1.15",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 56.40794223826715,
+        "min": 52.882445848375454,
+        "max": 74.03542418772564,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 212.2961956521739,
+        "min": 212.2961956521739,
+        "max": 212.2961956521739,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 61.03515625,
+        "min": 57.220458984375,
+        "max": 61.03515625,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 226.44927536231884,
+        "min": 212.2961956521739,
+        "max": 283.06159420289856,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 57.220458984375,
+        "min": 57.220458984375,
+        "max": 102.996826171875,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 221.94602272727272,
+        "min": 207.14962121212122,
+        "max": 281.1316287878788,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 394.57070707070704,
+        "min": 368.26599326599325,
+        "max": 447.1801346801347,
+        "sink": 1
+      }
+    ]
+  },
+  "chrome-desktop-wasm-base": {
+    "label": "chrome-desktop",
+    "mode": "wasm-base",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 63.139816810344826,
+        "min": 58.930495689655174,
+        "max": 69.03286637931035,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 215.93034771126761,
+        "min": 213.19322183098592,
+        "max": 226.9476232394366,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 60.74680118110236,
+        "min": 59.97785433070866,
+        "max": 61.13511934055118,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 211.37895976027397,
+        "min": 206.0279323630137,
+        "max": 224.75652825342465,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 63.03302415338646,
+        "min": 59.92047435258964,
+        "max": 64.58151767928287,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 221.81919642857142,
+        "min": 219.04296875,
+        "max": 238.56026785714286,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 341.6545189504373,
+        "min": 318.8775510204082,
+        "max": 359.8988702623907,
+        "sink": 1
+      }
+    ]
+  },
+  "chrome-desktop-wasm-opt": {
+    "label": "chrome-desktop",
+    "mode": "wasm-opt",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 47.782874617737,
+        "min": 46.889932148318046,
+        "max": 49.57174598623853,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 213.7115036231884,
+        "min": 210.8808876811594,
+        "max": 217.94327445652175,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 51.700367647058826,
+        "min": 51.024545847750865,
+        "max": 52.714100346020764,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 225.47104779411765,
+        "min": 221.1770450367647,
+        "max": 234.10213694852942,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 58.59375,
+        "min": 58.20695465686274,
+        "max": 59.35968137254902,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 225.47104779411765,
+        "min": 224.02056525735293,
+        "max": 226.89280790441177,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 265.0669642857143,
+        "min": 252.85993303571428,
+        "max": 270.29854910714283,
+        "sink": 1
+      }
+    ]
+  },
+  "safari-desktop-upstream": {
+    "label": "safari-desktop",
+    "mode": "upstream",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Safari/605.1.15",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 651.0416666666666,
+        "min": 651.0416666666666,
+        "max": 697.5446428571429,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 919.1176470588235,
+        "min": 861.6727941176471,
+        "max": 1436.1213235294117,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 710.2272727272727,
+        "min": 665.8380681818181,
+        "max": 976.5625,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 861.6727941176471,
+        "min": 804.2279411764706,
+        "max": 919.1176470588235,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 710.2272727272727,
+        "min": 665.8380681818181,
+        "max": 887.7840909090909,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 915.52734375,
+        "min": 854.4921875,
+        "max": 1525.87890625,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 3551.1363636363635,
+        "min": 3314.3939393939395,
+        "max": 3787.878787878788,
+        "sink": 1
+      }
+    ]
+  },
+  "firefox-android-wasm-opt": {
+    "label": "firefox-android",
+    "mode": "wasm-opt",
+    "userAgent": "Mozilla/5.0 (Android 17; Mobile; rv:160.0) Gecko/160.0 Firefox/160.0",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 110.2570564516129,
+        "min": 102.38155241935483,
+        "max": 118.13256048387096,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 459.55882352941177,
+        "min": 430.83639705882354,
+        "max": 488.28125,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 121.12403100775194,
+        "min": 113.55377906976744,
+        "max": 128.69428294573643,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 488.28125,
+        "min": 457.763671875,
+        "max": 518.798828125,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 132.41525423728814,
+        "min": 115.86334745762711,
+        "max": 140.69120762711864,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 488.28125,
+        "min": 457.763671875,
+        "max": 549.31640625,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 723.3796296296297,
+        "min": 626.929012345679,
+        "max": 1060.9567901234568,
+        "sink": 1
+      }
+    ]
+  },
+  "safari-desktop-wasm-opt": {
+    "label": "safari-desktop",
+    "mode": "wasm-opt",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Safari/605.1.15",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 55.21201413427562,
+        "min": 51.761263250883395,
+        "max": 93.17027385159011,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 240.3846153846154,
+        "min": 225.36057692307693,
+        "max": 420.6730769230769,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 63.41314935064935,
+        "min": 63.41314935064935,
+        "max": 84.55086580086581,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 235.7219827586207,
+        "min": 218.88469827586206,
+        "max": 370.42025862068965,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 72.51701732673267,
+        "min": 67.6825495049505,
+        "max": 82.18595297029702,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 260.4166666666667,
+        "min": 244.140625,
+        "max": 341.796875,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 337.57716049382714,
+        "min": 337.57716049382714,
+        "max": 409.9151234567901,
+        "sink": 1
+      }
+    ]
+  },
+  "firefox-android-wasm-base": {
+    "label": "firefox-android",
+    "mode": "wasm-base",
+    "userAgent": "Mozilla/5.0 (Android 17; Mobile; rv:160.0) Gecko/160.0 Firefox/160.0",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 130.20833333333334,
+        "min": 120.9077380952381,
+        "max": 139.50892857142858,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 473.4848484848485,
+        "min": 443.89204545454544,
+        "max": 503.0776515151515,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 129.13223140495867,
+        "min": 121.06146694214875,
+        "max": 137.2029958677686,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 457.763671875,
+        "min": 457.763671875,
+        "max": 518.798828125,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 131.30252100840337,
+        "min": 123.09611344537815,
+        "max": 131.30252100840337,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 488.28125,
+        "min": 457.763671875,
+        "max": 518.798828125,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 834.9236641221374,
+        "min": 775.2862595419847,
+        "max": 894.5610687022901,
+        "sink": 1
+      }
+    ]
+  },
+  "macos-native-base": {
+    "label": "macos",
+    "mode": "native-base",
+    "userAgent": "3.14.0-315.3.beta (beta) (Thu Oct 22 14:42:43 2026 -0700) on \"macos_arm64\"",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 48.57362689393939,
+        "min": 43.36529356060606,
+        "max": 73.48780776515152,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 122.94330018939394,
+        "min": 112.31208570075758,
+        "max": 134.9135890151515,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 52.63244423400673,
+        "min": 48.469723274410775,
+        "max": 56.035616582491585,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 132.91181144067798,
+        "min": 120.1420153601695,
+        "max": 149.364406779661,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 55.698056764240505,
+        "min": 51.89997033227848,
+        "max": 59.02022349683544,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 137.39809782608697,
+        "min": 120.08322010869566,
+        "max": 151.34171195652175,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 387.64072204968943,
+        "min": 364.20322204968943,
+        "max": 406.0316381987578,
+        "sink": 1
+      }
+    ]
+  },
+  "firefox-android-upstream": {
+    "label": "firefox-android",
+    "mode": "upstream",
+    "userAgent": "Mozilla/5.0 (Android 17; Mobile; rv:160.0) Gecko/160.0 Firefox/160.0",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 2539.0625,
+        "min": 2148.4375,
+        "max": 2539.0625,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 2604.1666666666665,
+        "min": 2604.1666666666665,
+        "max": 2766.9270833333335,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 2604.1666666666665,
+        "min": 2441.40625,
+        "max": 2766.9270833333335,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 2604.1666666666665,
+        "min": 2604.1666666666665,
+        "max": 2766.9270833333335,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 2604.1666666666665,
+        "min": 2604.1666666666665,
+        "max": 2604.1666666666665,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 2766.9270833333335,
+        "min": 2604.1666666666665,
+        "max": 3092.4479166666665,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 12500,
+        "min": 11718.75,
+        "max": 12500,
+        "sink": 1
+      }
+    ]
+  },
+  "macos-native-opt": {
+    "label": "macos",
+    "mode": "native-opt",
+    "userAgent": "3.14.0-315.3.beta (beta) (Thu Oct 22 14:42:43 2026 -0700) on \"macos_arm64\"",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 35.87510850694444,
+        "min": 34.10056785300926,
+        "max": 39.132577401620374,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 115.42528195488721,
+        "min": 109.86695253759399,
+        "max": 135.85232612781954,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 46.83240848909657,
+        "min": 41.627117406542055,
+        "max": 49.32401187694704,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 124.54993206521739,
+        "min": 115.74388586956522,
+        "max": 140.47214673913044,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 50.86155941611842,
+        "min": 47.70700555098684,
+        "max": 53.3800627055921,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 136.84192004504504,
+        "min": 124.90322353603604,
+        "max": 152.86282376126127,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 329.07135953608247,
+        "min": 316.6277384020619,
+        "max": 350.15302835051546,
+        "sink": 1
+      }
+    ]
+  },
+  "chrome-desktop-upstream": {
+    "label": "chrome-desktop",
+    "mode": "upstream",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 1420.4545454545455,
+        "min": 1411.5767130120234,
+        "max": 1438.2102103395896,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 1503.9062593132257,
+        "min": 1455.0781343132257,
+        "max": 1572.2656156867743,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 1456.7057369276881,
+        "min": 1326.4974113553762,
+        "max": 1497.3958410943549,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 1552.734337747097,
+        "min": 1494.1406436264515,
+        "max": 1591.7968936264515,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 1342.7734375,
+        "min": 1245.1171642169356,
+        "max": 1383.4635416666667,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 1582.0312779396772,
+        "min": 1552.7343843132257,
+        "max": 1611.328125,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 6015.625037252903,
+        "min": 5742.187425494194,
+        "max": 6093.750149011612,
+        "sink": 1
+      }
+    ]
+  },
+  "chrome-desktop-js-opt": {
+    "label": "chrome-desktop",
+    "mode": "js-opt",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 23.09487297140649,
+        "min": 21.736439818392583,
+        "max": 23.245809988408038,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 47.62804410762943,
+        "min": 44.174152758855584,
+        "max": 49.75945163487739,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 29.1887684501845,
+        "min": 29.006789091328415,
+        "max": 29.549123616236162,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 52.68739261168385,
+        "min": 50.33827319587629,
+        "max": 54.70427942439863,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 34.492273730684325,
+        "min": 33.845543598233995,
+        "max": 34.92342715231788,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 55.750119731800766,
+        "min": 55.37595785440613,
+        "max": 58.743414750957854,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 391.7910447761194,
+        "min": 363.78264925373134,
+        "max": 447.73787313432837,
+        "sink": 1
+      }
+    ]
+  },
+  "firefox-desktop-wasm-opt": {
+    "label": "firefox-desktop",
+    "mode": "wasm-opt",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:161.0) Gecko/20100101 Firefox/161.0",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 976.5625,
+        "min": 0,
+        "max": 62500,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 4882.8125,
+        "min": 976.5625,
+        "max": 31250,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 2929.6875,
+        "min": 488.28125,
+        "max": 26855.46875,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 5859.375,
+        "min": 1464.84375,
+        "max": 40527.34375,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 1813.6160714285713,
+        "min": 976.5625,
+        "max": 6277.901785714285,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 5859.375,
+        "min": 976.5625,
+        "max": 15625,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 10044.642857142857,
+        "min": 4464.285714285715,
+        "max": 23437.5,
+        "sink": 1
+      }
+    ]
+  },
+  "safari-desktop-js-opt": {
+    "label": "safari-desktop",
+    "mode": "js-opt",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Safari/605.1.15",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 20.516018907563026,
+        "min": 19.14828431372549,
+        "max": 28.722426470588236,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 33.9870939675174,
+        "min": 33.9870939675174,
+        "max": 47.58193155452436,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 22.194602272727273,
+        "min": 20.807439630681817,
+        "max": 22.194602272727273,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 49.6031746031746,
+        "min": 49.6031746031746,
+        "max": 65.10416666666667,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 24.45226917057903,
+        "min": 22.92400234741784,
+        "max": 27.508802816901408,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 50.566343042071196,
+        "min": 47.40594660194175,
+        "max": 53.72673948220065,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 434.02777777777777,
+        "min": 405.0925925925926,
+        "max": 462.962962962963,
+        "sink": 1
+      }
+    ]
+  },
+  "firefox-android-js-base": {
+    "label": "firefox-android",
+    "mode": "js-base",
+    "userAgent": "Mozilla/5.0 (Android 17; Mobile; rv:160.0) Gecko/160.0 Firefox/160.0",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 97.65625,
+        "min": 91.552734375,
+        "max": 97.65625,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 154.7029702970297,
+        "min": 145.03403465346534,
+        "max": 154.7029702970297,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 95.85889570552148,
+        "min": 89.86771472392638,
+        "max": 95.85889570552148,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 154.7029702970297,
+        "min": 145.03403465346534,
+        "max": 164.37190594059405,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 95.85889570552148,
+        "min": 89.86771472392638,
+        "max": 95.85889570552148,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 156.25,
+        "min": 146.484375,
+        "max": 166.015625,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 1183.7121212121212,
+        "min": 1104.79797979798,
+        "max": 1262.6262626262626,
+        "sink": 1
+      }
+    ]
+  },
+  "ios-native-opt": {
+    "label": "ios",
+    "mode": "native-opt",
+    "userAgent": "3.14.0-315.3.beta (beta) (Thu Oct 22 14:42:43 2026 -0700) on \"ios_arm64\"",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 22.85656297063253,
+        "min": 22.243269954819276,
+        "max": 23.721350244728917,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 59.841987781954884,
+        "min": 58.010015272556394,
+        "max": 62.23933858082707,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 25.164764455074874,
+        "min": 24.873908069883527,
+        "max": 25.964213290349416,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 66.33311536343612,
+        "min": 65.35225082599119,
+        "max": 68.47553001101322,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 28.21219941016334,
+        "min": 27.72657667876588,
+        "max": 29.86579798094374,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 67.9670442139738,
+        "min": 66.9990106441048,
+        "max": 72.69633597161572,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 186.65005588673623,
+        "min": 185.27617362146052,
+        "max": 196.70966840536514,
+        "sink": 1
+      }
+    ]
+  },
+  "chrome-android-wasm-base": {
+    "label": "chrome-android",
+    "mode": "wasm-base",
+    "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 71.20768229166667,
+        "min": 68.15592447916667,
+        "max": 78.32845052083333,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 254.5626280737705,
+        "min": 241.7232325819672,
+        "max": 264.15215163934425,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 71.27980598341232,
+        "min": 69.42387440758294,
+        "max": 74.0521327014218,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 264.32852909482756,
+        "min": 252.5592672413793,
+        "max": 271.09711745689657,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 73.59601449275362,
+        "min": 70.76539855072464,
+        "max": 76.43134812801932,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 258.20974576271186,
+        "min": 254.89936440677965,
+        "max": 271.4512711864407,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 435.8905579399142,
+        "min": 422.4785407725322,
+        "max": 459.39511802575106,
+        "sink": 1
+      }
+    ]
+  },
+  "chrome-android-js-base": {
+    "label": "chrome-android",
+    "mode": "js-base",
+    "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 51.84659090909091,
+        "min": 51.49147727272727,
+        "max": 52.20170454545455,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 79.1529605263158,
+        "min": 78.125,
+        "max": 84.29276315789474,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 51.777474832214764,
+        "min": 51.44976929530201,
+        "max": 52.10518036912752,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 80.0378543814433,
+        "min": 79.53447164948453,
+        "max": 80.54123711340206,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 52.635063559322035,
+        "min": 52.30402542372882,
+        "max": 55.2833686440678,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 80.27241492146597,
+        "min": 80.27241492146597,
+        "max": 81.29499345549738,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 792.4107142857143,
+        "min": 781.25,
+        "max": 831.4732142857143,
+        "sink": 1
+      }
+    ]
+  },
+  "firefox-desktop-js-opt": {
+    "label": "firefox-desktop",
+    "mode": "js-opt",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:161.0) Gecko/20100101 Firefox/161.0",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 5859.375,
+        "min": 0,
+        "max": 56640.625,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 1148.8970588235295,
+        "min": 402.1139705882353,
+        "max": 55549.17279411765,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 804.2279411764706,
+        "min": 172.33455882352942,
+        "max": 10742.1875,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 520.8333333333334,
+        "min": 260.4166666666667,
+        "max": 2018.2291666666667,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 394.780585106383,
+        "min": 290.8909574468085,
+        "max": 5838.597074468085,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 3320.3125,
+        "min": 195.3125,
+        "max": 33203.125,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 7812.5,
+        "min": 2604.1666666666665,
+        "max": 111979.16666666667,
+        "sink": 1
+      }
+    ]
+  },
+  "android-native-base": {
+    "label": "android",
+    "mode": "native-base",
+    "userAgent": "3.14.0-315.3.beta (beta) (Thu Oct 22 14:42:43 2026 -0700) on \"android_arm64\"",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 66.36916534810126,
+        "min": 62.32693829113924,
+        "max": 72.21617879746836,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 141.55757319819818,
+        "min": 139.9123733108108,
+        "max": 143.29954954954954,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 61.623008578431374,
+        "min": 61.040900735294116,
+        "max": 61.93704044117647,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 142.3916903409091,
+        "min": 140.5450994318182,
+        "max": 143.9630681818182,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 62.6906436752988,
+        "min": 61.959194472111555,
+        "max": 63.27035607569721,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 143.96158854166666,
+        "min": 142.822265625,
+        "max": 144.82060185185185,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 411.88226744186045,
+        "min": 410.16922757475083,
+        "max": 414.63351328903656,
+        "sink": 1
+      }
+    ]
+  },
+  "chrome-android-wasm-opt": {
+    "label": "chrome-android",
+    "mode": "wasm-opt",
+    "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 66.84238470873787,
+        "min": 64.94614684466019,
+        "max": 69.20794144417475,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 302.734375,
+        "min": 300.80078125,
+        "max": 316.42578125,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 77.0970394736842,
+        "min": 72.98519736842105,
+        "max": 78.11986019736842,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 321.4314778645833,
+        "min": 311.279296875,
+        "max": 333.67919921875,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 83.08874309392266,
+        "min": 81.4701312154696,
+        "max": 86.8655041436464,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 336.6023936170213,
+        "min": 313.7466755319149,
+        "max": 357.3595412234043,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 367.30410447761193,
+        "min": 355.6145055970149,
+        "max": 416.89015858208955,
+        "sink": 1
+      }
+    ]
+  },
+  "safari-desktop-js-base": {
+    "label": "safari-desktop",
+    "mode": "js-base",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Safari/605.1.15",
+    "lines": [
+      {
+        "case": "move.1.listeners.1",
+        "ns": 30.931843891402714,
+        "min": 28.722426470588236,
+        "max": 46.397765837104075,
+        "sink": 1
+      },
+      {
+        "case": "move.1.listeners.8",
+        "ns": 80.54123711340206,
+        "min": 75.50740979381443,
+        "max": 90.60889175257732,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.1",
+        "ns": 30.46158256880734,
+        "min": 28.6697247706422,
+        "max": 37.62901376146789,
+        "sink": 1
+      },
+      {
+        "case": "move.2.listeners.8",
+        "ns": 78.33389037433155,
+        "min": 78.33389037433155,
+        "max": 83.55614973262033,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.1",
+        "ns": 29.990403071017276,
+        "min": 28.116002879078696,
+        "max": 29.990403071017276,
+        "sink": 1
+      },
+      {
+        "case": "move.10.listeners.8",
+        "ns": 77.35148514851485,
+        "min": 72.51701732673267,
+        "max": 82.18595297029702,
+        "sink": 1
+      },
+      {
+        "case": "lifecycle",
+        "ns": 486.1111111111111,
+        "min": 451.3888888888889,
+        "max": 590.2777777777778,
+        "sink": 1
+      }
+    ]
+  }
+}

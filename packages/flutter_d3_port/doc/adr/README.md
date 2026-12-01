@@ -38,4 +38,5 @@ The list below comes from the header of each ADR (`dart run tool/adr_index.dart`
 - [0033](0033-polygon-native-forms.md) Polygon geometry with native double records: accepted.
 - [0034](0034-force-native-forms.md) Native forms of d3-force: accepted.
 - [0035](0035-zoom-native-forms.md) Native forms of d3-zoom: accepted.
+- [0038](0038-drag-native-forms.md) Native forms of d3-drag: accepted.
 <!-- adr-index:end -->

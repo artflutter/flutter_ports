@@ -2122,3 +2122,14 @@ retain only the upstream Mike Bostock notice. `apps/d3_demo?tab=polygon` caches
 geometry on vertex edits and computes only containment on hover; its canvas is
 repaint-only and its readout uses a narrow listener. `tool/check_polygon_pin.py`
 runs beside the existing shell checker in Melos and CI; no shell file is changed.
+
+## d3-drag
+
+`packages/flutter_d3_drag_port` ports d3-drag 3.0.0 (D3 ADR 0038, version 0.1.0).
+`d3_drag.dart` is pure Dart, depending on typed `Dispatch<DragEvent<T>>`.
+`flutter_d3_drag_port.dart` adds `D3DragController<T>` and
+`D3DragGestureDetector<T>`. The click-distance threshold suppresses the associated
+click, never start or drag events. Pointer IDs and per-gesture dispatch are retained.
+The demo `?tab=drag` uses a repaint-only canvas, flat coordinate buffers and a
+narrow readout. `tool/check_drag_pin.py` runs beside the existing shell checker;
+this port adds and edits no shell files. License and REUSE retain only upstream.

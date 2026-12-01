@@ -107,24 +107,6 @@ sources:
       - source: test/
         dart: packages/flutter_d3_port/test/specs/d3-brush/
 
-  - header: d3-drag
-    version: "v3.0.0"
-    version_source: the newest release tag in the range "3" of the d3 v7.9.0 package.json:46 on 2026-10-20. The d3 v7.9.0 yarn.lock:980-981 also locks 3.0.0.
-    url: https://github.com/d3/d3-drag
-    language: js
-    spdx: ISC
-    holder: Mike Bostock
-    pin:
-      kind: submodule
-      path: third_party/d3-drag
-      ref: "v3.0.0"
-      commit: 1b88d8a2d69fca86d4d90a8329987693b79ec506
-    targets:
-      - source: src/
-        dart: packages/flutter_d3_port/lib/src/d3-drag/
-      - source: test/
-        dart: packages/flutter_d3_port/test/specs/d3-drag/
-
   - header: d3-fetch
     version: "v3.0.1"
     version_source: the newest release tag in the range "3" of the d3 v7.9.0 package.json:49 on 2026-10-20. The d3 v7.9.0 yarn.lock:1002-1003 also locks 3.0.1.

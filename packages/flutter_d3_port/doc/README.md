@@ -210,3 +210,9 @@ The bundle also exports [flutter_d3_force_port](../../flutter_d3_force_port): th
 The bundle exports `flutter_d3_polygon_port`: the five d3-polygon 3.0.1 geometry
 operations with `PolygonPoint` double records and zero runtime dependencies
 (D3 ADR 0033). The demo includes a Polygon tab with draggable vertices.
+
+The bundle exports `flutter_d3_drag_port` (D3 ADR 0038): typed `DragBehavior<T>`,
+immutable `DragEvent<T>`, subject offsets, concurrent pointers and gesture-local
+dispatch. The standalone Flutter library adds `D3DragController<T>` and
+`D3DragGestureDetector<T>`. All six source modules and the upstream export test
+are ported; native tests and Node reference traces cover the DOM-free adaptation.

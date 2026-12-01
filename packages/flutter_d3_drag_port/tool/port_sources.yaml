@@ -1,0 +1,28 @@
+marker: d3-drag
+
+sources:
+  - header: d3-drag
+    version: "v3.0.0"
+    version_source: d3DragVersion in packages/flutter_d3_drag_port/lib/src/upstream.dart
+    url: https://github.com/d3/d3-drag
+    language: js
+    spdx: ISC
+    holder: Mike Bostock
+    pin:
+      kind: submodule
+      path: third_party/d3-drag
+      ref: "v3.0.0"
+      commit: 1b88d8a2d69fca86d4d90a8329987693b79ec506
+    targets:
+      - source: src/
+        dart: packages/flutter_d3_drag_port/lib/src/
+      - source: test/
+        dart: packages/flutter_d3_drag_port/test/
+    files:
+      - src/constant.js
+      - src/drag.js
+      - src/event.js
+      - src/index.js
+      - src/nodrag.js
+      - src/noevent.js
+      - test/export-test.js

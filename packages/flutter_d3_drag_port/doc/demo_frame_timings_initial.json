@@ -1,0 +1,18 @@
+{
+  "probe": "d3-drag-two-pointer",
+  "frames": 608,
+  "build": {
+    "p50_us": 540,
+    "p95_us": 631,
+    "max_us": 3018,
+    "over_8333_us": 0,
+    "over_16667_us": 0
+  },
+  "raster": {
+    "p50_us": 505,
+    "p95_us": 561,
+    "max_us": 807,
+    "over_8333_us": 0,
+    "over_16667_us": 0
+  }
+}

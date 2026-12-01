@@ -14,6 +14,7 @@ export 'package:flutter_d3_color_port/flutter_d3_color_port.dart';
 export 'package:flutter_d3_contour_port/flutter_d3_contour_port.dart';
 export 'package:flutter_d3_delaunay_port/flutter_d3_delaunay_port.dart';
 export 'package:flutter_d3_dispatch_port/d3_dispatch.dart';
+export 'package:flutter_d3_drag_port/flutter_d3_drag_port.dart';
 export 'package:flutter_d3_dsv_port/flutter_d3_dsv_port.dart';
 export 'package:flutter_d3_ease_port/flutter_d3_ease_port.dart';
 export 'package:flutter_d3_force_port/flutter_d3_force_port.dart';

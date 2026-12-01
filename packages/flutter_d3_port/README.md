@@ -55,3 +55,9 @@ The bundle also exports [flutter_d3_zoom_port](../flutter_d3_zoom_port): immutab
 `ZoomTransform`, typed `ZoomBehavior` / `ZoomController` with `interpolateZoom`
 flights, `rescaleX`/`rescaleY` scale helpers, `Matrix4` conversion,
 `D3ZoomController`, and `D3ZoomView` (D3 ADR 0035).
+
+The bundle exports `flutter_d3_drag_port` (D3 ADR 0038): typed `DragBehavior<T>`,
+immutable `DragEvent<T>`, subject offsets, concurrent pointers and gesture-local
+dispatch. The standalone Flutter library adds `D3DragController<T>` and
+`D3DragGestureDetector<T>`. All six source modules and the upstream export test
+are ported; native tests and Node reference traces cover the DOM-free adaptation.

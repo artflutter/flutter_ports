@@ -1,0 +1,25 @@
+name: flutter_d3_drag_port
+description: >-
+  Fully typed native Dart and Flutter port of d3-drag 3.0.0, with concurrent
+  pointer gestures, subject offsets, isolated event dispatch, and click suppression.
+version: 0.1.0
+repository: https://github.com/artflutter/flutter_ports/tree/main/packages/flutter_d3_drag_port
+issue_tracker: https://github.com/artflutter/flutter_ports/issues
+topics:
+  - d3
+  - drag
+  - gestures
+  - visualization
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+resolution: workspace
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_d3_dispatch_port: ^0.1.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  test: ^1.32.0
+  very_good_analysis: ^11.0.0
