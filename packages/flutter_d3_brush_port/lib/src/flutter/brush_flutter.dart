@@ -4,11 +4,15 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_d3_brush_port/d3_brush.dart';
 
 /// Owns a pure brush and exposes immutable selection values to Flutter.
+///
+/// View lifecycle notifications during build wait until the frame ends.
+/// The underlying behavior's event listeners remain synchronous.
 final class D3BrushController({BrushBehavior? behavior})
     extends ChangeNotifier
     implements ValueListenable<BrushSelection?> {
@@ -20,10 +24,28 @@ final class D3BrushController({BrushBehavior? behavior})
   /// The pure Dart state machine.
   final BrushBehavior behavior = behavior ?? brush();
 
+  WidgetsBinding? _binding;
+  bool _notificationPending = false;
+  bool _disposed = false;
+
   @override
   BrushSelection? get value => behavior.selection;
 
-  void _changed(BrushEvent event) => notifyListeners();
+  void _changed(BrushEvent event) {
+    if (_disposed) return;
+    final binding = _binding;
+    if (binding != null &&
+        binding.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      if (_notificationPending) return;
+      _notificationPending = true;
+      binding.addPostFrameCallback((_) {
+        _notificationPending = false;
+        if (!_disposed) notifyListeners();
+      });
+      return;
+    }
+    notifyListeners();
+  }
 
   /// Moves the brush programmatically.
   void move(BrushSelection? selection, {double duration = 0}) =>
@@ -34,6 +56,7 @@ final class D3BrushController({BrushBehavior? behavior})
 
   @override
   void dispose() {
+    _disposed = true;
     behavior
       ..onRemove('.flutter')
       ..dispose();
@@ -164,6 +187,13 @@ class const D3BrushView({
 class _D3BrushViewState() extends State<D3BrushView> {
   final FocusNode _focus = FocusNode();
   int? _pointer;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller._binding = WidgetsBinding.instance;
+  }
+
   BrushInput _input(PointerEvent e) => BrushInput(
     x: e.localPosition.dx,
     y: e.localPosition.dy,
@@ -177,6 +207,7 @@ class _D3BrushViewState() extends State<D3BrushView> {
   @override
   void didUpdateWidget(D3BrushView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    widget.controller._binding = WidgetsBinding.instance;
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.behavior.handlePointerCancel();
       _pointer = null;

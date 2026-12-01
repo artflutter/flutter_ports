@@ -12,6 +12,54 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/fake_clock.dart';
 
 void main() {
+  testWidgets('removing an active view preserves external readout listeners', (
+    tester,
+  ) async {
+    final controller = D3BrushController(
+      behavior: brush()..extent = const BrushExtent(0, 0, 100, 100),
+    );
+    final shown = ValueNotifier(true);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Column(
+          children: [
+            ValueListenableBuilder<bool>(
+              valueListenable: shown,
+              builder: (_, visible, _) => visible
+                  ? SizedBox(
+                      width: 100,
+                      height: 100,
+                      child: D3BrushView(
+                        controller: controller,
+                        child: const SizedBox.expand(),
+                      ),
+                    )
+                  : const SizedBox(),
+            ),
+            ValueListenableBuilder<BrushSelection?>(
+              valueListenable: controller,
+              builder: (_, value, _) =>
+                  Text(value == null ? 'empty' : 'selected'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(D3BrushView)),
+    );
+    await gesture.moveBy(const Offset(20, 20));
+    await tester.pump();
+    shown.value = false;
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(controller.behavior.isActive, isFalse);
+    await gesture.up();
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
+    shown.dispose();
+  });
   testWidgets('active brush modifiers do not reach parent shortcuts', (
     tester,
   ) async {
