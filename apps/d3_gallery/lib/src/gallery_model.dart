@@ -157,6 +157,10 @@ final class const GalleryChartEntry({
   /// Upstream Observable notebook path (e.g. `'@d3/bar-chart/2'`).
   required final String observablePath,
 
+  /// Asset path to the Dart source file of this chart, relative to the
+  /// `apps/d3_gallery` package (e.g. `'lib/src/charts/bar_chart.dart'`).
+  required final String sourceFile,
+
   /// Native D3 module ports used by this chart
   /// (e.g. `['d3-scale', 'd3-axis']`).
   required final List<String> modules,

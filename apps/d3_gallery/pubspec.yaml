@@ -35,6 +35,7 @@ dependencies:
   flutter_d3_timer_port: ^0.1.0
   flutter_d3_zoom_port: ^0.1.0
   material_ui: ^1.10.0
+  url_launcher: ^6.3.1
 
 dev_dependencies:
   flutter_test:
@@ -42,3 +43,6 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    # Each detail page loads its live Dart source from these files.
+    - lib/src/charts/

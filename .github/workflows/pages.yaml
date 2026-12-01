@@ -71,6 +71,7 @@ on:
       - apps/d3_demo/web/**
       - apps/d3_gallery/lib/**
       - apps/d3_gallery/pubspec.yaml
+      - apps/d3_gallery/tool/**
       - apps/d3_gallery/web/**
       - packages/flutter_chartjs_chart_sankey_port/lib/**
       - packages/flutter_chartjs_chart_sankey_port/pubspec.yaml
@@ -421,6 +422,10 @@ jobs:
           mkdir -p site/d3-gallery
           cp -R apps/d3_gallery/build/web site/d3-gallery/${{ matrix.channel }}
           flutter --version --machine > site/d3-gallery/${{ matrix.channel }}/flutter.json
+      - name: Pack the D3 Gallery charts for the DartPad links
+        if: matrix.channel == 'beta'
+        working-directory: apps/d3_gallery
+        run: dart tool/dartpad_archives.dart ../../site/d3-gallery/dartpad
       - uses: actions/upload-artifact@v7
         with:
           name: d3gallery-${{ matrix.channel }}

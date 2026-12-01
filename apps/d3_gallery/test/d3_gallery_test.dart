@@ -3,6 +3,9 @@
 import 'package:d3_gallery/main.dart';
 import 'package:d3_gallery/src/gallery_catalog.dart';
 import 'package:d3_gallery/src/gallery_model.dart';
+import 'package:d3_gallery/src/widgets/code_block.dart';
+import 'package:d3_gallery/src/widgets/code_toggle.dart';
+import 'package:d3_gallery/src/widgets/dartpad.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,6 +22,12 @@ void main() {
           reason: 'duplicate slug ${entry.slug}',
         );
         expect(entry.modules, isNotEmpty);
+        expect(entry.sourceFile, startsWith('lib/src/charts/'));
+        expect(entry.sourceFile, endsWith('.dart'));
+        expect(
+          dartPadUri(entry.sourceFile).toString(),
+          startsWith('https://dartpad.dev/?url='),
+        );
         expect(
           entry.observableUrl,
           startsWith('https://observablehq.com/@d3/'),
@@ -154,6 +163,53 @@ void main() {
     );
     await tester.tap(find.text('Step after'));
     await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
+  test('highlightDart produces styled spans in light and dark themes', () {
+    const sample = '// comment\nconst int count = 42;\nfinal s = "hi";';
+    final light = highlightDart(sample);
+    final dark = highlightDart(sample, brightness: Brightness.dark);
+    expect(light.map((s) => s.text).join(), equals(sample));
+    expect(dark.map((s) => s.text).join(), equals(sample));
+    expect(light.any((s) => s.style?.color != null), isTrue);
+    expect(dark.any((s) => s.style?.color != null), isTrue);
+  });
+
+  testWidgets('CodeToggle expands live Dart source and shows DartPad button', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1100, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      D3GalleryApp(initialEntry: galleryEntryBySlug('bar-chart')),
+    );
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('bar-chart.dartpad')), findsOneWidget);
+    expect(find.text('Try in DartPad'), findsOneWidget);
+    expect(find.text('Observable'), findsOneWidget);
+    expect(find.text('Code'), findsOneWidget);
+
+    // Expand collapsible code panel.
+    await tester.ensureVisible(find.byKey(const ValueKey('bar-chart.code')));
+    await tester.tap(find.byKey(const ValueKey('bar-chart.code')));
+    await tester.pump();
+    expect(find.text('Hide code'), findsOneWidget);
+
+    // Wait for asset load + minimum skeleton duration and expand animation.
+    await tester.pump(CodeToggle.minLoading + const Duration(milliseconds: 50));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CodeBlock), findsOneWidget);
+    expect(find.byTooltip('Copy the code'), findsOneWidget);
+
+    // Collapse code panel again.
+    await tester.tap(find.byKey(const ValueKey('bar-chart.code')));
+    await tester.pumpAndSettle();
+    expect(find.text('Code'), findsOneWidget);
+    expect(find.byType(CodeBlock), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

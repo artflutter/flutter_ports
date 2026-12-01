@@ -1,6 +1,8 @@
 // Original code, not ported from D3: shared chart frame for gallery examples.
 
 import 'package:d3_gallery/src/gallery_model.dart';
+import 'package:d3_gallery/src/widgets/code_toggle.dart';
+import 'package:d3_gallery/src/widgets/dartpad.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Consistent editorial layout shared by every visualization detail page.
@@ -112,11 +114,16 @@ class const GalleryChartScaffold({
                 ),
               ],
               const SizedBox(height: 16),
-              // Framed chart stage with RepaintBoundary so pointer moves and
-              // animations repaint only the canvas.
-              DecoratedBox(
+              // Framed chart stage with RepaintBoundary, followed by the
+              // collapsible CodeToggle bar and Try in DartPad / Observable
+              // links (matching apps/chartjs_docs).
+              Container(
+                clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   color: scheme.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                foregroundDecoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: scheme.outlineVariant),
                 ),
@@ -133,24 +140,33 @@ class const GalleryChartScaffold({
                           color: scheme.surfaceContainerLow.withValues(
                             alpha: 0.65,
                           ),
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(15),
-                          ),
                           border: Border(
                             bottom: BorderSide(color: scheme.outlineVariant),
                           ),
                         ),
                         child: r,
                       ),
-                    ClipRRect(
-                      borderRadius: readout == null
-                          ? BorderRadius.circular(15)
-                          : const BorderRadius.vertical(
-                              bottom: Radius.circular(15),
-                            ),
-                      child: SizedBox(
-                        height: chartHeight,
-                        child: RepaintBoundary(child: chart),
+                    SizedBox(
+                      height: chartHeight,
+                      child: RepaintBoundary(child: chart),
+                    ),
+                    CodeToggle(
+                      id: entry.slug,
+                      sourceFile: entry.sourceFile,
+                      trailing: Wrap(
+                        alignment: WrapAlignment.end,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          DartPadLink(
+                            entry.sourceFile,
+                            key: ValueKey('${entry.slug}.dartpad'),
+                          ),
+                          ExternalLinkButton(
+                            key: ValueKey('${entry.slug}.observable'),
+                            url: entry.observableUrl,
+                            label: 'Observable',
+                          ),
+                        ],
                       ),
                     ),
                   ],
