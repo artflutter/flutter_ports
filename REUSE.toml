@@ -533,3 +533,10 @@ path = "packages/flutter_d3_drag_port/**"
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2010-2021 Mike Bostock"
 SPDX-License-Identifier = "ISC"
+
+# The d3-fetch 3.0.1 port (ISC), upstream notice only (D3 ADR 0036).
+[[annotations]]
+path = "packages/flutter_d3_fetch_port/**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2016-2021 Mike Bostock"
+SPDX-License-Identifier = "ISC"

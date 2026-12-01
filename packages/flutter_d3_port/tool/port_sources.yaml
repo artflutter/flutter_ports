@@ -107,24 +107,6 @@ sources:
       - source: test/
         dart: packages/flutter_d3_port/test/specs/d3-brush/
 
-  - header: d3-fetch
-    version: "v3.0.1"
-    version_source: the newest release tag in the range "3" of the d3 v7.9.0 package.json:49 on 2026-10-20. The d3 v7.9.0 yarn.lock:1002-1003 also locks 3.0.1.
-    url: https://github.com/d3/d3-fetch
-    language: js
-    spdx: ISC
-    holder: Mike Bostock
-    pin:
-      kind: submodule
-      path: third_party/d3-fetch
-      ref: "v3.0.1"
-      commit: 20a0b61b87a55c88e6b83580c927523b5c0448fe
-    targets:
-      - source: src/
-        dart: packages/flutter_d3_port/lib/src/d3-fetch/
-      - source: test/
-        dart: packages/flutter_d3_port/test/specs/d3-fetch/
-
   - header: d3-selection
     version: "v3.0.0"
     version_source: the newest release tag in the range "3" of the d3 v7.9.0 package.json:61 on 2026-10-20. The d3 v7.9.0 yarn.lock:1086-1087 also locks 3.0.0.

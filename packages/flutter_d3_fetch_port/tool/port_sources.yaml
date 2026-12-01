@@ -1,0 +1,30 @@
+marker: d3-fetch
+
+sources:
+  - header: d3-fetch
+    version: "v3.0.1"
+    version_source: d3FetchVersion in packages/flutter_d3_fetch_port/lib/src/upstream.dart
+    url: https://github.com/d3/d3-fetch
+    language: js
+    spdx: ISC
+    holder: Mike Bostock
+    pin:
+      kind: submodule
+      path: third_party/d3-fetch
+      ref: "v3.0.1"
+      commit: 20a0b61b87a55c88e6b83580c927523b5c0448fe
+    targets:
+      - source: src/
+        dart: packages/flutter_d3_fetch_port/lib/src/
+      - source: test/
+        dart: packages/flutter_d3_fetch_port/test/
+    files:
+      - src/blob.js
+      - src/buffer.js
+      - src/dsv.js
+      - src/image.js
+      - src/index.js
+      - src/json.js
+      - src/text.js
+      - src/xml.js
+      - test/export-test.js

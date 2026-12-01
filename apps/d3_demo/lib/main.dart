@@ -12,6 +12,7 @@ import 'package:d3_demo/pages/dispatch_page.dart';
 import 'package:d3_demo/pages/drag_page.dart';
 import 'package:d3_demo/pages/dsv_page.dart';
 import 'package:d3_demo/pages/ease_page.dart';
+import 'package:d3_demo/pages/fetch_page.dart';
 import 'package:d3_demo/pages/force_page.dart';
 import 'package:d3_demo/pages/format_page.dart';
 import 'package:d3_demo/pages/geo_page.dart';
@@ -55,7 +56,8 @@ void main() {
     'polygon' => 22,
     'axis' => 23,
     'zoom' => 24,
-    'drag' => 25,
+    'fetch' => 25,
+    'drag' => 26,
     _ => 0,
   };
   runApp(D3DemoApp(initialTab: tab));
@@ -69,11 +71,11 @@ class const D3DemoApp({
   /// `11` = Delaunay, `12` = Time, `13` = Time Format, `14` = Random,
   /// `15` = Geo, `16` = DSV, `17` = Scale, `18` = Dispatch, `19` = Timer,
   /// `20` = Ease, `21` = Force, `22` = Polygon, `23` = Axis, `24` = Zoom,
-  /// `25` = Drag).
+  /// `25` = Fetch, `26` = Drag).
   final int initialTab = 0,
   super.key,
 }) extends StatefulWidget {
-  /// Creates the demo app starting on [initialTab] (`0..25`).
+  /// Creates the demo app starting on [initialTab] (`0..26`).
   this;
 
   @override
@@ -82,7 +84,7 @@ class const D3DemoApp({
 
 class _D3DemoAppState() extends State<D3DemoApp> {
   final GlobalKey _bodyKey = GlobalKey();
-  late int _index = widget.initialTab.clamp(0, 25);
+  late int _index = widget.initialTab.clamp(0, 26);
 
   // The pages that were shown once. The stack builds a page at its first
   // visit and keeps it after that.
@@ -130,6 +132,7 @@ class _D3DemoAppState() extends State<D3DemoApp> {
     ('Polygon', 'd3-polygon', Icons.polyline_outlined, Icons.polyline),
     ('Axis', 'd3-axis', Icons.straighten_outlined, Icons.straighten),
     ('Zoom', 'd3-zoom', Icons.zoom_in_outlined, Icons.zoom_in),
+    ('Fetch', 'd3-fetch', Icons.cloud_download_outlined, Icons.cloud_download),
     ('Drag', 'd3-drag', Icons.touch_app_outlined, Icons.touch_app),
   ];
 
@@ -159,6 +162,7 @@ class _D3DemoAppState() extends State<D3DemoApp> {
     PolygonDemoPage(),
     AxisDemoPage(),
     ZoomDemoPage(),
+    FetchDemoPage(),
     DragDemoPage(),
   ];
 

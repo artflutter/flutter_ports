@@ -61,3 +61,9 @@ immutable `DragEvent<T>`, subject offsets, concurrent pointers and gesture-local
 dispatch. The standalone Flutter library adds `D3DragController<T>` and
 `D3DragGestureDetector<T>`. All six source modules and the upstream export test
 are ported; native tests and Node reference traces cover the DOM-free adaptation.
+
+The bundle also exports [flutter_d3_fetch_port](../flutter_d3_fetch_port): pure-Dart
+typed HTTP data loaders (`text`, `buffer`/`bytes`, `blob`/`D3Blob`, `json`/`jsonAs`,
+`dsv`/`csv`/`tsv` + `*As`, `xml`/`html`/`svg`, `FetchRequestInit`, `FetchStatusException`)
+with injectable `http.Client`, plus Flutter `ui.Image` decoding and `AssetBundle`
+helpers (D3 ADR 0036).
