@@ -1,0 +1,428 @@
+// Original code, not ported from D3: Ridgeline plot example (@d3/ridgeline-plot).
+
+import 'dart:math' as math;
+
+import 'package:d3_gallery/src/gallery_model.dart';
+import 'package:d3_gallery/src/widgets/gallery_chart_frame.dart';
+import 'package:flutter_d3_axis_port/flutter_d3_axis_port.dart';
+import 'package:flutter_d3_scale_chromatic_port/flutter_d3_scale_chromatic_port.dart';
+import 'package:flutter_d3_scale_port/flutter_d3_scale_port.dart';
+import 'package:flutter_d3_shape_port/flutter_d3_shape_port.dart';
+import 'package:material_ui/material_ui.dart' hide Axis;
+
+final class const _CorridorProfile(
+  final String name,
+  final List<double> values,
+  final int peakHour,
+  final double peakValue,
+);
+
+const List<String> _corridorNames = [
+  'US-101 North',
+  'I-280 Skyline',
+  'I-80 Bay Bridge',
+  'I-880 Nimitz',
+  'SR-85 Foothill',
+  'SR-237 Bayshore',
+  'I-680 Sunol',
+  'I-580 Altamont',
+  'SR-92 San Mateo',
+  'SR-84 Dumbarton',
+  'SR-17 Los Gatos',
+  'SR-24 Caldecott',
+  'I-238 Castro',
+  'SR-4 Pittsburg',
+  'SR-87 Guadalupe',
+  'I-380 Airport',
+];
+
+const int _ridgeSamples = 72; // Every 20 minutes over 24 hours.
+
+List<_CorridorProfile> _buildCorridorProfiles() {
+  final profiles = <_CorridorProfile>[];
+  for (var s = 0; s < _corridorNames.length; s++) {
+    final amPeak = 7.4 + (s % 5) * 0.35;
+    final pmPeak = 16.8 + ((s * 3) % 5) * 0.38;
+    final midday = 12.2 + (s % 3) * 0.5;
+    final amAmp = 45.0 + (s % 4) * 18.0;
+    final pmAmp = 52.0 + ((s + 2) % 4) * 20.0;
+    final midAmp = 14.0 + (s % 3) * 7.0;
+
+    final values = <double>[];
+    var bestVal = 0.0;
+    var bestIdx = 0;
+    for (var i = 0; i < _ridgeSamples; i++) {
+      final hour = i * 24.0 / (_ridgeSamples - 1);
+      final g1 = amAmp * math.exp(-math.pow((hour - amPeak) / 1.75, 2));
+      final g2 = pmAmp * math.exp(-math.pow((hour - pmPeak) / 2.1, 2));
+      final g3 = midAmp * math.exp(-math.pow((hour - midday) / 3.4, 2));
+      final base = 4.0 + 3.0 * math.sin(hour * math.pi / 24);
+      final v = base + g1 + g2 + g3;
+      values.add(v);
+      if (v > bestVal) {
+        bestVal = v;
+        bestIdx = i;
+      }
+    }
+    final peakHour = (bestIdx * 24 / (_ridgeSamples - 1)).round().clamp(0, 23);
+    profiles.add(
+      _CorridorProfile(_corridorNames[s], values, peakHour, bestVal),
+    );
+  }
+  return profiles;
+}
+
+final List<_CorridorProfile> _corridorProfiles = _buildCorridorProfiles();
+final double _ridgeGlobalMax = _corridorProfiles
+    .expand((p) => p.values)
+    .reduce(math.max);
+
+/// Live miniature thumbnail for the Ridgeline plot gallery card.
+class const RidgelinePlotThumbnail({super.key}) extends StatelessWidget {
+  /// Creates a [RidgelinePlotThumbnail].
+  this;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return CustomPaint(
+      painter: _RidgelineThumbnailPainter(
+        fillColor: scheme.surfaceContainerHighest,
+        strokeColor: scheme.onSurface.withValues(alpha: 0.78),
+      ),
+    );
+  }
+}
+
+class _RidgelineThumbnailPainter({
+  required final Color fillColor,
+  required final Color strokeColor,
+}) extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    const padX = 10.0;
+    const padTop = 20.0;
+    const padBottom = 8.0;
+    final yBand = scaleBand<String>(
+      domain: _corridorNames,
+      range: [padTop, size.height - padBottom],
+    );
+    final x = scaleLinear(
+      domain: [0, _ridgeSamples - 1],
+      range: [padX, size.width - padX],
+    );
+    final z = scaleLinear(
+      domain: [0, _ridgeGlobalMax],
+      range: [0, -5.5 * yBand.step],
+    );
+
+    final areaGen = area<double>()
+      ..x = ((_, i, _) => x(i))
+      ..y0Const(0)
+      ..y1 = ((v, _, _) => z(v))
+      ..curve = curveBasis;
+    final lineGen = areaGen.lineY1();
+
+    final fillPaint = Paint()..color = fillColor;
+    final strokePaint = Paint()
+      ..color = strokeColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+
+    for (final profile in _corridorProfiles) {
+      final baseline = yBand(profile.name)! + yBand.bandwidth;
+      canvas
+        ..save()
+        ..translate(0, baseline)
+        ..drawPath(areaGen.toUiPath(profile.values), fillPaint)
+        ..drawPath(lineGen.toUiPath(profile.values), strokePaint)
+        ..restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _RidgelineThumbnailPainter oldDelegate) =>
+      fillColor != oldDelegate.fillColor ||
+      strokeColor != oldDelegate.strokeColor;
+}
+
+/// Interactive overlapping Ridgeline / Joy plot (`@d3/ridgeline-plot`).
+class const RidgelinePlotPage({
+  /// Catalog entry metadata.
+  required final GalleryChartEntry entry,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a [RidgelinePlotPage].
+  this;
+
+  @override
+  State<RidgelinePlotPage> createState() => _RidgelinePlotPageState();
+}
+
+class _RidgelinePlotPageState() extends State<RidgelinePlotPage> {
+  double _overlap = 6.5;
+  bool _colorByIndex = false;
+  final ValueNotifier<int?> _hoveredRow = ValueNotifier<int?>(null);
+  final AxisPaintCache _axisCache = AxisPaintCache();
+
+  @override
+  void dispose() {
+    _hoveredRow.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return GalleryChartScaffold(
+      entry: widget.entry,
+      chartHeight: 520,
+      controls: Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Overlap ${_overlap.toStringAsFixed(1)}×',
+                style: Theme.of(context).textTheme.labelLarge
+                    ?.copyWith(fontWeight: FontWeight.w600),
+              ),
+              SizedBox(
+                width: 170,
+                child: Slider(
+                  value: _overlap,
+                  min: 1.5,
+                  max: 11,
+                  divisions: 19,
+                  onChanged: (v) => setState(() => _overlap = v),
+                ),
+              ),
+            ],
+          ),
+          FilterChip(
+            label: const Text('Color by corridor'),
+            selected: _colorByIndex,
+            onSelected: (v) => setState(() => _colorByIndex = v),
+          ),
+        ],
+      ),
+      readout: ValueListenableBuilder<int?>(
+        valueListenable: _hoveredRow,
+        builder: (context, rowIdx, _) {
+          if (rowIdx == null) {
+            return Text(
+              'Hover any corridor row to highlight its 24-hour traffic density '
+              'ridge and peak hour.',
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            );
+          }
+          final p = _corridorProfiles[rowIdx];
+          final hourStr = '${p.peakHour.toString().padLeft(2, '0')}:00';
+          return Wrap(
+            spacing: 14,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                p.name,
+                style: Theme.of(context).textTheme.labelLarge
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              Text(
+                'Peak ${p.peakValue.toStringAsFixed(0)} veh/min at $hourStr',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  fontFamily: 'monospace',
+                  color: scheme.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+      chart: LayoutBuilder(
+        builder: (context, constraints) {
+          final size = Size(constraints.maxWidth, constraints.maxHeight);
+          void updateHover(Offset local) {
+            const marginTop = 58.0;
+            const marginBottom = 36.0;
+            final plotH = math.max<double>(
+              1,
+              size.height - marginTop - marginBottom,
+            );
+            if (local.dy < marginTop || local.dy > marginTop + plotH) {
+              _hoveredRow.value = null;
+              return;
+            }
+            final idx =
+                ((local.dy - marginTop) / plotH * _corridorProfiles.length)
+                    .floor()
+                    .clamp(0, _corridorProfiles.length - 1);
+            _hoveredRow.value = idx;
+          }
+
+          return MouseRegion(
+            onHover: (e) => updateHover(e.localPosition),
+            onExit: (_) => _hoveredRow.value = null,
+            child: GestureDetector(
+              onPanUpdate: (d) => updateHover(d.localPosition),
+              onTapDown: (d) => updateHover(d.localPosition),
+              child: CustomPaint(
+                size: size,
+                painter: _RidgelinePlotPainter(
+                  overlap: _overlap,
+                  colorByIndex: _colorByIndex,
+                  hoveredRow: _hoveredRow,
+                  colorScheme: scheme,
+                  axisCache: _axisCache,
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+      notes:
+          'Built with flutter_d3_scale_port (scaleBand, scaleLinear), '
+          'flutter_d3_shape_port (area, lineY1, curveBasis), '
+          'flutter_d3_scale_chromatic_port (interpolateViridis), and '
+          'flutter_d3_axis_port.',
+    );
+  }
+}
+
+class _RidgelinePlotPainter({
+  required final double overlap,
+  required final bool colorByIndex,
+  required final ValueNotifier<int?> hoveredRow,
+  required final ColorScheme colorScheme,
+  required final AxisPaintCache axisCache,
+}) extends CustomPainter {
+  this : super(repaint: hoveredRow);
+
+  static final Color Function(double) _viridis = interpolateViridis
+      .toUiColorInterpolator();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const marginLeft = 112.0;
+    const marginRight = 24.0;
+    const marginTop = 58.0;
+    const marginBottom = 36.0;
+
+    final plotWidth = math.max<double>(
+      40,
+      size.width - marginLeft - marginRight,
+    );
+    final plotHeight = math.max<double>(
+      40,
+      size.height - marginTop - marginBottom,
+    );
+
+    final x = scaleLinear(domain: [0, 24], range: [0, plotWidth]);
+    final yBand = scaleBand<String>(
+      domain: _corridorNames,
+      range: [0, plotHeight],
+    );
+    final z = scaleLinear(
+      domain: [0, _ridgeGlobalMax],
+      range: [0, -overlap * yBand.step],
+    );
+
+    final domainColor = colorScheme.onSurface.withValues(alpha: 0.65);
+    final labelStyle = TextStyle(
+      color: colorScheme.onSurface.withValues(alpha: 0.8),
+      fontSize: 11,
+      fontFamily: 'sans-serif',
+    );
+
+    final leftAxis = Axis.band<String>(AxisOrientation.left, yBand)
+      ..tickSize = 0
+      ..tickPadding = 8;
+    final bottomAxis = Axis.linear(AxisOrientation.bottom, x)
+      ..ticksCount(6)
+      ..tickSizeOuter = 0
+      ..tickFormat = (v) => '${v.round().toString().padLeft(2, '0')}:00';
+
+    paintAxis(
+      canvas,
+      leftAxis.layout(),
+      origin: const Offset(marginLeft, marginTop),
+      cache: axisCache,
+      style: AxisStyle(
+        domainColor: domainColor,
+        showDomain: false,
+        showTicks: false,
+        labelStyle: labelStyle,
+      ),
+    );
+
+    final areaGen = area<double>()
+      ..x = ((_, i, _) => x(i * 24.0 / (_ridgeSamples - 1)))
+      ..y0Const(0)
+      ..y1 = ((v, _, _) => z(v))
+      ..curve = curveBasis;
+    final lineGen = areaGen.lineY1();
+
+    final hovered = hoveredRow.value;
+    final neutralFill = colorScheme.brightness == Brightness.dark
+        ? colorScheme.surfaceContainerHigh
+        : const Color(0xFFE2E8F0);
+
+    canvas
+      ..save()
+      ..translate(marginLeft, marginTop);
+
+    for (var i = 0; i < _corridorProfiles.length; i++) {
+      final profile = _corridorProfiles[i];
+      final baseline = yBand(profile.name)! + yBand.bandwidth;
+      final isHovered = hovered == i;
+      final dimmed = hovered != null && !isHovered;
+
+      final baseFill = colorByIndex
+          ? _viridis(i / (_corridorProfiles.length - 1)).withValues(alpha: 0.65)
+          : neutralFill;
+      final fillColor = isHovered
+          ? colorScheme.primary.withValues(alpha: 0.78)
+          : dimmed
+          ? baseFill.withValues(alpha: 0.35)
+          : baseFill;
+      final strokeColor = isHovered
+          ? colorScheme.primary
+          : colorScheme.onSurface.withValues(alpha: dimmed ? 0.25 : 0.78);
+
+      canvas
+        ..save()
+        ..translate(0, baseline)
+        ..drawPath(areaGen.toUiPath(profile.values), Paint()..color = fillColor)
+        ..drawPath(
+          lineGen.toUiPath(profile.values),
+          Paint()
+            ..color = strokeColor
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = isHovered ? 2.0 : 1.1,
+        )
+        ..restore();
+    }
+
+    canvas.restore();
+
+    paintAxis(
+      canvas,
+      bottomAxis.layout(),
+      origin: Offset(marginLeft, marginTop + plotHeight),
+      cache: axisCache,
+      style: AxisStyle(domainColor: domainColor, labelStyle: labelStyle),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _RidgelinePlotPainter oldDelegate) =>
+      overlap != oldDelegate.overlap ||
+      colorByIndex != oldDelegate.colorByIndex ||
+      colorScheme != oldDelegate.colorScheme;
+}

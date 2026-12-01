@@ -1,0 +1,448 @@
+// Original code, not ported from D3: Realtime horizon chart example (@d3/realtime-horizon-chart).
+
+import 'dart:math' as math;
+
+import 'package:d3_gallery/src/gallery_model.dart';
+import 'package:d3_gallery/src/widgets/gallery_chart_frame.dart';
+import 'package:flutter_d3_scale_chromatic_port/flutter_d3_scale_chromatic_port.dart';
+import 'package:flutter_d3_scale_port/flutter_d3_scale_port.dart';
+import 'package:flutter_d3_shape_port/flutter_d3_shape_port.dart';
+import 'package:material_ui/material_ui.dart';
+
+const List<String> _streamMetricNames = [
+  'CPU · Core 0',
+  'CPU · Core 1',
+  'Memory Bus',
+  'NVMe Read',
+  'NVMe Write',
+  'Net RX (Gbps)',
+  'Net TX (Gbps)',
+  'GPU Compute',
+];
+
+const int _streamWindow = 140;
+const double _streamMaxVal = 100;
+
+enum _RealtimeScheme(final String label) {
+  blues('Blues'),
+  greens('Greens'),
+  purples('Purples');
+
+  List<Color> colorsForBands(int bands) {
+    final table = switch (this) {
+      _RealtimeScheme.blues => schemeBlues,
+      _RealtimeScheme.greens => schemeGreens,
+      _RealtimeScheme.purples => schemePurples,
+    };
+    return table[bands + 2]!.toUiColors().sublist(2);
+  }
+}
+
+List<List<double>> _createInitialSnapshot() {
+  final rows = <List<double>>[];
+  for (var r = 0; r < _streamMetricNames.length; r++) {
+    final rng = math.Random(700 + r * 29);
+    var v = 22.0 + (r % 4) * 14.0;
+    final list = <double>[];
+    for (var i = 0; i < _streamWindow; i++) {
+      final wave = 16.0 * math.sin(i * 0.085 + r * 0.9);
+      v = (v * 0.86 + (28.0 + wave) * 0.14 + (rng.nextDouble() - 0.46) * 14.0)
+          .clamp(2.0, _streamMaxVal);
+      list.add(v);
+    }
+    rows.add(list);
+  }
+  return rows;
+}
+
+final List<List<double>> _staticSnapshot = _createInitialSnapshot();
+
+/// Lightweight static miniature thumbnail for the Realtime horizon card.
+class const RealtimeHorizonThumbnail({super.key}) extends StatelessWidget {
+  /// Creates a [RealtimeHorizonThumbnail].
+  this;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return CustomPaint(
+      painter: _RealtimeThumbnailPainter(
+        rowBackground: scheme.surfaceContainerLow,
+      ),
+    );
+  }
+}
+
+class _RealtimeThumbnailPainter({required final Color rowBackground})
+    extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    const pad = 8.0;
+    const bands = 4;
+    const gap = 2.0;
+    const rows = 6;
+    final colors = _RealtimeScheme.greens.colorsForBands(bands);
+    final w = math.max<double>(1, size.width - pad * 2);
+    final h = math.max<double>(1, size.height - pad * 2);
+    final rowH = (h - gap * (rows - 1)) / rows;
+
+    final x = scaleLinear(domain: [0, _streamWindow - 1], range: [0, w]);
+    final y = scaleLinear(
+      domain: [0, _streamMaxVal],
+      range: [rowH, rowH - bands * rowH],
+    );
+    final areaGen = area<double>()
+      ..x = ((_, i, _) => x(i))
+      ..y0Const(rowH)
+      ..y1 = ((v, _, _) => y(v))
+      ..curve = curveMonotoneX;
+
+    final bgPaint = Paint()..color = rowBackground;
+    final bandPaint = Paint()..style = PaintingStyle.fill;
+
+    for (var r = 0; r < rows; r++) {
+      final top = pad + r * (rowH + gap);
+      final path = areaGen.toUiPath(_staticSnapshot[r]);
+      canvas
+        ..save()
+        ..translate(pad, top)
+        ..clipRect(Rect.fromLTWH(0, 0, w, rowH))
+        ..drawRect(Rect.fromLTWH(0, 0, w, rowH), bgPaint);
+      for (var b = 0; b < bands; b++) {
+        bandPaint.color = colors[b];
+        canvas
+          ..save()
+          ..translate(0, b * rowH)
+          ..drawPath(path, bandPaint)
+          ..restore();
+      }
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _RealtimeThumbnailPainter oldDelegate) =>
+      rowBackground != oldDelegate.rowBackground;
+}
+
+/// Live streaming multi-row Realtime horizon chart
+/// (`@d3/realtime-horizon-chart`).
+class const RealtimeHorizonPage({
+  /// Catalog entry metadata.
+  required final GalleryChartEntry entry,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates a [RealtimeHorizonPage].
+  this;
+
+  @override
+  State<RealtimeHorizonPage> createState() => _RealtimeHorizonPageState();
+}
+
+class _RealtimeHorizonPageState()
+    extends State<RealtimeHorizonPage>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  final Stopwatch _stopwatch = Stopwatch();
+  int _lastStepMs = 0;
+  int _sampleClock = 0;
+  bool _running = true;
+  int _bands = 4;
+  _RealtimeScheme _scheme = _RealtimeScheme.greens;
+  final math.Random _rng = math.Random(1337);
+  final List<List<double>> _buffers = [
+    for (final row in _staticSnapshot) List<double>.of(row),
+  ];
+  final ValueNotifier<int> _tickNotifier = ValueNotifier<int>(0);
+
+  @override
+  void initState() {
+    super.initState();
+    _stopwatch.start();
+    _controller =
+        AnimationController(vsync: this, duration: const Duration(seconds: 1))
+          ..addListener(_onFrame)
+          ..repeat();
+  }
+
+  void _onFrame() {
+    if (!_running) return;
+    final nowMs = _stopwatch.elapsedMilliseconds;
+    if (nowMs - _lastStepMs < 65) return;
+    _lastStepMs = nowMs;
+    _sampleClock++;
+
+    for (var r = 0; r < _buffers.length; r++) {
+      final row = _buffers[r];
+      final prev = row.last;
+      final wave =
+          22.0 * math.sin(_sampleClock * 0.11 + r * 0.85) +
+          12.0 * math.cos(_sampleClock * 0.045 + r * 1.4);
+      final burst = _rng.nextDouble() > 0.94 ? 26.0 * _rng.nextDouble() : 0.0;
+      final next =
+          (prev * 0.72 +
+                  (36.0 + wave) * 0.28 +
+                  (_rng.nextDouble() - 0.48) * 16.0 +
+                  burst)
+              .clamp(2.0, _streamMaxVal);
+      row
+        ..removeAt(0)
+        ..add(next);
+    }
+    _tickNotifier.value = _sampleClock;
+  }
+
+  void _toggleRunning() {
+    setState(() {
+      _running = !_running;
+      if (_running) {
+        _lastStepMs = _stopwatch.elapsedMilliseconds;
+        _controller.repeat();
+      } else {
+        _controller.stop();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller
+      ..removeListener(_onFrame)
+      ..dispose();
+    _stopwatch.stop();
+    _tickNotifier.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return GalleryChartScaffold(
+      entry: widget.entry,
+      chartHeight: 460,
+      controls: Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          FilledButton.tonalIcon(
+            onPressed: _toggleRunning,
+            icon: Icon(_running ? Icons.pause : Icons.play_arrow, size: 18),
+            label: Text(_running ? 'Pause' : 'Resume'),
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Bands ($_bands)',
+                style: Theme.of(context).textTheme.labelLarge
+                    ?.copyWith(fontWeight: FontWeight.w600),
+              ),
+              SizedBox(
+                width: 140,
+                child: Slider(
+                  value: _bands.toDouble(),
+                  min: 2,
+                  max: 6,
+                  divisions: 4,
+                  onChanged: (v) => setState(() => _bands = v.round()),
+                ),
+              ),
+            ],
+          ),
+          Text(
+            'Scheme',
+            style: Theme.of(context).textTheme.labelLarge
+                ?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          for (final s in _RealtimeScheme.values)
+            ChoiceChip(
+              label: Text(s.label),
+              selected: _scheme == s,
+              onSelected: (_) => setState(() => _scheme = s),
+            ),
+        ],
+      ),
+      readout: ValueListenableBuilder<int>(
+        valueListenable: _tickNotifier,
+        builder: (context, tick, _) {
+          final cpu0 = _buffers[0].last;
+          final netRx = _buffers[5].last;
+          final gpu = _buffers[7].last;
+          return Wrap(
+            spacing: 14,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: _running
+                          ? const Color(0xFF16A34A)
+                          : colorScheme.outline,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    _running ? 'Streaming' : 'Paused',
+                    style: Theme.of(context).textTheme.labelLarge
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+              Text(
+                'CPU0 ${cpu0.toStringAsFixed(0)}%  ·  '
+                'Net RX ${netRx.toStringAsFixed(0)}%  ·  '
+                'GPU ${gpu.toStringAsFixed(0)}%  ·  '
+                'Tick #$tick',
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  fontFamily: 'monospace',
+                  color: colorScheme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+      chart: CustomPaint(
+        painter: _RealtimeHorizonPainter(
+          buffers: _buffers,
+          bands: _bands,
+          scheme: _scheme,
+          tickNotifier: _tickNotifier,
+          colorScheme: colorScheme,
+        ),
+      ),
+      notes:
+          'Driven by a Flutter AnimationController + ValueNotifier repaint '
+          'listener streaming ring buffers into clipped multi-band D3 '
+          'area() paths with ColorBrewer sequential schemes.',
+    );
+  }
+}
+
+class _RealtimeHorizonPainter({
+  required final List<List<double>> buffers,
+  required final int bands,
+  required final _RealtimeScheme scheme,
+  required final ValueNotifier<int> tickNotifier,
+  required final ColorScheme colorScheme,
+}) extends CustomPainter {
+  this : super(repaint: tickNotifier);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const marginX = 16.0;
+    const marginY = 16.0;
+    const rowGap = 4.0;
+
+    final plotWidth = math.max<double>(40, size.width - marginX * 2);
+    final plotHeight = math.max<double>(40, size.height - marginY * 2);
+    final rowCount = buffers.length;
+    final rowH = (plotHeight - rowGap * (rowCount - 1)) / rowCount;
+
+    final colors = scheme.colorsForBands(bands);
+    final x = scaleLinear(
+      domain: [0, _streamWindow - 1],
+      range: [0, plotWidth],
+    );
+    final y = scaleLinear(
+      domain: [0, _streamMaxVal],
+      range: [rowH, rowH - bands * rowH],
+    );
+    final areaGen = area<double>()
+      ..x = ((_, i, _) => x(i))
+      ..y0Const(rowH)
+      ..y1 = ((v, _, _) => y(v))
+      ..curve = curveMonotoneX;
+
+    final bgPaint = Paint()
+      ..color = colorScheme.surfaceContainerLow.withValues(alpha: 0.92);
+    final bandPaint = Paint()..style = PaintingStyle.fill;
+
+    for (var r = 0; r < rowCount; r++) {
+      final top = marginY + r * (rowH + rowGap);
+      final row = buffers[r];
+      final path = areaGen.toUiPath(row);
+
+      canvas
+        ..save()
+        ..translate(marginX, top)
+        ..clipRect(Rect.fromLTWH(0, 0, plotWidth, rowH))
+        ..drawRect(Rect.fromLTWH(0, 0, plotWidth, rowH), bgPaint);
+
+      for (var b = 0; b < bands; b++) {
+        bandPaint.color = colors[b];
+        canvas
+          ..save()
+          ..translate(0, b * rowH)
+          ..drawPath(path, bandPaint)
+          ..restore();
+      }
+
+      final labelPainter = TextPainter(
+        text: TextSpan(
+          text: _streamMetricNames[r],
+          style: TextStyle(
+            color: colorScheme.onSurface.withValues(alpha: 0.88),
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+            shadows: [
+              Shadow(
+                color: colorScheme.surfaceContainerLowest.withValues(
+                  alpha: 0.85,
+                ),
+                blurRadius: 3,
+              ),
+            ],
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      labelPainter.paint(canvas, Offset(8, (rowH - labelPainter.height) * 0.5));
+
+      final valPainter = TextPainter(
+        text: TextSpan(
+          text: '${row.last.toStringAsFixed(0)}%',
+          style: TextStyle(
+            color: colorScheme.onSurface.withValues(alpha: 0.9),
+            fontSize: 11,
+            fontFamily: 'monospace',
+            fontWeight: FontWeight.w700,
+            shadows: [
+              Shadow(
+                color: colorScheme.surfaceContainerLowest.withValues(
+                  alpha: 0.9,
+                ),
+                blurRadius: 3,
+              ),
+            ],
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      valPainter.paint(
+        canvas,
+        Offset(
+          plotWidth - valPainter.width - 8,
+          (rowH - valPainter.height) * 0.5,
+        ),
+      );
+
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _RealtimeHorizonPainter oldDelegate) =>
+      bands != oldDelegate.bands ||
+      scheme != oldDelegate.scheme ||
+      colorScheme != oldDelegate.colorScheme;
+}

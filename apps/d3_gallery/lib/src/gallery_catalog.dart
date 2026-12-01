@@ -1,14 +1,14 @@
 // Original code, not ported from D3: central catalog of D3 Gallery examples.
 
+import 'package:d3_gallery/src/catalog/areas_catalog.dart';
 import 'package:d3_gallery/src/catalog/bars_catalog.dart';
+import 'package:d3_gallery/src/catalog/lines_catalog.dart';
 import 'package:d3_gallery/src/catalog/radial_catalog.dart';
 import 'package:d3_gallery/src/charts/bar_chart_race_chart.dart';
 import 'package:d3_gallery/src/charts/dots/scatterplot_chart.dart';
 import 'package:d3_gallery/src/charts/essays/d3_pack_enclose_chart.dart';
 import 'package:d3_gallery/src/charts/force_graph_chart.dart';
 import 'package:d3_gallery/src/charts/inline_labels_chart.dart';
-import 'package:d3_gallery/src/charts/line_chart.dart';
-import 'package:d3_gallery/src/charts/streamgraph_chart.dart';
 import 'package:d3_gallery/src/charts/treemap_chart.dart';
 import 'package:d3_gallery/src/charts/volcano_contours_chart.dart';
 import 'package:d3_gallery/src/charts/voronoi_chart.dart';
@@ -36,8 +36,6 @@ List<GalleryChartEntry> _buildCatalog() {
   late final GalleryChartEntry volcanoContours;
   late final GalleryChartEntry treemap;
   late final GalleryChartEntry forceGraph;
-  late final GalleryChartEntry lineChart;
-  late final GalleryChartEntry streamgraph;
   late final GalleryChartEntry scatterplot;
   late final GalleryChartEntry inlineLabels;
   late final GalleryChartEntry worldMap;
@@ -106,38 +104,6 @@ List<GalleryChartEntry> _buildCatalog() {
     modules: const ['d3-force', 'd3-timer', 'd3-scale-chromatic'],
     thumbnailBuilder: (_) => const ForceGraphThumbnail(),
     pageBuilder: (_) => ForceGraphPage(entry: forceGraph),
-  );
-
-  lineChart = GalleryChartEntry(
-    slug: 'line-chart',
-    title: 'Line chart',
-    subtitle:
-        'UTC time-series curve with interactive d3-array bisector crosshair.',
-    category: GalleryCategory.lines,
-    observablePath: '@d3/line-chart/2',
-    sourceFile: 'lib/src/charts/line_chart.dart',
-    modules: const [
-      'd3-shape',
-      'd3-scale',
-      'd3-axis',
-      'd3-array',
-      'd3-time-format',
-    ],
-    thumbnailBuilder: (_) => const LineChartThumbnail(),
-    pageBuilder: (_) => LineChartPage(entry: lineChart),
-  );
-
-  streamgraph = GalleryChartEntry(
-    slug: 'streamgraph',
-    title: 'Streamgraph',
-    subtitle:
-        'Layered wavy area stack with wiggle, silhouette, and 100% offsets.',
-    category: GalleryCategory.areas,
-    observablePath: '@d3/streamgraph/2',
-    sourceFile: 'lib/src/charts/streamgraph_chart.dart',
-    modules: const ['d3-shape', 'd3-scale', 'd3-axis', 'd3-scale-chromatic'],
-    thumbnailBuilder: (_) => const StreamgraphThumbnail(),
-    pageBuilder: (_) => StreamgraphPage(entry: streamgraph),
   );
 
   scatterplot = GalleryChartEntry(
@@ -210,8 +176,8 @@ List<GalleryChartEntry> _buildCatalog() {
     treemap,
     forceGraph,
     ...buildBarsCatalog(),
-    lineChart,
-    streamgraph,
+    ...buildLinesCatalog(),
+    ...buildAreasCatalog(),
     scatterplot,
     ...buildRadialCatalog(),
     inlineLabels,

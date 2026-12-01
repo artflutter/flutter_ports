@@ -101,33 +101,33 @@ Canonical source: `https://observablehq.com/@d3/gallery@1120` (14 categories, 17
 
 ## Lines (15)
 - [x] Line chart — `@d3/line-chart/2`
-- [ ] Line with missing data — `@d3/line-chart-missing-data/2`
-- [ ] Multi-line chart — `@d3/multi-line-chart/2`
-- [ ] Change line chart — `@d3/change-line-chart/2`
-- [ ] Slope chart — `@d3/slope-chart/3`
-- [ ] Slope chart II — `@d3/cancer-survival-rates/2`
-- [ ] Marey’s trains — `@d3/mareys-trains`
-- [ ] Candlestick chart — `@d3/candlestick-chart/2`
-- [ ] Variable-color line — `@d3/variable-color-line`
-- [ ] Gradient encoding — `@d3/gradient-encoding`
-- [ ] Threshold encoding — `@d3/threshold-encoding`
-- [ ] Parallel coordinates — `@d3/parallel-coordinates`
-- [ ] Inequality in American cities — `@d3/inequality-in-american-cities`
-- [ ] New zealand tourists, 1921–2018 — `@d3/new-zealand-tourists-1921-2018`
-- [ ] Sea ice extent, 1978–2017 — `@d3/sea-ice-extent-1978-2017`
+- [x] Line with missing data — `@d3/line-chart-missing-data/2`
+- [x] Multi-line chart — `@d3/multi-line-chart/2`
+- [x] Change line chart — `@d3/change-line-chart/2`
+- [x] Slope chart — `@d3/slope-chart/3`
+- [x] Slope chart II — `@d3/cancer-survival-rates/2`
+- [x] Marey’s trains — `@d3/mareys-trains`
+- [x] Candlestick chart — `@d3/candlestick-chart/2`
+- [x] Variable-color line — `@d3/variable-color-line`
+- [x] Gradient encoding — `@d3/gradient-encoding`
+- [x] Threshold encoding — `@d3/threshold-encoding`
+- [x] Parallel coordinates — `@d3/parallel-coordinates`
+- [x] Inequality in American cities — `@d3/inequality-in-american-cities`
+- [x] New zealand tourists, 1921–2018 — `@d3/new-zealand-tourists-1921-2018`
+- [x] Sea ice extent, 1978–2017 — `@d3/sea-ice-extent-1978-2017`
 
 ## Areas (11)
-- [ ] Area chart — `@d3/area-chart/2`
-- [ ] Area with missing data — `@d3/area-chart-missing-data/2`
-- [ ] Stacked area chart — `@d3/stacked-area-chart/2`
-- [ ] Normalized stacked area chart — `@d3/normalized-stacked-area-chart/2`
-- [ ] U.S. population by state, 1790–1990 — `@d3/u-s-population-by-state-1790-1990`
+- [x] Area chart — `@d3/area-chart/2`
+- [x] Area with missing data — `@d3/area-chart-missing-data/2`
+- [x] Stacked area chart — `@d3/stacked-area-chart/2`
+- [x] Normalized stacked area chart — `@d3/normalized-stacked-area-chart/2`
+- [x] U.S. population by state, 1790–1990 — `@d3/u-s-population-by-state-1790-1990`
 - [x] Streamgraph — `@d3/streamgraph/2`
-- [ ] Difference chart — `@d3/difference-chart/2`
-- [ ] Band chart — `@d3/band-chart/2`
-- [ ] Ridgeline (joy) plot — `@d3/ridgeline-plot`
-- [ ] Horizon chart — `@d3/horizon-chart/2`
-- [ ] Realtime horizon chart — `@d3/realtime-horizon-chart`
+- [x] Difference chart — `@d3/difference-chart/2`
+- [x] Band chart — `@d3/band-chart/2`
+- [x] Ridgeline (joy) plot — `@d3/ridgeline-plot`
+- [x] Horizon chart — `@d3/horizon-chart/2`
+- [x] Realtime horizon chart — `@d3/realtime-horizon-chart`
 
 ## Dots (11)
 - [x] Scatterplot — `@d3/scatterplot/2`

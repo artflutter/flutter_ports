@@ -56,7 +56,9 @@ flutter:
   assets:
     # Each detail page loads its live Dart source from these folders.
     - lib/src/charts/
+    - lib/src/charts/areas/
     - lib/src/charts/bars/
     - lib/src/charts/dots/
     - lib/src/charts/essays/
+    - lib/src/charts/lines/
     - lib/src/charts/radial/
