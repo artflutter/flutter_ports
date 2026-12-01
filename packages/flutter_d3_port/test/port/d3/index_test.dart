@@ -375,4 +375,19 @@ void main() {
       ..scaleBy(2);
     expect(z.currentTransform.k, 2);
   });
+  test('the bundle exports d3-fetch', () {
+    expect(d3FetchVersion, '3.0.1');
+    expect(text, isA<Function>());
+    expect(buffer, isA<Function>());
+    expect(bytes, isA<Function>());
+    expect(blob, isA<Function>());
+    expect(json, isA<Function>());
+    expect(jsonAs, isA<Function>());
+    expect(dsv, isA<Function>());
+    expect(csv, isA<Function>());
+    expect(tsv, isA<Function>());
+    expect(xml, isA<Function>());
+    expect(html, isA<Function>());
+    expect(svg, isA<Function>());
+  });
 }

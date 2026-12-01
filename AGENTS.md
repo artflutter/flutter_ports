@@ -31,7 +31,7 @@ framework-free with zero runtime dependencies. d3-ease 3.0.1 → `packages/flutt
 `packages/flutter_d3_axis_port` (D3 ADR 0032, version 0.1.0, ISC) provides a pure-Dart typed
 axis layout engine (`d3_axis.dart`) and native Flutter `Canvas` painting (`flutter_d3_axis_port.dart`). d3-zoom 3.0.0 →
 `packages/flutter_d3_zoom_port` (D3 ADR 0035, version 0.1.0, ISC) provides a pure-Dart typed
-2D zoom transform, scale rescaling, constraint, and `interpolateZoom` transition controller (`d3_zoom.dart`) plus native Flutter `Matrix4` / `D3ZoomController` / `D3ZoomView` gestures (`flutter_d3_zoom_port.dart`). Third port: Apache
+2D zoom transform, scale rescaling, constraint, and `interpolateZoom` transition controller (`d3_zoom.dart`) plus native Flutter `Matrix4` / `D3ZoomController` / `D3ZoomView` gestures (`flutter_d3_zoom_port.dart`). d3-fetch 3.0.1 → `packages/flutter_d3_fetch_port` (D3 ADR 0036, version 0.1.0, ISC) provides a 100% pure-Dart typed HTTP data loader (`d3_fetch.dart`: `text`, `buffer`/`bytes`, `blob`/`D3Blob`, `json`/`jsonAs`, `dsv`/`csv`/`tsv` + `*As`, `xml`/`html`/`svg`, `FetchRequestInit`, `FetchStatusException`) backed by injectable `http.Client`, plus Flutter `ui.Image` decoding and `AssetBundle` loaders (`flutter_d3_fetch_port.dart`). Third port: Apache
 ECharts 6.1.0 with its renderer zrender 6.1.0 → `packages/flutter_echarts_port`, in phase 0
 (scaffold and design, no ported code). Fourth port: chartjs-plugin-zoom 2.2.0+fb81d331, an add-on
 of the Chart.js port (ADR 0009) → `packages/flutter_chartjs_plugin_zoom_port`, phases 1-4 done

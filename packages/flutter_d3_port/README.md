@@ -55,3 +55,9 @@ The bundle also exports [flutter_d3_zoom_port](../flutter_d3_zoom_port): immutab
 `ZoomTransform`, typed `ZoomBehavior` / `ZoomController` with `interpolateZoom`
 flights, `rescaleX`/`rescaleY` scale helpers, `Matrix4` conversion,
 `D3ZoomController`, and `D3ZoomView` (D3 ADR 0035).
+
+The bundle also exports [flutter_d3_fetch_port](../flutter_d3_fetch_port): pure-Dart
+typed HTTP data loaders (`text`, `buffer`/`bytes`, `blob`/`D3Blob`, `json`/`jsonAs`,
+`dsv`/`csv`/`tsv` + `*As`, `xml`/`html`/`svg`, `FetchRequestInit`, `FetchStatusException`)
+with injectable `http.Client`, plus Flutter `ui.Image` decoding and `AssetBundle`
+helpers (D3 ADR 0036).

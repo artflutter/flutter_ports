@@ -1,0 +1,33 @@
+name: flutter_d3_fetch_port
+description: >-
+  A fully statically typed, native Dart and Flutter port of d3-fetch 3.0.1:
+  HTTP text, JSON, binary buffer/blob, CSV/TSV/DSV, XML/HTML/SVG, and Flutter
+  ui.Image and AssetBundle loaders.
+version: 0.1.0
+repository: https://github.com/artflutter/flutter_ports/tree/main/packages/flutter_d3_fetch_port
+issue_tracker: https://github.com/artflutter/flutter_ports/issues
+topics:
+  - d3
+  - fetch
+  - http
+  - csv
+  - json
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_d3_dsv_port: ^0.1.0
+  http: ^1.6.0
+  xml: ^7.0.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  test: ^1.32.0
+  very_good_analysis: ^11.0.0

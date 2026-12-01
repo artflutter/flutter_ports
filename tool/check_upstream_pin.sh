@@ -1174,7 +1174,40 @@ if [ "$d3zoom_seen" = 0 ]; then
   failed=1
 fi
 
-# The loops above examine the D3, d3-color, d3-interpolate, d3-scale-chromatic, d3-path, d3-shape, d3-dispatch, d3-ease, d3-force, d3-axis, d3-format, d3-geo, d3-array, d3-chord, d3-contour, d3-delaunay (with delaunator and robust-predicates), d3-hierarchy, d3-quadtree, d3-random, d3-scale, d3-time, d3-time-format, ECharts, zoom and sankey entries. This loop finds a
+# d3-fetch (D3 ADRs 0008 and 0036). A release pin: the gitlink is the commit
+# of the tag "v<d3FetchVersion>" and the "commit" of the entry.
+d3fetch_upstream=packages/flutter_d3_fetch_port/lib/src/upstream.dart
+d3fetch_sources=packages/flutter_d3_fetch_port/tool/port_sources.yaml
+d3fetch_path=third_party/d3-fetch
+d3fetch_version=$(sed -n "s/^const String d3FetchVersion = '\(.*\)';\$/\1/p" "$d3fetch_upstream")
+if [ -z "$d3fetch_version" ]; then
+  echo "d3FetchVersion not found in $d3fetch_upstream" >&2
+  exit 1
+fi
+if [ ! -f "$d3fetch_sources" ]; then
+  echo "$d3fetch_sources not found" >&2
+  exit 1
+fi
+d3fetch_seen=0
+while read -r path ref recorded <&3; do
+  if [ "$path" != "$d3fetch_path" ]; then
+    echo "$d3fetch_sources pins $path. It must pin only $d3fetch_path." >&2
+    failed=1
+    continue
+  fi
+  d3fetch_seen=1
+  if [ "$ref" != "v$d3fetch_version" ]; then
+    echo "$d3fetch_sources gives ref $ref for $path, but d3FetchVersion is $d3fetch_version." >&2
+    failed=1
+  fi
+  check_pin "$path" "v$d3fetch_version" "$recorded" "$d3fetch_sources"
+done 3< <(read_pins "$d3fetch_sources")
+if [ "$d3fetch_seen" = 0 ]; then
+  echo "$d3fetch_sources has no entry for $d3fetch_path" >&2
+  failed=1
+fi
+
+# The loops above examine the D3, d3-color, d3-interpolate, d3-scale-chromatic, d3-path, d3-shape, d3-dispatch, d3-ease, d3-fetch, d3-force, d3-axis, d3-format, d3-geo, d3-array, d3-chord, d3-contour, d3-delaunay (with delaunator and robust-predicates), d3-hierarchy, d3-quadtree, d3-random, d3-scale, d3-time, d3-time-format, ECharts, zoom and sankey entries. This loop finds a
 # submodule without an entry. Each port lists its submodules in its own
 # tool/port_sources.yaml. The Chart.js file lists the Chart.js submodules.
 listed=$(awk '/^[^[:space:]]/ { next } $1 == "path:" { print $2 }' packages/*/tool/port_sources.yaml)

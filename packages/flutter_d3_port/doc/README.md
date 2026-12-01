@@ -210,3 +210,9 @@ The bundle also exports [flutter_d3_force_port](../../flutter_d3_force_port): th
 The bundle exports `flutter_d3_polygon_port`: the five d3-polygon 3.0.1 geometry
 operations with `PolygonPoint` double records and zero runtime dependencies
 (D3 ADR 0033). The demo includes a Polygon tab with draggable vertices.
+
+The bundle also exports [flutter_d3_fetch_port](../../flutter_d3_fetch_port): pure-Dart
+typed HTTP data loaders (`text`, `buffer`/`bytes`, `blob`/`D3Blob`, `json`/`jsonAs`,
+`dsv`/`csv`/`tsv` + `*As`, `xml`/`html`/`svg`, `FetchRequestInit`, `FetchStatusException`)
+with injectable `http.Client`, plus Flutter `ui.Image` decoding and `AssetBundle`
+helpers (D3 ADR 0036).

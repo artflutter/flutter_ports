@@ -100,6 +100,7 @@ Future<void> main(List<String> args) async {
     'flutter_d3_dsv_port',
     'flutter_d3_polygon_port',
     'flutter_d3_ease_port',
+    'flutter_d3_fetch_port',
     'flutter_d3_format_port',
     'flutter_d3_geo_port',
     'flutter_d3_array_port',

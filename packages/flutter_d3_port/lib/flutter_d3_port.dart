@@ -16,6 +16,7 @@ export 'package:flutter_d3_delaunay_port/flutter_d3_delaunay_port.dart';
 export 'package:flutter_d3_dispatch_port/d3_dispatch.dart';
 export 'package:flutter_d3_dsv_port/flutter_d3_dsv_port.dart';
 export 'package:flutter_d3_ease_port/flutter_d3_ease_port.dart';
+export 'package:flutter_d3_fetch_port/flutter_d3_fetch_port.dart';
 export 'package:flutter_d3_force_port/flutter_d3_force_port.dart';
 export 'package:flutter_d3_format_port/flutter_d3_format_port.dart';
 export 'package:flutter_d3_geo_port/flutter_d3_geo_port.dart';

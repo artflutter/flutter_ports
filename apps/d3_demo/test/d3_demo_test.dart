@@ -445,6 +445,16 @@ void main() {
     await tester.pump();
     expect(find.text('Pan, Zoom & Smooth Flights'), findsOneWidget);
     expect(find.textContaining('k = 1.00×'), findsOneWidget);
+
+    // Tab 25: Fetch demo.
+    await tester.ensureVisible(find.text('Fetch'));
+    await tester.pump();
+    await tester.tap(find.text('Fetch'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Typed HTTP Data Loader & Mock Playground'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('preserves active page button state across width breakpoint', (
