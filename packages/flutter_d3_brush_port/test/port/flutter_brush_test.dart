@@ -3,6 +3,7 @@
 // ignore_for_file: cascade_invocations
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_d3_brush_port/flutter_d3_brush_port.dart';
@@ -59,7 +60,407 @@ Widget _keysOf(List<LogicalKeyboardKey> keys, Widget child) => Directionality(
   ),
 );
 
+/// A view of [width] x [height] with [child] in a centered box.
+Widget _sized(
+  D3BrushController controller,
+  double width,
+  double height, {
+  Widget child = const SizedBox.expand(),
+}) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: Center(
+    child: SizedBox(
+      width: width,
+      height: height,
+      child: D3BrushView(controller: controller, child: child),
+    ),
+  ),
+);
+
+/// The cursor that the mouse of the test shows.
+MouseCursor? _activeCursor() =>
+    RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1);
+
+/// The cursor after [mouse] moves to [point] of the view and a frame.
+Future<MouseCursor?> _cursorAt(
+  WidgetTester tester,
+  TestGesture mouse,
+  Offset point,
+) async {
+  await mouse.moveTo(tester.getTopLeft(find.byType(D3BrushView)) + point);
+  await tester.pump();
+  return _activeCursor();
+}
+
+/// Counts its paints.
+final class _CountingPainter() extends CustomPainter {
+  int paints = 0;
+
+  @override
+  void paint(Canvas canvas, Size size) => paints++;
+
+  @override
+  bool shouldRepaint(_CountingPainter oldDelegate) => false;
+}
+
+/// The cursor region of the view.
+MouseRegion _cursorRegion(WidgetTester tester) => tester.widget(
+  find.descendant(
+    of: find.byType(D3BrushView),
+    matching: find.byType(MouseRegion),
+  ),
+);
+
 void main() {
+  group('cursors', () {
+    // brush.js:46-57 by the region under the mouse, at the points of the
+    // reference traces (tool/reference/generate_reference.mjs).
+    testWidgets('each region shows the cursor of upstream', (tester) async {
+      final controller = _controller()
+        ..move(const BrushSelection2D(20, 20, 80, 80));
+      await tester.pumpWidget(_sized(controller, 100, 100));
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(
+        location:
+            tester.getTopLeft(find.byType(D3BrushView)) + const Offset(5, 5),
+      );
+      await tester.pump();
+      expect(_activeCursor(), SystemMouseCursors.precise, reason: 'at rest');
+      const expected = {
+        'overlay': (Offset(5, 95), SystemMouseCursors.precise),
+        'selection': (Offset(50, 50), SystemMouseCursors.move),
+        'n': (Offset(50, 20), SystemMouseCursors.resizeUpDown),
+        's': (Offset(50, 80), SystemMouseCursors.resizeUpDown),
+        'e': (Offset(80, 50), SystemMouseCursors.resizeLeftRight),
+        'w': (Offset(20, 50), SystemMouseCursors.resizeLeftRight),
+        'nw': (Offset(20, 20), SystemMouseCursors.resizeUpLeftDownRight),
+        'se': (Offset(80, 80), SystemMouseCursors.resizeUpLeftDownRight),
+        'ne': (Offset(80, 20), SystemMouseCursors.resizeUpRightDownLeft),
+        'sw': (Offset(20, 80), SystemMouseCursors.resizeUpRightDownLeft),
+      };
+      for (final MapEntry(key: name, value: (point, cursor))
+          in expected.entries) {
+        expect(await _cursorAt(tester, mouse, point), cursor, reason: name);
+      }
+      await mouse.removePointer();
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+    });
+
+    testWidgets('an x brush has two handles; outside the extent the child '
+        'cursor shows', (tester) async {
+      final controller = D3BrushController(
+        behavior: brushX()..extent = const BrushExtent(0, 0, 100, 100),
+      )..move(const BrushSelection1D(20, 80));
+      await tester.pumpWidget(
+        _sized(
+          controller,
+          200,
+          100,
+          child: const MouseRegion(
+            cursor: SystemMouseCursors.text,
+            child: SizedBox.expand(),
+          ),
+        ),
+      );
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      expect(
+        await _cursorAt(tester, mouse, const Offset(80, 20)),
+        SystemMouseCursors.resizeLeftRight,
+      );
+      expect(
+        await _cursorAt(tester, mouse, const Offset(50, 3)),
+        SystemMouseCursors.move,
+      );
+      expect(
+        await _cursorAt(tester, mouse, const Offset(150, 50)),
+        SystemMouseCursors.text,
+        reason: 'outside the overlay rect, the content under it',
+      );
+      expect(
+        await _cursorAt(tester, mouse, const Offset(95, 50)),
+        SystemMouseCursors.precise,
+        reason: 'the brush is over the content',
+      );
+      await mouse.removePointer();
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+    });
+
+    // The overlay cursor of each gesture, from the pinned d3-brush in
+    // Node.js (.handover probe upstream_cursors.mjs): it follows flips
+    // (brush.js:469, 476) and Space (530, 569), and at the end the region
+    // under the mouse shows its own cursor again.
+    testWidgets('a gesture shows its handle, with flips and Space', (
+      tester,
+    ) async {
+      final controller = _controller();
+      await tester.pumpWidget(_sized(controller, 100, 100));
+      final origin = tester.getTopLeft(find.byType(D3BrushView));
+      Future<List<MouseCursor?>> gesture(
+        Offset down,
+        List<Object> steps, {
+        bool meta = false,
+      }) async {
+        controller.move(const BrushSelection2D(20, 20, 80, 80));
+        if (meta) await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+        final mouse = await tester.startGesture(
+          origin + down,
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pump();
+        final seen = [_activeCursor()];
+        for (final step in steps) {
+          if (step is Offset) {
+            await mouse.moveTo(origin + step);
+          } else if (step == 'space down') {
+            await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
+          } else {
+            await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+          }
+          await tester.pump();
+          seen.add(_activeCursor());
+        }
+        await mouse.up();
+        if (meta) await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+        await tester.pump();
+        seen.add(_activeCursor());
+        await mouse.removePointer();
+        return seen;
+      }
+
+      const ns = SystemMouseCursors.resizeUpDown;
+      const ew = SystemMouseCursors.resizeLeftRight;
+      const nwse = SystemMouseCursors.resizeUpLeftDownRight;
+      const nesw = SystemMouseCursors.resizeUpRightDownLeft;
+      const move = SystemMouseCursors.move;
+      const crosshair = SystemMouseCursors.precise;
+      expect(
+        await gesture(const Offset(80, 80), const [
+          Offset(10, 80),
+          Offset(10, 10),
+        ]),
+        // Then the nw corner of [[10, 10], [20, 20]] is under the mouse.
+        [nwse, nesw, nwse, nwse],
+        reason: 'se flips x then y',
+      );
+      expect(
+        await gesture(const Offset(50, 20), const [Offset(50, 95)]),
+        // Then the s edge of [[20, 80], [80, 95]] is under the mouse.
+        [ns, ns, ns],
+        reason: 'n flips to s',
+      );
+      expect(
+        await gesture(const Offset(80, 50), const [
+          Offset(85, 50),
+          'space down',
+          'space up',
+        ]),
+        [ew, ew, move, ew, ew],
+        reason: 'Space shows move, then the handle again',
+      );
+      expect(
+        await gesture(const Offset(50, 50), const [
+          Offset(60, 60),
+          'space down',
+          'space up',
+        ]),
+        [move, move, move, move, move],
+        reason: 'a selection drag stays move',
+      );
+      expect(
+        await gesture(const Offset(80, 50), const [Offset(90, 50)], meta: true),
+        // Meta makes a new selection from the overlay; its zero height
+        // clears it at the end.
+        [crosshair, crosshair, crosshair],
+        reason: 'Meta starts from the overlay',
+      );
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+    });
+
+    testWidgets('during a gesture, a handle past the extent has no cursor', (
+      tester,
+    ) async {
+      // brush.js:390-391: during a gesture only the overlay of the extent
+      // takes the pointer, so the outer half of a handle shows the content.
+      final controller = _controller()
+        ..move(const BrushSelection2D(20, 20, 100, 80));
+      await tester.pumpWidget(
+        _sized(
+          controller,
+          200,
+          100,
+          child: const MouseRegion(
+            cursor: SystemMouseCursors.text,
+            child: SizedBox.expand(),
+          ),
+        ),
+      );
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      expect(
+        await _cursorAt(tester, mouse, const Offset(102, 50)),
+        SystemMouseCursors.resizeLeftRight,
+        reason: 'at rest, the handle rect has its cursor',
+      );
+      await mouse.down(
+        tester.getTopLeft(find.byType(D3BrushView)) + const Offset(102, 50),
+      );
+      expect(controller.behavior.activeHandle, BrushHandle.e);
+      expect(
+        await _cursorAt(tester, mouse, const Offset(98, 50)),
+        SystemMouseCursors.resizeLeftRight,
+      );
+      expect(
+        await _cursorAt(tester, mouse, const Offset(102, 50)),
+        SystemMouseCursors.text,
+      );
+      await mouse.up();
+      await tester.pump();
+      expect(_activeCursor(), SystemMouseCursors.resizeLeftRight);
+      await mouse.removePointer();
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+    });
+
+    testWidgets('a selection that moves under a mouse at rest updates it', (
+      tester,
+    ) async {
+      final controller = _controller();
+      await tester.pumpWidget(_sized(controller, 100, 100));
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      expect(
+        await _cursorAt(tester, mouse, const Offset(50, 50)),
+        SystemMouseCursors.precise,
+      );
+      controller.move(const BrushSelection2D(20, 20, 80, 80));
+      await tester.pump();
+      expect(_activeCursor(), SystemMouseCursors.move);
+      controller.clear();
+      await tester.pump();
+      expect(_activeCursor(), SystemMouseCursors.precise);
+      await mouse.removePointer();
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+    });
+
+    testWidgets('moves inside one region rebuild nothing', (tester) async {
+      final controller = _controller()
+        ..move(const BrushSelection2D(20, 20, 80, 80));
+      var builds = 0;
+      final content = _CountingPainter();
+      await tester.pumpWidget(
+        _sized(
+          controller,
+          100,
+          100,
+          child: Builder(
+            builder: (context) {
+              builds++;
+              return CustomPaint(painter: content, size: Size.infinite);
+            },
+          ),
+        ),
+      );
+      final paints = content.paints;
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      await _cursorAt(tester, mouse, const Offset(40, 40));
+      final region = _cursorRegion(tester);
+      for (var i = 0; i < 20; i++) {
+        expect(
+          await _cursorAt(tester, mouse, Offset(41.0 + i, 42)),
+          SystemMouseCursors.move,
+        );
+      }
+      expect(_cursorRegion(tester), same(region), reason: 'no rebuild');
+      await _cursorAt(tester, mouse, const Offset(80, 50));
+      expect(_activeCursor(), SystemMouseCursors.resizeLeftRight);
+      expect(_cursorRegion(tester), isNot(same(region)));
+      expect(builds, 1, reason: 'a new cursor rebuilds no content');
+      expect(content.paints, paints, reason: 'and repaints no content');
+      await mouse.removePointer();
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+    });
+  });
+
+  group('extent from the view size', () {
+    testWidgets('with no extent, the view size and its resizes', (
+      tester,
+    ) async {
+      final controller = D3BrushController();
+      await tester.pumpWidget(_sized(controller, 300, 100));
+      expect(controller.behavior.extent, const BrushExtent(0, 0, 300, 100));
+      final drag = await tester.startGesture(
+        tester.getTopLeft(find.byType(D3BrushView)) + const Offset(50, 20),
+        kind: PointerDeviceKind.mouse,
+      );
+      await drag.moveTo(
+        tester.getTopLeft(find.byType(D3BrushView)) + const Offset(290, 90),
+      );
+      await drag.up();
+      expect(controller.value, const BrushSelection2D(50, 20, 290, 90));
+      await tester.pumpWidget(_sized(controller, 200, 150));
+      expect(controller.behavior.extent, const BrushExtent(0, 0, 200, 150));
+      expect(
+        controller.value,
+        const BrushSelection2D(50, 20, 290, 90),
+        reason: 'a new size moves no 2D selection',
+      );
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+    });
+
+    testWidgets('an extent that the app sets stays', (tester) async {
+      final given = D3BrushController(
+        behavior: BrushBehavior(extent: const BrushExtent(0, 0, 50, 50)),
+      );
+      await tester.pumpWidget(_sized(given, 300, 100));
+      expect(given.behavior.extent, const BrushExtent(0, 0, 50, 50));
+      final set = D3BrushController();
+      await tester.pumpWidget(_sized(set, 300, 100));
+      set.behavior.extent = const BrushExtent(10, 10, 60, 60);
+      await tester.pumpWidget(_sized(set, 200, 200));
+      expect(set.behavior.extent, const BrushExtent(10, 10, 60, 60));
+      await tester.pumpWidget(const SizedBox());
+      given.dispose();
+      set.dispose();
+    });
+
+    testWidgets('an x brush moved before layout spans the view height', (
+      tester,
+    ) async {
+      final controller = D3BrushController(behavior: brushX())
+        ..move(const BrushSelection1D(20, 80));
+      var notified = 0;
+      controller.addListener(() => notified++);
+      await tester.pumpWidget(_sized(controller, 100, 60));
+      final b = controller.behavior;
+      expect([b.x0, b.y0, b.x1, b.y1], [20, 0, 80, 60]);
+      await tester.pumpWidget(_sized(controller, 100, 90));
+      expect([b.x0, b.y0, b.x1, b.y1], [20, 0, 80, 90]);
+      expect(controller.value, const BrushSelection1D(20, 80));
+      expect(notified, 0, reason: 'a new size emits no event');
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+    });
+
+    testWidgets('a new controller gets the size at once', (tester) async {
+      final first = D3BrushController();
+      final second = D3BrushController();
+      await tester.pumpWidget(_sized(first, 120, 80));
+      await tester.pumpWidget(_sized(second, 120, 80));
+      expect(second.behavior.extent, const BrushExtent(0, 0, 120, 80));
+      await tester.pumpWidget(const SizedBox());
+      first.dispose();
+      second.dispose();
+    });
+  });
+
   group('gesture arena', () {
     testWidgets('a touch outside the extent scrolls the parent list', (
       tester,

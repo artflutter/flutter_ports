@@ -342,4 +342,73 @@ void main() {
     expect(() => b.handleSize = -1, throwsArgumentError);
     expect(coordinates(b.selection), [20, 20, 80, 80]);
   });
+
+  group('default extent', () {
+    test('the host size until an app sets an extent', () {
+      final b = brush();
+      expect(b.extent, const BrushExtent(0, 0, 1, 1));
+      b.handleResize(300, 150);
+      expect(b.extent, const BrushExtent(0, 0, 300, 150));
+      expect(b.hitTest(250, 120), BrushHandle.overlay);
+      b.handleResize(200, 100);
+      expect(b.extent, const BrushExtent(0, 0, 200, 100));
+      expect(() => b.handleResize(-1, 10), throwsArgumentError);
+      expect(() => b.handleResize(double.nan, 10), throwsArgumentError);
+      b.extent = const BrushExtent(10, 10, 50, 50);
+      b.handleResize(400, 400);
+      expect(b.extent, const BrushExtent(10, 10, 50, 50));
+      final given = BrushBehavior(extent: const BrushExtent(0, 0, 60, 30));
+      given.handleResize(400, 400);
+      expect(given.extent, const BrushExtent(0, 0, 60, 30));
+    });
+
+    test('an axis brush spans a new size and emits nothing', () {
+      final events = <BrushEventType>[];
+      final x = brushX()..on('start brush end', (e) => events.add(e.type));
+      x.move(const BrushSelection1D(20, 80));
+      events.clear();
+      // A move before any host size spans the 1 x 1 default extent.
+      expect([x.y0, x.y1], [0, 1]);
+      x.handleResize(300, 150);
+      expect([x.x0, x.y0, x.x1, x.y1], [20, 0, 80, 150]);
+      expect(x.selection, const BrushSelection1D(20, 80));
+      expect(events, isEmpty);
+
+      final y = brushY()..move(const BrushSelection1D(10, 40));
+      y.handleResize(300, 150);
+      expect([y.x0, y.y0, y.x1, y.y1], [0, 10, 300, 40]);
+
+      final xy = brush()..move(const BrushSelection2D(10, 10, 40, 40));
+      xy.handleResize(300, 150);
+      expect(coordinates(xy.selection), [10, 10, 40, 40]);
+    });
+
+    test('a new size during an axis gesture spans its moves', () {
+      final x = brushX()..handleResize(100, 100);
+      x.move(const BrushSelection1D(20, 80));
+      expect(x.handlePointerDown(50, 50), isTrue);
+      x.handleResize(100, 160);
+      x.handlePointerMove(60, 50);
+      expect([x.x0, x.y0, x.x1, x.y1], [30, 0, 90, 160]);
+      x.handlePointerUp();
+      expect([x.y0, x.y1], [0, 160]);
+    });
+  });
+
+  test('gestureMode follows Alt and Space as upstream mode', () {
+    final b = configured()..move(const BrushSelection2D(20, 20, 80, 80));
+    expect(b.handlePointerDown(80, 50), isTrue);
+    expect(b.gestureMode, BrushGestureMode.handle);
+    b.handleModifiers(space: true);
+    expect(b.gestureMode, BrushGestureMode.space);
+    b.handleModifiers(alt: true);
+    expect(b.gestureMode, BrushGestureMode.center);
+    b.handleModifiers();
+    expect(b.gestureMode, BrushGestureMode.handle);
+    b.handlePointerUp();
+    expect(b.handlePointerDown(50, 50), isTrue);
+    b.handleModifiers(space: true);
+    expect(b.gestureMode, BrushGestureMode.drag);
+    b.handlePointerUp();
+  });
 }

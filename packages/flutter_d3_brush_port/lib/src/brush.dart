@@ -195,20 +195,32 @@ typedef BrushController = BrushBehavior;
 final class BrushBehavior({
   /// Dimensions controlled by this brush.
   final BrushMode mode = BrushMode.xy,
-  // The parameter initializes a validating setter, not a stored field.
-  // ignore: use_declaring_parameters
-  BrushExtent extent = const BrushExtent(0, 0, 1, 1),
+
+  /// Interactive bounds; null keeps the default extent ([handleResize]).
+  BrushExtent? extent,
 }) {
-  /// Creates a behavior with a validated extent and fixed axis mode.
+  /// Creates a behavior with a fixed axis mode. A given [extent] is
+  /// validated and stays; with none, the extent is the default extent.
   this {
-    this.extent = extent;
+    if (extent != null) this.extent = extent;
   }
 
   BrushExtent _extent = const BrushExtent(0, 0, 1, 1);
+  bool _defaultExtent = true;
 
   /// Interactive bounds. Changing them does not implicitly move the selection.
+  ///
+  /// Until an app sets them, they are the default extent: `(0, 0, 1, 1)`,
+  /// then the size that a host gives to [handleResize], as upstream
+  /// `defaultExtent` is the size of the SVG element (brush.js:112-119).
   BrushExtent get extent => _extent;
   set extent(BrushExtent value) {
+    _checkExtent(value);
+    _extent = value;
+    _defaultExtent = false;
+  }
+
+  static void _checkExtent(BrushExtent value) {
     if (!value.x0.isFinite ||
         !value.y0.isFinite ||
         !value.x1.isFinite ||
@@ -217,7 +229,32 @@ final class BrushBehavior({
         value.y0 > value.y1) {
       throw ArgumentError.value(value, 'extent', 'must be finite and ordered');
     }
+  }
+
+  // DIVERGES(d3-brush): adapt-brush-native, the host size as the extent.
+  /// Host input: the laid-out size of the view in its local logical pixels.
+  ///
+  /// Until an app sets [extent], the extent becomes `(0, 0, width, height)`,
+  /// as upstream `defaultExtent` reads the width and height of the SVG
+  /// element (brush.js:112-119). An axis brush then spans its selection
+  /// across the new extent and keeps its interval, as upstream `brush.move`
+  /// of the brush's own selection after a new size; no event is emitted. An
+  /// [extent] that the app set stays.
+  void handleResize(double width, double height) {
+    final value = BrushExtent(0, 0, width, height);
+    _checkExtent(value);
+    if (!_defaultExtent || value == _extent) return;
     _extent = value;
+    if (!_present) return;
+    // The cross axis of an axis brush is the extent (brush.js:28, 35), also
+    // in the start bounds of an active gesture, which a move copies.
+    if (mode == BrushMode.x) {
+      _y0 = _b = 0;
+      _y1 = _d = height;
+    } else if (mode == BrushMode.y) {
+      _x0 = _a = 0;
+      _x1 = _c = width;
+    }
   }
 
   double _handleSize = 6;
@@ -711,6 +748,11 @@ final class BrushBehavior({
 
   /// Current handle, including flips when crossing the opposite edge.
   BrushHandle get activeHandle => _handle;
+
+  /// The mode of the active gesture, as the upstream `mode` of `started`:
+  /// it follows Alt and Space (brush.js:340, 520, 529, 553, 563, 567). Read
+  /// it while [isActive].
+  BrushGestureMode get gestureMode => _gesture;
 
   // max(lo, min(hi, v)) of upstream: lo wins when lo > hi, as for a selection
   // larger than the extent.

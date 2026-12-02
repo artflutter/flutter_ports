@@ -31,7 +31,9 @@ with `easeCubic`, the default of d3-transition, or the `ease` that it gets.
 
 For Flutter, import `flutter_d3_brush_port.dart`, create a `D3BrushController`,
 and wrap your plot in `D3BrushView(controller: controller, child: plot)`.
-Set its behavior's extent in the child's local logical pixels. Dispose the
+Until the app sets the behavior's extent (in the child's local logical
+pixels), the extent is the laid-out size of the view and follows its resizes,
+as upstream defaults to the size of the SVG element. Dispose the
 controller after its views detach. `BrushStyle` sets the overlay look; its
 default is the look of upstream: a `#777` selection at fill opacity 0.3, a
 white outline with crisp edges, and invisible handles. A visible `handle` color
@@ -44,7 +46,11 @@ Escape, Delete or Backspace clear it. A mouse down takes focus; a touch takes it
 only when no widget has it, so a text field keeps its focus. A pointer that the
 brush rejects (its `filter`, `touchable = false`, outside the extent) stays with
 the parent gestures, so a parent scroll view still scrolls. `BrushInput.kind`
-lets a filter select devices.
+lets a filter select devices. A mouse shows the cursors of upstream: a
+crosshair over the empty extent, a move cursor over the selection and a resize
+cursor over each handle; during a gesture, the cursor of its handle, which
+follows the flips, and the move cursor while Space is down. A cursor change
+rebuilds only the cursor region and repaints only the overlay.
 
 `filterInto(Float64List points, Uint8List mask)` filters interleaved coordinates
 without temporary objects. Pointer arithmetic retains scalar state, and the
