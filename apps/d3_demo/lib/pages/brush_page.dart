@@ -197,20 +197,25 @@ class _BrushDemoPageState() extends State<BrushDemoPage> {
   );
 }
 
-/// The points of one plot and the part of them that its brush selects.
+/// The points of one plot, split by its brush into the unselected and the
+/// selected points.
 ///
 /// A brush event that moves the selection runs one batch filter
-/// ([BrushBehavior.filterInto]) into retained buffers, compacts the selected
-/// points to the front of a retained [Float32List] and notifies the selected
-/// layer and the readout. An event that leaves the selection in place (the
-/// start or the end of a gesture) runs nothing and notifies nobody.
+/// ([BrushBehavior.filterInto]) into a retained mask, then one loop that
+/// compacts the unselected and the selected points to the front of two
+/// retained [Float32List]s, and notifies the point layer and the readout. An
+/// event that leaves the selection in place (the start or the end of a
+/// gesture) runs nothing and notifies nobody.
 class _BrushedPoints(final Float64List points) extends ChangeNotifier {
-  /// Every point, for the static base layer.
-  late final Float32List all = Float32List.fromList(points);
+  late final Float32List _all = Float32List.fromList(points);
   late final Uint8List _mask = Uint8List(points.length ~/ 2);
-  late final Float32List _buffer = Float32List(points.length);
+  late final Float32List _selectedBuffer = Float32List(points.length);
+  late final Float32List _unselectedBuffer = Float32List(points.length);
 
-  /// The selected points: a view of the front of the retained buffer.
+  /// The points outside the selection: every point while there is none.
+  late Float32List unselected = _all;
+
+  /// The selected points: a view of the front of a retained buffer.
   Float32List selected = Float32List(0);
 
   /// The number of selected points.
@@ -252,19 +257,28 @@ class _BrushedPoints(final Float64List points) extends ChangeNotifier {
     if (present) {
       debugBrushFilterPasses++;
       n = brush.filterInto(points, _mask);
-      for (var i = 0, j = 0; j < n; i += 2) {
+      var j = 0;
+      var k = 0;
+      for (var i = 0; i < points.length; i += 2) {
+        final x = points[i];
+        final y = points[i + 1];
         if (_mask[i >> 1] != 0) {
-          final y = points[i + 1];
-          _buffer[j * 2] = points[i];
-          _buffer[j * 2 + 1] = y;
+          _selectedBuffer[j++] = x;
+          _selectedBuffer[j++] = y;
           sum += y;
-          j++;
+        } else {
+          _unselectedBuffer[k++] = x;
+          _unselectedBuffer[k++] = y;
         }
       }
+      selected = Float32List.sublistView(_selectedBuffer, 0, j);
+      unselected = Float32List.sublistView(_unselectedBuffer, 0, k);
+    } else {
+      selected = Float32List(0);
+      unselected = _all;
     }
     count = n;
     sumY = sum;
-    selected = Float32List.sublistView(_buffer, 0, n * 2);
     notifyListeners();
   }
 }
@@ -290,9 +304,8 @@ void _fitHandles(BrushBehavior brush, PointerDownEvent event) {
   brush.handleSize = band * unitsPerPixel;
 }
 
-/// One plot at a uniform scale of its brush extent (at most 1): a static
-/// base layer, the layer of the selected points and the brush overlay, each
-/// behind its own repaint boundary.
+/// One plot at a uniform scale of its brush extent (at most 1): the point
+/// layer and the brush overlay, each behind its own repaint boundary.
 class const _BrushPlot({
   required final Key brushKey,
   required final D3BrushController controller,
@@ -319,21 +332,11 @@ class const _BrushPlot({
                 behavior: HitTestBehavior.opaque,
                 onPointerDown: (event) =>
                     _fitHandles(controller.behavior, event),
-                child: Stack(
-                  fit: StackFit.passthrough,
-                  children: [
-                    RepaintBoundary(
-                      child: CustomPaint(
-                        size: Size(600, height),
-                        painter: _BasePainter(points.all),
-                      ),
-                    ),
-                    Positioned.fill(
-                      child: RepaintBoundary(
-                        child: CustomPaint(painter: _SelectedPainter(points)),
-                      ),
-                    ),
-                  ],
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    size: Size(600, height),
+                    painter: _PointsPainter(points),
+                  ),
                 ),
               ),
             ),
@@ -387,28 +390,20 @@ class const _Readout({
   );
 }
 
-/// Draws every point once. It has no listenable, so a brush event never
-/// repaints it, and its repaint boundary keeps the recorded picture.
-class _BasePainter(final Float32List points) extends CustomPainter {
+/// Draws each point once: the unselected points, then the selected points
+/// over them.
+///
+/// A static layer of every point under a layer of the selected points would
+/// spare the recording of the unselected points, but the web renderers raster
+/// every layer in each frame, so each selected point would be rastered twice:
+/// on CanvasKit that cost more than the recording saves.
+class _PointsPainter(final _BrushedPoints points) extends CustomPainter {
+  this : super(repaint: points);
+
   final Paint _base = Paint()
     ..color = const Color(0x667B8794)
     ..strokeWidth = 3
     ..strokeCap = StrokeCap.round;
-
-  @override
-  void paint(Canvas canvas, Size size) =>
-      canvas.drawRawPoints(ui.PointMode.points, points, _base);
-
-  @override
-  bool shouldRepaint(_BasePainter oldDelegate) =>
-      !identical(oldDelegate.points, points);
-}
-
-/// Draws only the selected points, over the base layer: the opaque 4-pixel
-/// dot covers the 3-pixel base dot at the same center.
-class _SelectedPainter(final _BrushedPoints points) extends CustomPainter {
-  this : super(repaint: points);
-
   final Paint _highlight = Paint()
     ..color = const Color(0xFF4F46E5)
     ..strokeWidth = 4
@@ -416,11 +411,17 @@ class _SelectedPainter(final _BrushedPoints points) extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (points.count == 0) return;
-    canvas.drawRawPoints(ui.PointMode.points, points.selected, _highlight);
+    final unselected = points.unselected;
+    final selected = points.selected;
+    if (unselected.isNotEmpty) {
+      canvas.drawRawPoints(ui.PointMode.points, unselected, _base);
+    }
+    if (selected.isNotEmpty) {
+      canvas.drawRawPoints(ui.PointMode.points, selected, _highlight);
+    }
   }
 
   @override
-  bool shouldRepaint(_SelectedPainter oldDelegate) =>
+  bool shouldRepaint(_PointsPainter oldDelegate) =>
       !identical(oldDelegate.points, points);
 }

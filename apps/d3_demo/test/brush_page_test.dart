@@ -34,23 +34,35 @@ Matcher _interval(double v0, double v1) => isA<BrushSelection1D>()
     .having((s) => s.v0, 'v0', v0)
     .having((s) => s.v1, 'v1', v1);
 
-/// The points that a painter gives to `drawRawPoints` in one paint.
-int _submittedPoints(RenderCustomPaint render) {
-  final canvas = TestRecordingCanvas();
-  render.painter!.paint(canvas, render.size);
-  var points = 0;
-  for (final call in canvas.invocations) {
-    final invocation = call.invocation;
-    if (invocation.memberName == #drawRawPoints &&
-        invocation.positionalArguments[0] == ui.PointMode.points) {
-      points += (invocation.positionalArguments[1] as List<double>).length ~/ 2;
+/// The number of points of each `drawRawPoints` call of the painters of
+/// [renders], in paint order.
+List<int> _submittedPoints(Iterable<RenderCustomPaint> renders) {
+  final counts = <int>[];
+  for (final render in renders) {
+    final canvas = TestRecordingCanvas();
+    render.painter!.paint(canvas, render.size);
+    for (final call in canvas.invocations) {
+      final invocation = call.invocation;
+      if (invocation.memberName == #drawRawPoints &&
+          invocation.positionalArguments[0] == ui.PointMode.points) {
+        counts.add(
+          (invocation.positionalArguments[1] as List<double>).length ~/ 2,
+        );
+      }
     }
   }
-  return points;
+  return counts;
 }
 
+/// Whether [render] is the point layer of the overview (140 high; the
+/// scatter is 300 high).
+bool _overviewPoints(RenderObject render) =>
+    render is RenderCustomPaint &&
+    '${render.painter.runtimeType}' == '_PointsPainter' &&
+    render.size.height == 140;
+
 void main() {
-  testWidgets('a drag paints only the selected points, the brush and the '
+  testWidgets('a drag paints each scatter point once, the brush and the '
       'readout, with one filter pass for each move', (tester) async {
     await _page(tester, const Size(1000, 1000));
     var rebuilds = 0;
@@ -67,12 +79,14 @@ void main() {
     addTearDown(() => debugOnRebuildDirtyWidget = previous);
     final paints = <String, int>{};
     final painted = <RenderCustomPaint>[];
+    var overviewPaints = 0;
     debugOnProfilePaint = (render) {
       final name = render is RenderCustomPaint
           ? '${render.painter.runtimeType}'
           : '${render.runtimeType}';
       paints[name] = (paints[name] ?? 0) + 1;
       if (render is RenderCustomPaint) painted.add(render);
+      if (_overviewPoints(render)) overviewPaints++;
     };
     addTearDown(() => debugOnProfilePaint = null);
     final plot = find.byKey(_scatter);
@@ -86,23 +100,23 @@ void main() {
       painted.clear();
       await gesture.moveTo(origin + Offset(150 + i * 5, 120 + i * 2));
       await tester.pump(const Duration(microseconds: 8333));
-      // Only the selected points of the scatter reach drawRawPoints: no
-      // parked points, no unselected points, nothing of the overview.
-      expect(
-        painted.map(_submittedPoints).fold(0, (a, b) => a + b),
-        _selected(tester, 'brush.readout'),
-      );
+      // Each point of the scatter reaches drawRawPoints once, the
+      // unselected points and then the selected ones: no parked points, no
+      // point twice, nothing of the overview.
+      final selected = _selected(tester, 'brush.readout');
+      expect(selected, greaterThan(0));
+      expect(_submittedPoints(painted), [2400 - selected, selected]);
     }
     expect(debugBrushFilterPasses - passes, moves);
-    // The page, the Scaffold, the controls, the base layers and the overview
-    // paint nothing; before, each move painted 120 render objects. The cursor
-    // region of the brush view and its IgnorePointer share the repaint
-    // boundary of the overlay; they pass the paint through.
+    // The page, the Scaffold, the controls and the overview paint nothing;
+    // before, each move painted 120 render objects. The cursor region of the
+    // brush view and its IgnorePointer share the repaint boundary of the
+    // overlay; they pass the paint through.
     expect(paints, {
       'D3BrushPainter': moves,
       'RenderMouseRegion': moves,
       'RenderIgnorePointer': moves,
-      '_SelectedPainter': moves,
+      '_PointsPainter': moves,
       'RenderConstrainedBox': moves,
       'RenderParagraph': moves,
     });
@@ -119,7 +133,7 @@ void main() {
     await tester.pump();
     expect(rebuilds, 0);
     expect(_readout(tester, 'brush.readout'), isNot(startsWith('0 / 2400')));
-    expect(paints['_BasePainter'], isNull);
+    expect(overviewPaints, 0);
     await tester.pumpWidget(const SizedBox());
     expect(tester.takeException(), isNull);
   });
@@ -171,12 +185,9 @@ void main() {
   testWidgets('the overview has its own x brush; clear and center act on both '
       'brushes, the mode chips on the scatter', (tester) async {
     await _page(tester, const Size(1000, 1000));
-    var basePaints = 0;
+    var overviewPaints = 0;
     debugOnProfilePaint = (render) {
-      if (render is RenderCustomPaint &&
-          '${render.painter.runtimeType}' == '_BasePainter') {
-        basePaints++;
-      }
+      if (_overviewPoints(render)) overviewPaints++;
     };
     addTearDown(() => debugOnProfilePaint = null);
     final origin = tester.getTopLeft(find.byKey(_series));
@@ -190,17 +201,18 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('brush.clear')));
     await tester.pump();
     expect(_selected(tester, 'brush.series.readout'), 0);
+    overviewPaints = 0;
     await tester.tap(find.byKey(const ValueKey('brush.mode.x')));
     await tester.pumpAndSettle();
+    // A new brush mode rebuilds the page, but the overview keeps its
+    // recorded points.
+    expect(overviewPaints, 0);
     await tester.tap(find.byKey(const ValueKey('brush.center')));
     await tester.pumpAndSettle();
     expect(_controller(tester, _scatter).value, _interval(150, 450));
     expect(_controller(tester, _series).value, _interval(150, 450));
     expect(_selected(tester, 'brush.readout'), greaterThan(0));
     expect(_selected(tester, 'brush.series.readout'), greaterThan(0));
-    // A new brush mode rebuilds the page, but the base layers keep their
-    // recorded pictures.
-    expect(basePaints, 0);
     await tester.pumpWidget(const SizedBox());
     expect(tester.takeException(), isNull);
   });

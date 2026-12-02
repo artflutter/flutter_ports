@@ -504,6 +504,43 @@ average of 4 to 8). Ranges are over the four legs of each side.
 On macOS the frame times stay within the noise of these runs: the fixed cost
 of a frame hides the point work, so no frame-time gain is claimed.
 
+### Demo page: each point drawn once (2026-12-03)
+
+The page of 2026-12-02 kept every point in a static layer and drew the
+selected points again in a layer above it. The web renderers raster each layer
+in each frame, so each selected point was rastered twice, and in Chrome on
+CanvasKit the raster time rose above that of the page of 2026-12-01. Two
+builds of that page, each with one change, found the cause (CanvasKit, 2 runs
+per side, raster p50): a static layer without the selected points took it from
+2.85–2.91 to 2.18 ms, and one layer with the same double drawing left it at
+2.87 before and 2.91–2.92 ms after. The page now draws each plot in one layer:
+the unselected points, then the selected points, each point once and with no
+parked copy. The one `filterInto` pass of a brush event writes both lists.
+`apps/d3_demo/test/brush_page_test.dart` pins one `drawRawPoints` call of the
+unselected and one of the selected scatter points for each move of a drag.
+
+Chrome 158 on an Apple M3 Max, profile `--wasm` build, a new browser profile
+for each run, 60 warm-up frames and 600 measured frames of the drive of
+`tool/profile_brush.dart`, the legs A, B, B, A for each pair of pages (2 runs
+of the old pages, 4 of the new one). Means of the runs, ms:
+
+| Renderer | Page | Build p50 / p95 | Raster p50 / p95 |
+|---|---|---:|---:|
+| CanvasKit | 2026-12-01 | 1.12 / 1.36 | 2.54 / 2.75 |
+| CanvasKit | 2026-12-02 | 0.94 / 1.19 | 2.92 / 3.29 |
+| CanvasKit | 2026-12-03 | 0.97 / 1.21 | 2.25 / 2.52 |
+| skwasm | 2026-12-01 | 0.80 / 0.98 | 2.92 / 3.40 |
+| skwasm | 2026-12-02 | 0.69 / 0.85 | 2.88 / 3.27 |
+| skwasm | 2026-12-03 | 0.71 / 0.85 | 2.34 / 2.68 |
+| web Impeller | 2026-12-01 | 0.96 / 1.60 | 0.75 / 1.78 |
+| web Impeller | 2026-12-02 | 0.85 / 1.40 | 0.78 / 1.79 |
+| web Impeller | 2026-12-03 | 0.89 / 1.42 | 0.68 / 1.58 |
+
+The Dart point work per brush event of the AOT binary above (four legs of
+each page per run, 2 runs) is 71.6–74.2 µs on the page of 2026-12-01,
+7.7–8.1 µs on that of 2026-12-02 and 10.1–10.5 µs now: the compaction writes
+all 2,400 points, not only the selected ones.
+
 ## Reproduction
 
 Run the benchmark driver from `packages/flutter_d3_brush_port`. The `cli` mode
