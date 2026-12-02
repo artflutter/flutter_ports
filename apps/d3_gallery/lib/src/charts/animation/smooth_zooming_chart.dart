@@ -81,6 +81,7 @@ class const SmoothZoomingThumbnail({super.key}) extends StatelessWidget {
         flightTo: (_points[42].x, _points[42].y),
         colorScheme: scheme,
         compact: true,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -335,6 +336,10 @@ class _SmoothZoomingPainter({
   required final (double, double)? flightTo,
   required final ColorScheme colorScheme,
   required final bool compact,
+
+  /// The device pixel ratio of the view, for the alpha of the thumbnail
+  /// hairlines.
+  final double devicePixelRatio = 1,
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -354,11 +359,20 @@ class _SmoothZoomingPainter({
       ..scale(k)
       ..translate(-ux, -uy);
 
+    // A thumbnail draws its thin strokes as hairlines (width 0, one device
+    // pixel): the cheapest stroke on the web renderer; the alpha scaled by
+    // width * devicePixelRatio keeps the ink of the old logical width.
+    double ink(double alpha, double width) =>
+        (alpha * width * devicePixelRatio).clamp(0.0, 1.0);
+
     // Draw subtle spiral guide rings.
+    final ringAlpha = dark ? 0.16 : 0.25;
     final ringPaint = Paint()
-      ..color = colorScheme.outlineVariant.withValues(alpha: dark ? 0.16 : 0.25)
+      ..color = colorScheme.outlineVariant.withValues(
+        alpha: compact ? ink(ringAlpha, 0.6) : ringAlpha,
+      )
       ..style = PaintingStyle.stroke
-      ..strokeWidth = (compact ? 0.6 : 0.9) / k;
+      ..strokeWidth = compact ? 0 : 0.9 / k;
     const center = Offset(_worldWidth * 0.5, _worldHeight * 0.5);
     for (var r = 60.0; r <= 200.0; r += 70.0) {
       canvas.drawCircle(center, r, ringPaint);
@@ -376,10 +390,10 @@ class _SmoothZoomingPainter({
           Offset(to.$1, to.$2),
           Paint()
             ..color = colorScheme.primary.withValues(
-              alpha: compact ? 0.35 : 0.28,
+              alpha: compact ? ink(0.35, 1) : 0.28,
             )
             ..style = PaintingStyle.stroke
-            ..strokeWidth = (compact ? 1.0 : 1.4) / k,
+            ..strokeWidth = compact ? 0 : 1.4 / k,
         );
       }
     }
@@ -387,8 +401,10 @@ class _SmoothZoomingPainter({
     final fillPaint = Paint()..style = PaintingStyle.fill;
     final strokePaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = (compact ? 0.6 : 1.2) / k
-      ..color = colorScheme.surface.withValues(alpha: 0.7);
+      ..strokeWidth = compact ? 0 : 1.2 / k
+      ..color = colorScheme.surface.withValues(
+        alpha: compact ? ink(0.7, 0.6) : 0.7,
+      );
 
     for (final p in _points) {
       final pos = Offset(p.x, p.y);
@@ -417,5 +433,6 @@ class _SmoothZoomingPainter({
       targetIndex != oldDelegate.targetIndex ||
       flightFrom != oldDelegate.flightFrom ||
       flightTo != oldDelegate.flightTo ||
-      colorScheme != oldDelegate.colorScheme;
+      colorScheme != oldDelegate.colorScheme ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }

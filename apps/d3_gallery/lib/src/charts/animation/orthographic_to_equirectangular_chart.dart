@@ -326,6 +326,7 @@ class const OrthographicToEquirectangularThumbnail({super.key})
         phi: -16,
         colorScheme: scheme,
         compact: true,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -501,6 +502,7 @@ class _OrthographicToEquirectangularPageState()
               phi: _phi,
               colorScheme: scheme,
               compact: false,
+              devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
             ),
           ),
         ),
@@ -612,6 +614,10 @@ class _OrthoToEquirectPainter({
   required final double phi,
   required final ColorScheme colorScheme,
   required final bool compact,
+
+  /// The device pixel ratio of the view: the thumbnail sphere outline is a
+  /// hairline whose alpha keeps the ink of its logical width.
+  required final double devicePixelRatio,
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -673,10 +679,15 @@ class _OrthoToEquirectPainter({
           ..strokeWidth = 0.9,
       );
     }
+    // The thumbnail outline is a hairline (width 0, one device pixel), the
+    // cheapest stroke on the web renderer; the alpha scaled by
+    // width * devicePixelRatio keeps the ink of the old 1 logical px stroke.
     final spherePaint = Paint()
-      ..color = colorScheme.onSurface.withValues(alpha: 0.45)
+      ..color = colorScheme.onSurface.withValues(
+        alpha: compact ? (0.45 * devicePixelRatio).clamp(0.0, 1.0) : 0.45,
+      )
       ..style = PaintingStyle.stroke
-      ..strokeWidth = compact ? 1.0 : 1.4;
+      ..strokeWidth = compact ? 0 : 1.4;
     if (sphere != null) {
       canvas.drawRawPoints(
         ui.PointMode.lines,
@@ -693,5 +704,6 @@ class _OrthoToEquirectPainter({
       blend != oldDelegate.blend ||
       lambda != oldDelegate.lambda ||
       phi != oldDelegate.phi ||
-      colorScheme != oldDelegate.colorScheme;
+      colorScheme != oldDelegate.colorScheme ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }

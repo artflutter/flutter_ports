@@ -295,6 +295,7 @@ class const AntimeridianCuttingThumbnail({super.key}) extends StatelessWidget {
         showGreatCircle: true,
         colorScheme: scheme,
         compact: true,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -414,6 +415,7 @@ class _AntimeridianCuttingPageState() extends State<AntimeridianCuttingPage> {
               showGreatCircle: _showGreatCircle,
               colorScheme: scheme,
               compact: false,
+              devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
             ),
           ),
         ),
@@ -567,10 +569,20 @@ class _AntimeridianCuttingPainter({
   required final bool showGreatCircle,
   required final ColorScheme colorScheme,
   required final bool compact,
+
+  /// The device pixel ratio of the view: the thin thumbnail strokes are
+  /// hairlines whose alpha keeps the ink of their logical width.
+  required final double devicePixelRatio,
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final dark = colorScheme.brightness == Brightness.dark;
+    // The thin thumbnail strokes are hairlines (width 0, one device pixel),
+    // the cheapest stroke on the web renderer; the alpha scaled by
+    // width * devicePixelRatio keeps the ink of the old logical width.
+    Color hairline(Color color, double width) => color.withValues(
+      alpha: (color.a * width * devicePixelRatio).clamp(0.0, 1.0),
+    );
     final paths = compact
         ? _thumbnailCutPaths(size)
         : _buildCutPaths(size, mode: mode, lambda: lambda, compact: false);
@@ -628,9 +640,9 @@ class _AntimeridianCuttingPainter({
       ..drawPath(
         paths.crossings,
         Paint()
-          ..color = cutPolyColor
+          ..color = compact ? hairline(cutPolyColor, 0.8) : cutPolyColor
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.8 : 1.5,
+          ..strokeWidth = compact ? 0 : 1.5,
       );
 
     // Highlighted spherical great-circle cap centered on 180°.
@@ -643,30 +655,34 @@ class _AntimeridianCuttingPainter({
         ..drawPath(
           paths.band,
           Paint()
-            ..color = circleColor
+            ..color = compact ? hairline(circleColor, 0.9) : circleColor
             ..style = PaintingStyle.stroke
-            ..strokeWidth = compact ? 0.9 : 1.75,
+            ..strokeWidth = compact ? 0 : 1.75,
         );
     }
 
     // Geographic 180° meridian line (moves with the globe when rotated),
     // followed by restoring the sphere clip and stroking the outline.
+    final meridianColor =
+        (dark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7)).withValues(
+          alpha: 0.85,
+        );
+    final outlineColor = colorScheme.onSurface.withValues(alpha: 0.38);
     canvas
       ..drawPath(
         paths.meridian,
         Paint()
-          ..color = (dark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7))
-              .withValues(alpha: 0.85)
+          ..color = compact ? hairline(meridianColor, 0.9) : meridianColor
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.9 : 1.5,
+          ..strokeWidth = compact ? 0 : 1.5,
       )
       ..restore()
       ..drawPath(
         spherePath,
         Paint()
-          ..color = colorScheme.onSurface.withValues(alpha: 0.38)
+          ..color = compact ? hairline(outlineColor, 0.8) : outlineColor
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.8 : 1.15,
+          ..strokeWidth = compact ? 0 : 1.15,
       )
       // Highlighted ±180° projected antimeridian seam curves (left and right
       // cut boundaries of the projection).
@@ -740,5 +756,6 @@ class _AntimeridianCuttingPainter({
       mode != oldDelegate.mode ||
       lambda != oldDelegate.lambda ||
       showGreatCircle != oldDelegate.showGreatCircle ||
-      colorScheme != oldDelegate.colorScheme;
+      colorScheme != oldDelegate.colorScheme ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }

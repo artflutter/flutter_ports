@@ -991,6 +991,7 @@ class const WorldChoroplethThumbnail({super.key}) extends StatelessWidget {
             hoveredName: null,
             colorScheme: scheme,
             compact: true,
+            devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
           ),
         );
       },
@@ -1120,6 +1121,7 @@ class _WorldChoroplethPageState() extends State<WorldChoroplethPage> {
                   hoveredName: _hoveredName,
                   colorScheme: scheme,
                   compact: false,
+                  devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
                 ),
               ),
             ),
@@ -1141,6 +1143,11 @@ class _WorldChoroplethPainter({
   required final String? hoveredName,
   required final ColorScheme colorScheme,
   required final bool compact,
+
+  /// The device pixel ratio of the view: the graticule and the thumbnail
+  /// sphere outline are hairlines whose alpha keeps the ink of their logical
+  /// width.
+  required final double devicePixelRatio,
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -1151,9 +1158,14 @@ class _WorldChoroplethPainter({
       ..clamp = true;
 
     final oceanColor = dark ? const Color(0xFF101E30) : const Color(0xFFF1F5F9);
+    // The graticule and the thumbnail sphere outline are hairlines (width 0,
+    // one device pixel), the cheapest stroke on the web renderer; the alpha
+    // scaled by width * devicePixelRatio keeps the ink of the old width.
+    double ink(double alpha, double width) =>
+        (alpha * width * devicePixelRatio).clamp(0.0, 1.0);
     final gratColor = dark
-        ? Colors.white.withValues(alpha: 0.1)
-        : const Color(0xFF94A3B8).withValues(alpha: 0.28);
+        ? Colors.white.withValues(alpha: ink(0.1, 0.6))
+        : const Color(0xFF94A3B8).withValues(alpha: ink(0.28, 0.6));
 
     // The projection already clips each country to the sphere; the
     // thumbnail skips the path clip, which only trims sub-pixel stroke
@@ -1170,7 +1182,7 @@ class _WorldChoroplethPainter({
         Paint()
           ..color = gratColor
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.6,
+          ..strokeWidth = 0,
       );
     }
 
@@ -1205,9 +1217,11 @@ class _WorldChoroplethPainter({
     canvas.drawPath(
       layout.spherePath,
       Paint()
-        ..color = colorScheme.onSurface.withValues(alpha: 0.35)
+        ..color = colorScheme.onSurface.withValues(
+          alpha: compact ? ink(0.35, 0.8) : 0.35,
+        )
         ..style = PaintingStyle.stroke
-        ..strokeWidth = compact ? 0.8 : 1.1,
+        ..strokeWidth = compact ? 0 : 1.1,
     );
 
     if (!compact) {
@@ -1291,5 +1305,6 @@ class _WorldChoroplethPainter({
       layout != oldDelegate.layout ||
       metric != oldDelegate.metric ||
       hoveredName != oldDelegate.hoveredName ||
-      colorScheme != oldDelegate.colorScheme;
+      colorScheme != oldDelegate.colorScheme ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }

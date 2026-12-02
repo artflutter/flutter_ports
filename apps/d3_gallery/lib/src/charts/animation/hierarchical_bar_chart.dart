@@ -158,13 +158,18 @@ class const HierarchicalBarChartThumbnail({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return CustomPaint(
-      painter: _HierarchicalBarThumbnailPainter(colorScheme: scheme),
+      painter: _HierarchicalBarThumbnailPainter(
+        colorScheme: scheme,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+      ),
     );
   }
 }
 
-class _HierarchicalBarThumbnailPainter({required final ColorScheme colorScheme})
-    extends CustomPainter {
+class _HierarchicalBarThumbnailPainter({
+  required final ColorScheme colorScheme,
+  required final double devicePixelRatio,
+}) extends CustomPainter {
   final HierarchyNode<_BarNode> _root = _buildHierarchy();
 
   @override
@@ -185,12 +190,17 @@ class _HierarchicalBarThumbnailPainter({required final ColorScheme colorScheme})
         ? const Color(0xFF60A5FA)
         : const Color(0xFF4682B4);
 
+    // A hairline is the cheapest stroke on the web renderer; the alpha keeps
+    // the ink of the old 0.9 logical px line.
+    final axisColor = colorScheme.outlineVariant;
     canvas.drawLine(
       const Offset(padL, padT),
       Offset(padL + w, padT),
       Paint()
-        ..color = colorScheme.outlineVariant
-        ..strokeWidth = 0.9,
+        ..color = axisColor.withValues(
+          alpha: (axisColor.a * 0.9 * devicePixelRatio).clamp(0.0, 1.0),
+        )
+        ..strokeWidth = 0,
     );
 
     final paint = Paint()..color = parentColor;
@@ -210,7 +220,8 @@ class _HierarchicalBarThumbnailPainter({required final ColorScheme colorScheme})
 
   @override
   bool shouldRepaint(covariant _HierarchicalBarThumbnailPainter oldDelegate) =>
-      colorScheme != oldDelegate.colorScheme;
+      colorScheme != oldDelegate.colorScheme ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// Interactive drill-down Hierarchical bar chart (`@d3/hierarchical-bar-chart`).

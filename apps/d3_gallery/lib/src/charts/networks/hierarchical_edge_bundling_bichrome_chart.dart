@@ -187,13 +187,18 @@ class const HierarchicalEdgeBundlingBichromeThumbnail({super.key})
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return CustomPaint(
-      painter: _BichromeThumbnailPainter(dotColor: scheme.onSurfaceVariant),
+      painter: _BichromeThumbnailPainter(
+        dotColor: scheme.onSurfaceVariant,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+      ),
     );
   }
 }
 
-class _BichromeThumbnailPainter({required final Color dotColor})
-    extends CustomPainter {
+class _BichromeThumbnailPainter({
+  required final Color dotColor,
+  required final double devicePixelRatio,
+}) extends CustomPainter {
   static const int _segments = 5;
 
   /// The edges as one polyline path per gradient step, and all leaves as one
@@ -253,9 +258,13 @@ class _BichromeThumbnailPainter({required final Color dotColor})
       ..save()
       ..translate(size.width / 2, size.height / 2);
 
+    // The edges are hairlines (width 0, one device pixel), the cheapest
+    // stroke on the web renderer; the alpha scaled by width * devicePixelRatio
+    // keeps the ink of the old 0.9 logical px stroke.
+    final edgeAlpha = (0.42 * 0.9 * devicePixelRatio).clamp(0.0, 1.0);
     final paint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.9
+      ..strokeWidth = 0
       ..strokeCap = StrokeCap.round;
     for (var i = 0; i < _segments; i++) {
       final color = Color.lerp(
@@ -263,7 +272,7 @@ class _BichromeThumbnailPainter({required final Color dotColor})
         _kIncomingColor,
         (i + 0.5) / _segments,
       )!;
-      paint.color = color.withValues(alpha: 0.42);
+      paint.color = color.withValues(alpha: edgeAlpha);
       canvas.drawPath(stepPaths[i], paint);
     }
 
@@ -274,7 +283,8 @@ class _BichromeThumbnailPainter({required final Color dotColor})
 
   @override
   bool shouldRepaint(covariant _BichromeThumbnailPainter oldDelegate) =>
-      dotColor != oldDelegate.dotColor;
+      dotColor != oldDelegate.dotColor ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// Interactive Bichrome hierarchical edge bundling

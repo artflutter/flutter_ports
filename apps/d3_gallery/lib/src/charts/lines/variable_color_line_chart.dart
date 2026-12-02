@@ -97,13 +97,21 @@ class const VariableColorLineThumbnail({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return CustomPaint(
-      painter: _VariableColorThumbPainter(axisColor: scheme.outlineVariant),
+      painter: _VariableColorThumbPainter(
+        axisColor: scheme.outlineVariant,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+      ),
     );
   }
 }
 
-class _VariableColorThumbPainter({required final Color axisColor})
-    extends CustomPainter {
+class _VariableColorThumbPainter({
+  required final Color axisColor,
+
+  /// The device pixel ratio of the view: the axis line is a hairline whose
+  /// alpha keeps the ink of its logical width.
+  required final double devicePixelRatio,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     const pad = 10.0;
@@ -141,12 +149,17 @@ class _VariableColorThumbPainter({required final Color axisColor})
       ..curve = curveLinear;
 
     canvas
+      // A hairline (width 0, one device pixel) is the cheapest stroke on the
+      // web renderer; the alpha scaled by width * devicePixelRatio keeps the
+      // ink of the old 1 logical px stroke.
       ..drawLine(
         Offset(pad, pad + h),
         Offset(pad + w, pad + h),
         Paint()
-          ..color = axisColor
-          ..strokeWidth = 1,
+          ..color = axisColor.withValues(
+            alpha: (axisColor.a * devicePixelRatio).clamp(0.0, 1.0),
+          )
+          ..strokeWidth = 0,
       )
       ..drawPath(
         lineGen.toUiPath(_weatherData),
@@ -166,7 +179,8 @@ class _VariableColorThumbPainter({required final Color axisColor})
 
   @override
   bool shouldRepaint(covariant _VariableColorThumbPainter oldDelegate) =>
-      axisColor != oldDelegate.axisColor;
+      axisColor != oldDelegate.axisColor ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// Interactive variable-color weather line chart (`@d3/variable-color-line`).

@@ -240,6 +240,7 @@ class const StarMapThumbnail({super.key}) extends StatelessWidget {
         hoveredStar: null,
         colorScheme: scheme,
         compact: true,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -393,6 +394,7 @@ class _StarMapPageState() extends State<StarMapPage> {
                   hoveredStar: _hoveredStar,
                   colorScheme: scheme,
                   compact: false,
+                  devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
                 ),
               ),
             ),
@@ -551,6 +553,10 @@ class _StarMapPainter({
   required final ValueNotifier<int?>? hoveredStar,
   required final ColorScheme colorScheme,
   required final bool compact,
+
+  /// The device pixel ratio of the view: the thin strokes are hairlines
+  /// whose alpha keeps the ink of their logical width.
+  required final double devicePixelRatio,
 }) extends CustomPainter {
   this : super(repaint: hoveredStar);
 
@@ -563,6 +569,13 @@ class _StarMapPainter({
       compact,
     );
     final path = d3g.geoPath(proj);
+
+    // The thin strokes (the page graticule and each thumbnail line) are
+    // hairlines (width 0, one device pixel), the cheapest stroke on the web
+    // renderer; the alpha scaled by width * devicePixelRatio keeps the ink of
+    // the old logical width.
+    double ink(double alpha, double width) =>
+        (alpha * width * devicePixelRatio).clamp(0.0, 1.0);
 
     // Deep night-sky celestial dome backdrop (always dark indigo/obsidian for
     // astronomical legibility in both light and dark UI themes).
@@ -604,8 +617,8 @@ class _StarMapPainter({
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeCap = StrokeCap.butt
-          ..strokeWidth = 0.6
-          ..color = const Color(0xFF60A5FA).withValues(alpha: 0.18),
+          ..strokeWidth = 0
+          ..color = const Color(0xFF60A5FA).withValues(alpha: ink(0.18, 0.6)),
       );
     }
 
@@ -613,8 +626,9 @@ class _StarMapPainter({
     if (showEcliptic) {
       final eclipticPaint = Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = compact ? 0.7 : 1.15
-        ..color = const Color(0xFFFBBF24).withValues(alpha: 0.48);
+        ..strokeWidth = compact ? 0 : 1.15
+        ..color = const Color(0xFFFBBF24)
+            .withValues(alpha: compact ? ink(0.48, 0.7) : 0.48);
       if (lines != null) {
         canvas.drawRawPoints(
           ui.PointMode.lines,
@@ -657,8 +671,9 @@ class _StarMapPainter({
         segments,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.7 : 1.0
-          ..color = const Color(0xFF93C5FD).withValues(alpha: 0.45),
+          ..strokeWidth = compact ? 0 : 1.0
+          ..color = const Color(0xFF93C5FD)
+              .withValues(alpha: compact ? ink(0.45, 0.7) : 0.45),
       );
     }
 
@@ -751,8 +766,9 @@ class _StarMapPainter({
         radius,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 1.0 : 1.6
-          ..color = const Color(0xFF93C5FD).withValues(alpha: 0.55),
+          ..strokeWidth = compact ? 0 : 1.6
+          ..color = const Color(0xFF93C5FD)
+              .withValues(alpha: compact ? ink(0.55, 1) : 0.55),
       );
 
     // Spectral class key & RA hour markers around the outer rim.
@@ -843,5 +859,6 @@ class _StarMapPainter({
       showConstellations != oldDelegate.showConstellations ||
       showLabels != oldDelegate.showLabels ||
       showEcliptic != oldDelegate.showEcliptic ||
-      colorScheme != oldDelegate.colorScheme;
+      colorScheme != oldDelegate.colorScheme ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }

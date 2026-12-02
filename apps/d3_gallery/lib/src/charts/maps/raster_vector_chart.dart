@@ -417,12 +417,22 @@ class const RasterVectorThumbnail({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return CustomPaint(painter: _HybridThumbPainter(colorScheme: scheme));
+    return CustomPaint(
+      painter: _HybridThumbPainter(
+        colorScheme: scheme,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+      ),
+    );
   }
 }
 
-class _HybridThumbPainter({required final ColorScheme colorScheme})
-    extends CustomPainter {
+class _HybridThumbPainter({
+  required final ColorScheme colorScheme,
+
+  /// The device pixel ratio of the view: the thin vector strokes are
+  /// hairlines whose alpha keeps the ink of their logical width.
+  required final double devicePixelRatio,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final k = math.max<double>(1.9, size.width / _tileBase * 1.45);
@@ -442,6 +452,7 @@ class _HybridThumbPainter({required final ColorScheme colorScheme})
       showTileGrid: false,
       colorScheme: colorScheme,
       compact: true,
+      devicePixelRatio: devicePixelRatio,
       frame: _thumbnailFrames.putIfAbsent(
         (size, colorScheme.brightness == Brightness.dark),
         () {
@@ -454,7 +465,8 @@ class _HybridThumbPainter({required final ColorScheme colorScheme})
 
   @override
   bool shouldRepaint(covariant _HybridThumbPainter oldDelegate) =>
-      colorScheme != oldDelegate.colorScheme;
+      colorScheme != oldDelegate.colorScheme ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// Interactive hybrid raster shaded-relief and crisp vector overlay map
@@ -762,6 +774,7 @@ void _paintHybridMap(
   required bool showTileGrid,
   required ColorScheme colorScheme,
   required bool compact,
+  double devicePixelRatio = 1,
   _HybridFrame? frame,
 }) {
   final view = frame ?? _HybridFrame();
@@ -889,29 +902,45 @@ void _paintHybridMap(
         canvas.drawPath(bundle.land, Paint()..color = landTint);
       }
 
+      // The thumbnail strokes are hairlines (width 0, one device pixel), the
+      // cheapest stroke on the web renderer; the alpha scaled by
+      // width * devicePixelRatio keeps the ink of the old logical width.
       canvas
         ..drawPath(
           bundle.rivers,
           Paint()
-            ..color = riverColor.withValues(alpha: 0.85)
+            ..color = riverColor.withValues(
+              alpha: compact ? (0.85 * devicePixelRatio).clamp(0.0, 1.0) : 0.85,
+            )
             ..style = PaintingStyle.stroke
             ..strokeCap = StrokeCap.round
-            ..strokeWidth = compact ? 1.0 : 1.5,
+            ..strokeWidth = compact ? 0 : 1.5,
         )
         ..drawPath(
           bundle.borders,
           Paint()
-            ..color = borderColor
+            ..color = compact
+                ? borderColor.withValues(
+                    alpha: (borderColor.a * 0.85 * devicePixelRatio).clamp(
+                      0.0,
+                      1.0,
+                    ),
+                  )
+                : borderColor
             ..style = PaintingStyle.stroke
             ..strokeCap = StrokeCap.round
-            ..strokeWidth = compact ? 0.85 : 1.35,
+            ..strokeWidth = compact ? 0 : 1.35,
         )
         ..drawPath(
           bundle.land,
           Paint()
-            ..color = coastColor.withValues(alpha: 0.85)
+            ..color = coastColor.withValues(
+              alpha: compact
+                  ? (0.85 * 0.8 * devicePixelRatio).clamp(0.0, 1.0)
+                  : 0.85,
+            )
             ..style = PaintingStyle.stroke
-            ..strokeWidth = compact ? 0.8 : 1.25,
+            ..strokeWidth = compact ? 0 : 1.25,
         );
 
       final dotFill = Paint()..color = colorScheme.error;

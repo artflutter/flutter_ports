@@ -109,6 +109,7 @@ class const SternBrocotTreeThumbnail({super.key}) extends StatelessWidget {
         selectedPath: null,
         colorScheme: Theme.of(context).colorScheme,
         compact: true,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -310,6 +311,10 @@ class _SternBrocotPainter({
   required final ValueNotifier<_FractionDatum?>? selectedPath,
   required final ColorScheme colorScheme,
   required final bool compact,
+
+  /// The device pixel ratio of the view: the thumbnail links are hairlines
+  /// whose alpha keeps the ink of their logical width.
+  final double devicePixelRatio = 1,
 }) extends CustomPainter {
   this : super(repaint: selectedPath);
 
@@ -340,12 +345,18 @@ class _SternBrocotPainter({
           ..x = ((n) => padX + n.x)
           ..y = ((n) => padTop + n.y);
 
+    final baseLinkAlpha = selectedCode == null ? 0.75 : 0.35;
+    // In the thumbnail, a hairline (width 0, one device pixel) is the
+    // cheapest stroke on the web renderer; the alpha scaled by
+    // width * devicePixelRatio keeps the ink of the old 1 logical px stroke.
     final baseLinkPaint = Paint()
       ..color = colorScheme.outlineVariant.withValues(
-        alpha: selectedCode == null ? 0.75 : 0.35,
+        alpha: compact
+            ? (baseLinkAlpha * devicePixelRatio).clamp(0.0, 1.0)
+            : baseLinkAlpha,
       )
       ..style = PaintingStyle.stroke
-      ..strokeWidth = compact ? 1.0 : 1.35;
+      ..strokeWidth = compact ? 0 : 1.35;
 
     final hiLinkPaint = Paint()
       ..color = colorScheme.primary
@@ -457,5 +468,6 @@ class _SternBrocotPainter({
   bool shouldRepaint(covariant _SternBrocotPainter oldDelegate) =>
       maxDepth != oldDelegate.maxDepth ||
       colorScheme != oldDelegate.colorScheme ||
-      compact != oldDelegate.compact;
+      compact != oldDelegate.compact ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }

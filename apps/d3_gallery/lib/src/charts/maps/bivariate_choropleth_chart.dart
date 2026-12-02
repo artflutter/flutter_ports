@@ -1161,6 +1161,7 @@ class const BivariateChoroplethThumbnail({super.key}) extends StatelessWidget {
             palette: _BivariateScheme.bluePink,
             colorScheme: scheme,
             compact: true,
+            devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
           ),
         );
       },
@@ -1337,7 +1338,7 @@ class _BivariateChoroplethPainter({
   required final ColorScheme colorScheme,
   required final bool compact,
 
-  /// The device pixel ratio of the view: the page border strokes are
+  /// The device pixel ratio of the view: the thin border strokes are
   /// hairlines whose alpha keeps the ink of their logical width.
   final double devicePixelRatio = 1,
 }) extends CustomPainter {
@@ -1370,13 +1371,17 @@ class _BivariateChoroplethPainter({
       }
     }
 
+    // The thumbnail state borders (0.55 px) and legend borders (0.4 px) are
+    // hairlines too, with the same alpha rule.
     canvas.drawPath(
       layout.stateBorders,
       Paint()
-        ..color = dark ? const Color(0xFF0B1120) : Colors.white
+        ..color = (dark ? const Color(0xFF0B1120) : Colors.white).withValues(
+          alpha: compact ? (0.55 * devicePixelRatio).clamp(0.0, 1.0) : 1,
+        )
         ..style = PaintingStyle.stroke
         ..strokeJoin = StrokeJoin.round
-        ..strokeWidth = compact ? 0.55 : 1.05,
+        ..strokeWidth = compact ? 0 : 1.05,
     );
 
     _paintDiamondLegend(canvas, size);
@@ -1394,9 +1399,11 @@ class _BivariateChoroplethPainter({
     final origin = Offset(-grid * 0.5, -grid * 0.5);
     final swatchPaint = Paint()..style = PaintingStyle.fill;
     final borderPaint = Paint()
-      ..color = colorScheme.surface.withValues(alpha: 0.7)
+      ..color = colorScheme.surface.withValues(
+        alpha: compact ? (0.7 * 0.4 * devicePixelRatio).clamp(0.0, 1.0) : 0.7,
+      )
       ..style = PaintingStyle.stroke
-      ..strokeWidth = compact ? 0.4 : 0.8;
+      ..strokeWidth = compact ? 0 : 0.8;
 
     // Draw 3×3 matrix: x increases right (Diabetes), y increases up (Obesity).
     for (var y = 0; y < 3; ++y) {

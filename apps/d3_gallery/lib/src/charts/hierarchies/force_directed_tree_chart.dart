@@ -211,6 +211,7 @@ class const ForceDirectedTreeThumbnail({super.key}) extends StatelessWidget {
       painter: _ForceTreeThumbnailPainter(
         linkColor: scheme.outlineVariant,
         surfaceColor: scheme.surfaceContainerLowest,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -219,6 +220,10 @@ class const ForceDirectedTreeThumbnail({super.key}) extends StatelessWidget {
 class _ForceTreeThumbnailPainter({
   required final Color linkColor,
   required final Color surfaceColor,
+
+  /// The device pixel ratio of the view: the link strokes are hairlines
+  /// whose alpha keeps the ink of their logical width.
+  required final double devicePixelRatio,
 }) extends CustomPainter {
   static final List<Color> _palette = schemeTableau10.toUiColors();
 
@@ -245,9 +250,14 @@ class _ForceTreeThumbnailPainter({
     final ox = size.width / 2 - (minX + maxX) * 0.5 * scale;
     final oy = size.height / 2 - (minY + maxY) * 0.5 * scale;
 
+    // The links are hairlines (width 0, one device pixel), the cheapest
+    // stroke on the web renderer; the alpha scaled by
+    // width * devicePixelRatio keeps the ink of the old 0.95 px stroke.
     final linkPaint = Paint()
-      ..color = linkColor
-      ..strokeWidth = 0.95;
+      ..color = linkColor.withValues(
+        alpha: (linkColor.a * 0.95 * devicePixelRatio).clamp(0.0, 1.0),
+      )
+      ..strokeWidth = 0;
     for (final l in links) {
       canvas.drawLine(
         Offset(ox + l.source.x * scale, oy + l.source.y * scale),
@@ -280,7 +290,8 @@ class _ForceTreeThumbnailPainter({
   @override
   bool shouldRepaint(covariant _ForceTreeThumbnailPainter oldDelegate) =>
       linkColor != oldDelegate.linkColor ||
-      surfaceColor != oldDelegate.surfaceColor;
+      surfaceColor != oldDelegate.surfaceColor ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// Interactive Force-directed tree (`@d3/force-directed-tree`).

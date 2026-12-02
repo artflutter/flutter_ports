@@ -311,12 +311,19 @@ class const SeamlessZoomableMapTilesThumbnail({super.key})
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return CustomPaint(painter: _TileThumbPainter(colorScheme: scheme));
+    return CustomPaint(
+      painter: _TileThumbPainter(
+        colorScheme: scheme,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+      ),
+    );
   }
 }
 
-class _TileThumbPainter({required final ColorScheme colorScheme})
-    extends CustomPainter {
+class _TileThumbPainter({
+  required final ColorScheme colorScheme,
+  required final double devicePixelRatio,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final k = math.max<double>(1.2, size.width / _tileBase);
@@ -332,12 +339,14 @@ class _TileThumbPainter({required final ColorScheme colorScheme})
       showTileGrid: true,
       colorScheme: colorScheme,
       compact: true,
+      devicePixelRatio: devicePixelRatio,
     );
   }
 
   @override
   bool shouldRepaint(covariant _TileThumbPainter oldDelegate) =>
-      colorScheme != oldDelegate.colorScheme;
+      colorScheme != oldDelegate.colorScheme ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// Interactive Seamless zoomable map tiles (`@d3/seamless-zoomable-map-tiles`).
@@ -556,6 +565,7 @@ void _paintTiles(
   required bool showTileGrid,
   required ColorScheme colorScheme,
   required bool compact,
+  double devicePixelRatio = 1,
 }) {
   final dark = colorScheme.brightness == Brightness.dark;
   final bgColor = dark ? const Color(0xFF0B1626) : const Color(0xFFD6E9FA);
@@ -619,10 +629,16 @@ void _paintTiles(
     ..style = PaintingStyle.stroke
     ..strokeWidth = 0.7;
   final landFillPaint = Paint()..color = landFill;
+  // In the thumbnail, the 0.7 px land and tile border strokes are hairlines
+  // (width 0, one device pixel), the cheapest stroke on the web renderer; the
+  // alpha scaled by width * devicePixelRatio keeps the ink of the old width.
+  double thumbAlpha(Color c) => (c.a * 0.7 * devicePixelRatio).clamp(0.0, 1.0);
   final landStrokePaint = Paint()
-    ..color = landStroke
+    ..color = compact
+        ? landStroke.withValues(alpha: thumbAlpha(landStroke))
+        : landStroke
     ..style = PaintingStyle.stroke
-    ..strokeWidth = compact ? 0.7 : 1.0;
+    ..strokeWidth = compact ? 0 : 1.0;
   final dotPaint = Paint()..color = colorScheme.primary;
   final haloPaint = Paint()..color = colorScheme.surfaceContainerLowest;
 
@@ -685,9 +701,11 @@ void _paintTiles(
   canvas.drawPath(
     borders,
     Paint()
-      ..color = tileBorderColor
+      ..color = compact
+          ? tileBorderColor.withValues(alpha: thumbAlpha(tileBorderColor))
+          : tileBorderColor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = compact ? 0.7 : 1.0,
+      ..strokeWidth = compact ? 0 : 1.0,
   );
   if (compact || tilePx < 72) return;
 

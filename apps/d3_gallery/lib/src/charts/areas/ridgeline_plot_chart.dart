@@ -99,6 +99,7 @@ class const RidgelinePlotThumbnail({super.key}) extends StatelessWidget {
       painter: _RidgelineThumbnailPainter(
         fillColor: scheme.surfaceContainerHighest,
         strokeColor: scheme.onSurface.withValues(alpha: 0.78),
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -107,6 +108,9 @@ class const RidgelinePlotThumbnail({super.key}) extends StatelessWidget {
 class _RidgelineThumbnailPainter({
   required final Color fillColor,
   required final Color strokeColor,
+
+  /// The device pixel ratio of the view, for the alpha of the hairlines.
+  required final double devicePixelRatio,
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -134,10 +138,15 @@ class _RidgelineThumbnailPainter({
       ..curve = curveLinear;
 
     final fillPaint = Paint()..color = fillColor;
+    // A hairline (width 0, one device pixel) is the cheapest stroke on the
+    // web renderer; the alpha scaled by width * devicePixelRatio keeps the
+    // ink of the old 1 logical px stroke.
     final strokePaint = Paint()
-      ..color = strokeColor
+      ..color = strokeColor.withValues(
+        alpha: (strokeColor.a * devicePixelRatio).clamp(0.0, 1.0),
+      )
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0;
+      ..strokeWidth = 0;
 
     for (final profile in _corridorProfiles) {
       final baseline = yBand(profile.name)! + yBand.bandwidth;
@@ -154,7 +163,8 @@ class _RidgelineThumbnailPainter({
   @override
   bool shouldRepaint(covariant _RidgelineThumbnailPainter oldDelegate) =>
       fillColor != oldDelegate.fillColor ||
-      strokeColor != oldDelegate.strokeColor;
+      strokeColor != oldDelegate.strokeColor ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// Interactive overlapping Ridgeline / Joy plot (`@d3/ridgeline-plot`).

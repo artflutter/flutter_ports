@@ -106,6 +106,7 @@ class const DensityContoursThumbnail({super.key}) extends StatelessWidget {
             ? const Color(0xFF93C5FD)
             : const Color(0xFF1E3A8A),
         dotColor: scheme.onSurface.withValues(alpha: 0.72),
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -114,6 +115,9 @@ class const DensityContoursThumbnail({super.key}) extends StatelessWidget {
 class _DensityContoursThumbPainter({
   required final Color strokeColor,
   required final Color dotColor,
+
+  /// The device pixel ratio of the view, for the alpha of the hairlines.
+  required final double devicePixelRatio,
 }) extends CustomPainter {
   static const double _refW = 240;
   static const double _refH = 140;
@@ -189,12 +193,18 @@ class _DensityContoursThumbPainter({
     for (final path in fills) {
       canvas.drawPath(path, fillPaint);
     }
+    // A hairline (width 0, one device pixel) is the cheapest stroke on the
+    // web renderer; the alpha scaled by width * devicePixelRatio keeps the
+    // ink of the old 0.75 logical px stroke.
+    final ink = 0.75 * devicePixelRatio;
     final linePaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.75 / unit
-      ..color = strokeColor.withValues(alpha: 0.3);
+      ..strokeWidth = 0
+      ..color = strokeColor.withValues(alpha: (0.3 * ink).clamp(0.0, 1.0));
     canvas.drawPath(minor, linePaint);
-    linePaint.color = strokeColor.withValues(alpha: 0.65);
+    linePaint.color = strokeColor.withValues(
+      alpha: (0.65 * ink).clamp(0.0, 1.0),
+    );
     canvas
       ..drawPath(major, linePaint)
       ..drawPath(_dotsFor(unit), Paint()..color = dotColor)
@@ -204,7 +214,8 @@ class _DensityContoursThumbPainter({
   @override
   bool shouldRepaint(covariant _DensityContoursThumbPainter oldDelegate) =>
       strokeColor != oldDelegate.strokeColor ||
-      dotColor != oldDelegate.dotColor;
+      dotColor != oldDelegate.dotColor ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// Interactive Density contours visualization (`@d3/density-contours`).

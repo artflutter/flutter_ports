@@ -63,13 +63,21 @@ class const GradientEncodingThumbnail({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return CustomPaint(
-      painter: _GradientEncodingThumbPainter(axisColor: scheme.outlineVariant),
+      painter: _GradientEncodingThumbPainter(
+        axisColor: scheme.outlineVariant,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+      ),
     );
   }
 }
 
-class _GradientEncodingThumbPainter({required final Color axisColor})
-    extends CustomPainter {
+class _GradientEncodingThumbPainter({
+  required final Color axisColor,
+
+  /// The device pixel ratio of the view: the axis line is a hairline whose
+  /// alpha keeps the ink of its logical width.
+  required final double devicePixelRatio,
+}) extends CustomPainter {
   static final Color Function(double) _turbo = interpolateTurbo
       .toUiColorInterpolator();
 
@@ -100,12 +108,17 @@ class _GradientEncodingThumbPainter({required final Color axisColor})
       ..curve = curveLinear;
 
     canvas
+      // A hairline (width 0, one device pixel) is the cheapest stroke on the
+      // web renderer; the alpha scaled by width * devicePixelRatio keeps the
+      // ink of the old 1 logical px stroke.
       ..drawLine(
         Offset(pad, pad + h),
         Offset(pad + w, pad + h),
         Paint()
-          ..color = axisColor
-          ..strokeWidth = 1,
+          ..color = axisColor.withValues(
+            alpha: (axisColor.a * devicePixelRatio).clamp(0.0, 1.0),
+          )
+          ..strokeWidth = 0,
       )
       ..drawPath(
         lineGen.toUiPath(_sfTemps),
@@ -124,7 +137,8 @@ class _GradientEncodingThumbPainter({required final Color axisColor})
 
   @override
   bool shouldRepaint(covariant _GradientEncodingThumbPainter oldDelegate) =>
-      axisColor != oldDelegate.axisColor;
+      axisColor != oldDelegate.axisColor ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// Interactive temperature chart with vertical gradient encoding

@@ -71,13 +71,21 @@ class const PieChartThumbnail({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return CustomPaint(
-      painter: _PieThumbnailPainter(strokeColor: scheme.surfaceContainerLowest),
+      painter: _PieThumbnailPainter(
+        strokeColor: scheme.surfaceContainerLowest,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+      ),
     );
   }
 }
 
-class _PieThumbnailPainter({required final Color strokeColor})
-    extends CustomPainter {
+class _PieThumbnailPainter({
+  required final Color strokeColor,
+
+  /// The device pixel ratio of the view: the slice outline is a hairline
+  /// whose alpha keeps the ink of its logical width.
+  required final double devicePixelRatio,
+}) extends CustomPainter {
   static final List<Color> _colors = _spectralColors(_agePopulation.length);
 
   @override
@@ -93,10 +101,15 @@ class _PieThumbnailPainter({required final Color strokeColor})
       ..translate(size.width / 2, size.height / 2);
 
     final fillPaint = Paint()..style = PaintingStyle.fill;
+    // A hairline (width 0, one device pixel) is the cheapest stroke on the
+    // web renderer; the alpha scaled by width * devicePixelRatio keeps the
+    // ink of the old 1 logical px stroke.
     final strokePaint = Paint()
       ..style = PaintingStyle.stroke
-      ..color = strokeColor
-      ..strokeWidth = 1.0;
+      ..color = strokeColor.withValues(
+        alpha: (strokeColor.a * devicePixelRatio).clamp(0.0, 1.0),
+      )
+      ..strokeWidth = 0;
 
     for (var i = 0; i < arcs.length; i++) {
       final a = arcs[i];
@@ -116,7 +129,8 @@ class _PieThumbnailPainter({required final Color strokeColor})
 
   @override
   bool shouldRepaint(covariant _PieThumbnailPainter oldDelegate) =>
-      strokeColor != oldDelegate.strokeColor;
+      strokeColor != oldDelegate.strokeColor ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// Interactive Pie chart visualization (`@d3/pie-chart/2`).

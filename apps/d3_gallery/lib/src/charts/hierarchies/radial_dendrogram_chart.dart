@@ -249,13 +249,16 @@ class const RadialDendrogramThumbnail({super.key}) extends StatelessWidget {
     return CustomPaint(
       painter: _RadialDendrogramThumbnailPainter(
         linkColor: scheme.outlineVariant,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
 }
 
-class _RadialDendrogramThumbnailPainter({required final Color linkColor})
-    extends CustomPainter {
+class _RadialDendrogramThumbnailPainter({
+  required final Color linkColor,
+  required final double devicePixelRatio,
+}) extends CustomPainter {
   static final List<Color> _palette = schemeTableau10.toUiColors();
   static Size? _cachedSize;
   static (Map<Color, Path>, Map<Color, Path>) _paths = (const {}, const {});
@@ -300,11 +303,16 @@ class _RadialDendrogramThumbnailPainter({required final Color linkColor})
       ..save()
       ..translate(size.width / 2, size.height / 2);
 
+    // A hairline is the cheapest stroke on the web renderer; the alpha keeps
+    // the ink of the old 0.9 logical px links.
     final linkPaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.9;
+      ..strokeWidth = 0;
+    final inkScale = 0.9 * devicePixelRatio;
     for (final MapEntry(key: color, value: path) in links.entries) {
-      linkPaint.color = color;
+      linkPaint.color = color.withValues(
+        alpha: (color.a * inkScale).clamp(0.0, 1.0),
+      );
       canvas.drawPath(path, linkPaint);
     }
 
@@ -319,7 +327,7 @@ class _RadialDendrogramThumbnailPainter({required final Color linkColor})
 
   @override
   bool shouldRepaint(covariant _RadialDendrogramThumbnailPainter oldDelegate) =>
-      false;
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// Interactive Radial cluster dendrogram (`@d3/radial-cluster/2`).

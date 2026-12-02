@@ -116,6 +116,7 @@ class const PsrB191921Thumbnail({super.key}) extends StatelessWidget {
         classicBlack: true,
         colorScheme: Theme.of(context).colorScheme,
         compact: true,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -431,10 +432,19 @@ Paint _pulsarMaskPaint(Color bgColor) => Paint()
   ..style = PaintingStyle.fill
   ..isAntiAlias = false;
 
-Paint _pulsarLinePaint(Color fgColor, {required bool compact}) => Paint()
-  ..color = fgColor.withValues(alpha: compact ? 0.9 : 0.88)
+/// The ridge stroke. In a thumbnail it is a hairline (width 0, one device
+/// pixel), the cheapest stroke on the web renderer; the alpha scaled by
+/// width * [devicePixelRatio] keeps the ink of the old 0.9 logical px stroke.
+Paint _pulsarLinePaint(
+  Color fgColor, {
+  required bool compact,
+  double devicePixelRatio = 1,
+}) => Paint()
+  ..color = fgColor.withValues(
+    alpha: compact ? (0.9 * 0.9 * devicePixelRatio).clamp(0.0, 1.0) : 0.88,
+  )
   ..style = PaintingStyle.stroke
-  ..strokeWidth = compact ? 0.9 : 1.2
+  ..strokeWidth = compact ? 0 : 1.2
   ..strokeJoin = StrokeJoin.round;
 
 /// Paints every ridge; the hover highlight is [_PulsarHoverPainter].
@@ -445,6 +455,10 @@ class _PulsarPainter({
   required final bool classicBlack,
   required final ColorScheme colorScheme,
   required final bool compact,
+
+  /// The device pixel ratio of the view: the thumbnail ridges are hairlines
+  /// whose alpha keeps the ink of their logical width.
+  final double devicePixelRatio = 1,
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -464,7 +478,11 @@ class _PulsarPainter({
       compact: compact,
     );
     final maskPaint = _pulsarMaskPaint(bgColor);
-    final linePaint = _pulsarLinePaint(fgColor, compact: compact);
+    final linePaint = _pulsarLinePaint(
+      fgColor,
+      compact: compact,
+      devicePixelRatio: devicePixelRatio,
+    );
     for (var r = 0; r < traces.length; r++) {
       canvas
         ..drawPath(geometry.masks[r], maskPaint)
@@ -479,7 +497,8 @@ class _PulsarPainter({
       overlap != oldDelegate.overlap ||
       classicBlack != oldDelegate.classicBlack ||
       colorScheme != oldDelegate.colorScheme ||
-      compact != oldDelegate.compact;
+      compact != oldDelegate.compact ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// Paints the hovered ridge in the highlight color, the rows in front of it

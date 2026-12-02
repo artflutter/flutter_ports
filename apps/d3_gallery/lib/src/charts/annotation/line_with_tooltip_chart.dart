@@ -84,6 +84,7 @@ class const LineWithTooltipThumbnail({super.key}) extends StatelessWidget {
         hoveredIndex: _thumbHoveredIndex,
         colorScheme: scheme,
         compact: true,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -440,6 +441,10 @@ class _LineTooltipPainter({
   required final ValueNotifier<int?> hoveredIndex,
   required final ColorScheme colorScheme,
   required final bool compact,
+
+  /// The device pixel ratio of the view, for the alpha of the thumbnail
+  /// hairline.
+  final double devicePixelRatio = 1,
 }) extends CustomPainter {
   this : super(repaint: hoveredIndex);
 
@@ -463,14 +468,19 @@ class _LineTooltipPainter({
     final px = x(pt.date);
     final py = y(pt.close);
 
-    // Vertical hairline and focus point ring.
+    // Vertical hairline and focus point ring. A thumbnail draws the line as
+    // a true hairline (width 0, one device pixel), the cheapest stroke on the
+    // web renderer; the alpha scaled by width * devicePixelRatio keeps the
+    // ink of the old 1 logical px line.
     canvas
       ..drawLine(
         Offset(px, 0),
         Offset(px, plotH),
         Paint()
-          ..color = colorScheme.onSurface.withValues(alpha: 0.22)
-          ..strokeWidth = 1.0,
+          ..color = colorScheme.onSurface.withValues(
+            alpha: compact ? (0.22 * devicePixelRatio).clamp(0.0, 1.0) : 0.22,
+          )
+          ..strokeWidth = compact ? 0 : 1.0,
       )
       ..drawCircle(
         Offset(px, py),
@@ -639,5 +649,6 @@ class _LineTooltipPainter({
       data != oldDelegate.data ||
       hoveredIndex != oldDelegate.hoveredIndex ||
       colorScheme != oldDelegate.colorScheme ||
-      compact != oldDelegate.compact;
+      compact != oldDelegate.compact ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }

@@ -158,6 +158,7 @@ class const StyledAxesThumbnail({super.key}) extends StatelessWidget {
         colorScheme: scheme,
         axisCache: null,
         compact: true,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -247,6 +248,10 @@ class _StyledAxesPainter({
   required final ColorScheme colorScheme,
   required final AxisPaintCache? axisCache,
   required final bool compact,
+
+  /// The device pixel ratio of the view: the thumbnail gridlines are
+  /// hairlines whose alpha keeps the ink of their logical width.
+  final double devicePixelRatio = 1,
 }) extends CustomPainter {
   static final d3fmt.NumberFormat _pctFmt = d3fmt.format('.1f');
   static final TimeFormat _yearFmt = utcFormat('%Y');
@@ -274,9 +279,14 @@ class _StyledAxesPainter({
 
     if (compact) {
       // Crisp dashed editorial gridlines + line preview for card thumbnail.
+      // A hairline (width 0, one device pixel) is the cheapest stroke on the
+      // web renderer; the alpha scaled by width * devicePixelRatio keeps the
+      // ink of the old 0.75 logical px stroke.
       final gridPaint = Paint()
-        ..color = colorScheme.outlineVariant.withValues(alpha: 0.7)
-        ..strokeWidth = 0.75;
+        ..color = colorScheme.outlineVariant.withValues(
+          alpha: (0.7 * 0.75 * devicePixelRatio).clamp(0.0, 1.0),
+        )
+        ..strokeWidth = 0;
       for (final tick in const [1.0, 2.5, 4.0, 5.0]) {
         _drawDashedHLine(
           canvas,
@@ -476,5 +486,6 @@ class _StyledAxesPainter({
       preset != oldDelegate.preset ||
       dashedGrid != oldDelegate.dashedGrid ||
       showArea != oldDelegate.showArea ||
-      colorScheme != oldDelegate.colorScheme;
+      colorScheme != oldDelegate.colorScheme ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }

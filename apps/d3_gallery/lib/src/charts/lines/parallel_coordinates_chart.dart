@@ -172,13 +172,18 @@ class const ParallelCoordinatesThumbnail({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return CustomPaint(
-      painter: _ParallelThumbPainter(axisColor: scheme.outline),
+      painter: _ParallelThumbPainter(
+        axisColor: scheme.outline,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+      ),
     );
   }
 }
 
-class _ParallelThumbPainter({required final Color axisColor})
-    extends CustomPainter {
+class _ParallelThumbPainter({
+  required final Color axisColor,
+  required final double devicePixelRatio,
+}) extends CustomPainter {
   static final Color Function(double) _interp = interpolateTurbo
       .toUiColorInterpolator();
 
@@ -210,9 +215,12 @@ class _ParallelThumbPainter({required final Color axisColor})
       domain: [mpgExt.$1, mpgExt.$2],
     )..clamp = true;
 
+    // The lines and the axes are hairlines, the cheapest stroke on the web
+    // renderer; the alpha keeps the ink of the old 0.85 and 1 logical px.
     final linePaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.85;
+      ..strokeWidth = 0;
+    final lineAlpha = (0.42 * 0.85 * devicePixelRatio).clamp(0.0, 1.0);
 
     for (final car in _carsData) {
       final path = Path();
@@ -226,13 +234,15 @@ class _ParallelThumbPainter({required final Color axisColor})
           path.lineTo(px, py);
         }
       }
-      linePaint.color = colorScale(car.mpg).withValues(alpha: 0.42);
+      linePaint.color = colorScale(car.mpg).withValues(alpha: lineAlpha);
       canvas.drawPath(path, linePaint);
     }
 
     final axisPaint = Paint()
-      ..color = axisColor.withValues(alpha: 0.65)
-      ..strokeWidth = 1;
+      ..color = axisColor.withValues(
+        alpha: (0.65 * devicePixelRatio).clamp(0.0, 1.0),
+      )
+      ..strokeWidth = 0;
     for (final dim in dims) {
       final px = x(dim)!;
       canvas.drawLine(Offset(px, padY), Offset(px, padY + h), axisPaint);
@@ -241,7 +251,8 @@ class _ParallelThumbPainter({required final Color axisColor})
 
   @override
   bool shouldRepaint(covariant _ParallelThumbPainter oldDelegate) =>
-      axisColor != oldDelegate.axisColor;
+      axisColor != oldDelegate.axisColor ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// Interactive multi-axis parallel coordinates plot (`@d3/parallel-coordinates`).

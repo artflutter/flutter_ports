@@ -79,13 +79,21 @@ class const SeaIceExtentThumbnail({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return CustomPaint(
-      painter: _SeaIceThumbPainter(axisColor: scheme.outlineVariant),
+      painter: _SeaIceThumbPainter(
+        axisColor: scheme.outlineVariant,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+      ),
     );
   }
 }
 
-class _SeaIceThumbPainter({required final Color axisColor})
-    extends CustomPainter {
+class _SeaIceThumbPainter({
+  required final Color axisColor,
+
+  /// The device pixel ratio of the view: the strokes are hairlines whose
+  /// alpha keeps the ink of their logical width.
+  required final double devicePixelRatio,
+}) extends CustomPainter {
   static final Color Function(double) _spectral = interpolateSpectral
       .toUiColorInterpolator();
 
@@ -112,17 +120,23 @@ class _SeaIceThumbPainter({required final Color axisColor})
       // smoothing is invisible at thumbnail size.
       ..curve = curveLinear;
 
+    // The strokes are hairlines (width 0, one device pixel), the cheapest
+    // stroke on the web renderer; the alpha scaled by width * devicePixelRatio
+    // keeps the ink of the old 1 and 0.9 logical px strokes.
     canvas.drawLine(
       Offset(pad, pad + h),
       Offset(pad + w, pad + h),
       Paint()
-        ..color = axisColor
-        ..strokeWidth = 1,
+        ..color = axisColor.withValues(
+          alpha: (axisColor.a * devicePixelRatio).clamp(0.0, 1.0),
+        )
+        ..strokeWidth = 0,
     );
 
+    final lineAlpha = (0.65 * 0.9 * devicePixelRatio).clamp(0.0, 1.0);
     final stroke = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.9;
+      ..strokeWidth = 0;
     // Four years share one path and the color of their middle year: ten
     // strokes in place of forty, with no visible change at thumbnail size.
     const yearsPerPath = 4;
@@ -133,14 +147,15 @@ class _SeaIceThumbPainter({required final Color axisColor})
         path.addPath(lineGen.toUiPath(_seaIceYears[i].points), Offset.zero);
       }
       final midYear = (_seaIceYears[g].year + _seaIceYears[end - 1].year) / 2;
-      stroke.color = color(midYear).withValues(alpha: 0.65);
+      stroke.color = color(midYear).withValues(alpha: lineAlpha);
       canvas.drawPath(path, stroke);
     }
   }
 
   @override
   bool shouldRepaint(covariant _SeaIceThumbPainter oldDelegate) =>
-      axisColor != oldDelegate.axisColor;
+      axisColor != oldDelegate.axisColor ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// Interactive Arctic sea ice extent seasonal overlay chart

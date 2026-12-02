@@ -418,6 +418,7 @@ class const WorldAirportsVoronoiThumbnail({super.key}) extends StatelessWidget {
         showRoutes: true,
         colorScheme: scheme,
         compact: true,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -581,6 +582,7 @@ class _WorldAirportsVoronoiPageState() extends State<WorldAirportsVoronoiPage> {
                   showRoutes: _showRoutes,
                   colorScheme: scheme,
                   compact: false,
+                  devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
                 ),
               ),
             ),
@@ -842,6 +844,10 @@ class _WorldAirportsVoronoiPainter({
   required final bool showRoutes,
   required final ColorScheme colorScheme,
   required final bool compact,
+
+  /// The device pixel ratio of the view: a thin stroke is a hairline whose
+  /// alpha keeps the ink of its logical width.
+  required final double devicePixelRatio,
 }) extends CustomPainter {
   this : super(repaint: hoveredHub);
 
@@ -875,6 +881,12 @@ class _WorldAirportsVoronoiPainter({
     final activeIdx = hoveredHub?.value ?? selectedHub;
     final geometry = _geometry(size, activeIdx);
     final spherePath = geometry.sphere;
+    // A hairline (width 0, one device pixel) is the cheapest stroke on the
+    // web renderer; the alpha scaled by width * devicePixelRatio keeps the
+    // ink of the old logical width (the page strokes up to 0.6 px, the
+    // thumbnail strokes up to 1 px).
+    double ink(double alpha, double width) =>
+        (alpha * width * devicePixelRatio).clamp(0.0, 1.0);
 
     final oceanColor = dark ? const Color(0xFF0E1B2E) : const Color(0xFFE0F2FE);
     final landColor = dark ? const Color(0xFF1F364D) : const Color(0xFFCBD5E1);
@@ -900,9 +912,9 @@ class _WorldAirportsVoronoiPainter({
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeCap = StrokeCap.butt
-          ..strokeWidth = 0.55
+          ..strokeWidth = 0
           ..color = (dark ? Colors.white : const Color(0xFF475569)).withValues(
-            alpha: 0.14,
+            alpha: ink(0.14, 0.55),
           ),
       );
     }
@@ -950,9 +962,9 @@ class _WorldAirportsVoronoiPainter({
         ..color = arcColor.withValues(alpha: 0.22);
       final arcPaint = Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = compact ? 0.9 : 1.45
+        ..strokeWidth = compact ? 0 : 1.45
         ..strokeCap = StrokeCap.round
-        ..color = arcColor.withValues(alpha: 0.9);
+        ..color = arcColor.withValues(alpha: compact ? ink(0.9, 0.9) : 0.9);
       for (final arcPath in arcs) {
         canvas
           ..drawPath(arcPath, glowPaint)
@@ -1017,8 +1029,10 @@ class _WorldAirportsVoronoiPainter({
     canvas.restore();
     final spherePaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = compact ? 0.9 : 1.4
-      ..color = colorScheme.onSurface.withValues(alpha: 0.48);
+      ..strokeWidth = compact ? 0 : 1.4
+      ..color = colorScheme.onSurface.withValues(
+        alpha: compact ? ink(0.48, 0.9) : 0.48,
+      );
     if (geometry.sphereEdge case final sphereEdge?) {
       canvas.drawRawPoints(
         ui.PointMode.lines,
@@ -1038,5 +1052,6 @@ class _WorldAirportsVoronoiPainter({
       selectedHub != oldDelegate.selectedHub ||
       showVoronoi != oldDelegate.showVoronoi ||
       showRoutes != oldDelegate.showRoutes ||
-      colorScheme != oldDelegate.colorScheme;
+      colorScheme != oldDelegate.colorScheme ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }

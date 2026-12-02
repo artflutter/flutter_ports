@@ -46,13 +46,21 @@ class const ThresholdEncodingThumbnail({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return CustomPaint(
-      painter: _ThresholdThumbPainter(axisColor: scheme.outlineVariant),
+      painter: _ThresholdThumbPainter(
+        axisColor: scheme.outlineVariant,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+      ),
     );
   }
 }
 
-class _ThresholdThumbPainter({required final Color axisColor})
-    extends CustomPainter {
+class _ThresholdThumbPainter({
+  required final Color axisColor,
+
+  /// The device pixel ratio of the view, for the alpha of the median
+  /// hairline.
+  required final double devicePixelRatio,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     const pad = 10.0;
@@ -82,13 +90,18 @@ class _ThresholdThumbPainter({required final Color axisColor})
       // smoothing is invisible at thumbnail size.
       ..curve = curveLinear;
 
+    // The median line is a hairline (width 0, one device pixel), the
+    // cheapest stroke on the web renderer; the alpha scaled by width *
+    // devicePixelRatio keeps the ink of the old 1 logical px line.
     canvas
       ..drawLine(
         Offset(pad, yMed),
         Offset(pad + w, yMed),
         Paint()
-          ..color = axisColor
-          ..strokeWidth = 1,
+          ..color = axisColor.withValues(
+            alpha: (axisColor.a * devicePixelRatio).clamp(0.0, 1.0),
+          )
+          ..strokeWidth = 0,
       )
       ..drawPath(
         lineGen.toUiPath(_tempData),
@@ -107,7 +120,8 @@ class _ThresholdThumbPainter({required final Color axisColor})
 
   @override
   bool shouldRepaint(covariant _ThresholdThumbPainter oldDelegate) =>
-      axisColor != oldDelegate.axisColor;
+      axisColor != oldDelegate.axisColor ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// Interactive threshold-encoded temperature line (`@d3/threshold-encoding`).

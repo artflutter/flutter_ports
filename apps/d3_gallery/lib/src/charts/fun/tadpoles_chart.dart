@@ -200,6 +200,7 @@ class const TadpolesThumbnail({super.key}) extends StatelessWidget {
         cursorMode: _CursorMode.none,
         colorScheme: scheme,
         compact: true,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -403,6 +404,7 @@ class _TadpolesPageState()
                     cursorMode: _cursorMode,
                     colorScheme: scheme,
                     compact: false,
+                    devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
                   ),
                 ),
               ),
@@ -426,6 +428,7 @@ class _TadpolesPainter({
   required final _CursorMode cursorMode,
   required final ColorScheme colorScheme,
   required final bool compact,
+  required final double devicePixelRatio,
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -474,14 +477,33 @@ class _TadpolesPainter({
       ..strokeCap = StrokeCap.round
       ..isAntiAlias = true;
 
+    // A thin tail segment (up to 1 logical px on the thumbnail, 0.6 on the
+    // page) is a hairline, the cheapest stroke on the web renderer; its
+    // alpha keeps the ink of the old width. The thumbnail draws in a scaled
+    // canvas, so its logical width is the tail width times that scale.
+    final strokeScale = compact
+        ? math.sqrt(size.width / 300.0 * size.height / 190.0)
+        : 1.0;
+    final hairlineMax = compact ? 1.0 : 0.6;
+
     for (final t in swarm) {
       // Tapered undulating tail segments from neck to tip.
       for (var j = 1; j < _tailSegments; j++) {
         final frac = 1.0 - (j - 1) / (_tailSegments - 1);
         final w = (0.7 + 3.6 * frac * frac) * t.scale;
-        tailPaint
-          ..strokeWidth = w
-          ..color = bodyColor.withValues(alpha: 0.38 + 0.62 * frac);
+        final alpha = 0.38 + 0.62 * frac;
+        final logicalW = w * strokeScale;
+        if (logicalW <= hairlineMax) {
+          tailPaint
+            ..strokeWidth = 0
+            ..color = bodyColor.withValues(
+              alpha: (alpha * logicalW * devicePixelRatio).clamp(0.0, 1.0),
+            );
+        } else {
+          tailPaint
+            ..strokeWidth = w
+            ..color = bodyColor.withValues(alpha: alpha);
+        }
         canvas.drawLine(
           Offset(t.px[j - 1], t.py[j - 1]),
           Offset(t.px[j], t.py[j]),
@@ -514,5 +536,6 @@ class _TadpolesPainter({
       frameTick != oldDelegate.frameTick ||
       cursor != oldDelegate.cursor ||
       cursorMode != oldDelegate.cursorMode ||
-      colorScheme != oldDelegate.colorScheme;
+      colorScheme != oldDelegate.colorScheme ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }

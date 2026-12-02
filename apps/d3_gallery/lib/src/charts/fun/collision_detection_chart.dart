@@ -75,23 +75,30 @@ class const CollisionDetectionThumbnail({super.key}) extends StatelessWidget {
     return CustomPaint(
       painter: _CollisionThumbnailPainter(
         colorScheme: Theme.of(context).colorScheme,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
 }
 
-class _CollisionThumbnailPainter({required final ColorScheme colorScheme})
-    extends CustomPainter {
+class _CollisionThumbnailPainter({
+  required final ColorScheme colorScheme,
+  required final double devicePixelRatio,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final side = math.min(size.width, size.height);
     final ox = (size.width - side) * 0.5;
     final oy = (size.height - side) * 0.5;
     final fill = Paint()..style = PaintingStyle.fill;
+    // A hairline is the cheapest stroke on the web renderer; the alpha keeps
+    // the ink of the old 0.9 logical px outline.
     final stroke = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.9
-      ..color = colorScheme.surfaceContainerLowest.withValues(alpha: 0.8);
+      ..strokeWidth = 0
+      ..color = colorScheme.surfaceContainerLowest.withValues(
+        alpha: (0.8 * 0.9 * devicePixelRatio).clamp(0.0, 1.0),
+      );
 
     for (final c in _thumbCircles) {
       final center = Offset(ox + c.nx * side, oy + c.ny * side);
@@ -105,7 +112,8 @@ class _CollisionThumbnailPainter({required final ColorScheme colorScheme})
 
   @override
   bool shouldRepaint(covariant _CollisionThumbnailPainter oldDelegate) =>
-      colorScheme != oldDelegate.colorScheme;
+      colorScheme != oldDelegate.colorScheme ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// Interactive collision detection cluster (`@d3/collision-detection/2`).

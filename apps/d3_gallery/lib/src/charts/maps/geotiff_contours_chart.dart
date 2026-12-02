@@ -481,6 +481,7 @@ class const GeoTiffContoursThumbnail({super.key}) extends StatelessWidget {
         phi: 0,
         colorScheme: scheme,
         compact: true,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -706,9 +707,9 @@ class _GeoTiffContoursPainter({
   required final ColorScheme colorScheme,
   required final bool compact,
 
-  /// The device pixel ratio of the view: the page contour stroke is a
-  /// hairline whose alpha keeps the ink of its logical width.
-  final double devicePixelRatio = 1,
+  /// The device pixel ratio of the view: a thin stroke is a hairline whose
+  /// alpha keeps the ink of its logical width.
+  required final double devicePixelRatio,
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -734,13 +735,14 @@ class _GeoTiffContoursPainter({
     final fillPaint = Paint()..style = PaintingStyle.fill;
     // A hairline (width 0, one device pixel) is the cheapest stroke on the
     // web renderer; the alpha scaled by width * devicePixelRatio keeps the
-    // ink of the old 0.55 logical px stroke.
+    // ink of the old logical width (the page strokes up to 0.6 px, the
+    // thumbnail strokes up to 1 px).
+    double ink(double alpha, double width) =>
+        (alpha * width * devicePixelRatio).clamp(0.0, 1.0);
     final contourStroke = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0
-      ..color = Colors.black.withValues(
-        alpha: (0.16 * 0.55 * devicePixelRatio).clamp(0.0, 1.0),
-      );
+      ..color = Colors.black.withValues(alpha: ink(0.16, 0.55));
 
     for (var i = 0; i < bands.length; ++i) {
       final t = ((bands[i].value - minV) / span).clamp(0.0, 1.0);
@@ -757,8 +759,8 @@ class _GeoTiffContoursPainter({
         graticule,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.5
-          ..color = Colors.white.withValues(alpha: 0.2),
+          ..strokeWidth = 0
+          ..color = Colors.white.withValues(alpha: ink(0.2, 0.5)),
       );
     }
     canvas
@@ -767,9 +769,11 @@ class _GeoTiffContoursPainter({
         paths.coastlines,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.65 : 1.05
+          ..strokeWidth = compact ? 0 : 1.05
           ..strokeJoin = StrokeJoin.round
-          ..color = Colors.black.withValues(alpha: 0.72),
+          ..color = Colors.black.withValues(
+            alpha: compact ? ink(0.72, 0.65) : 0.72,
+          ),
       )
       ..restore()
       // Outer sphere boundary.
@@ -777,8 +781,10 @@ class _GeoTiffContoursPainter({
         spherePath,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.9 : 1.3
-          ..color = colorScheme.onSurface.withValues(alpha: 0.5),
+          ..strokeWidth = compact ? 0 : 1.3
+          ..color = colorScheme.onSurface.withValues(
+            alpha: compact ? ink(0.5, 0.9) : 0.5,
+          ),
       );
 
     if (!compact) {

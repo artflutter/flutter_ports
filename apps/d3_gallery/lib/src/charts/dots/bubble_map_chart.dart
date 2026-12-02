@@ -668,6 +668,7 @@ class const BubbleMapThumbnail({super.key}) extends StatelessWidget {
         hoveredIndex: null,
         colorScheme: scheme,
         compact: true,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -859,6 +860,10 @@ class _BubbleMapPainter({
   required final ValueNotifier<int?>? hoveredIndex,
   required final ColorScheme colorScheme,
   required final bool compact,
+
+  /// The device pixel ratio of the view: the thumbnail strokes are hairlines
+  /// whose alpha keeps the ink of their logical width.
+  final double devicePixelRatio = 1,
 }) extends CustomPainter {
   this : super(repaint: hoveredIndex);
 
@@ -881,22 +886,31 @@ class _BubbleMapPainter({
         ? const Color(0xFF374151)
         : const Color(0xFFFFFFFF).withValues(alpha: 0.75);
 
+    // In the thumbnail, each stroke is a hairline (width 0, one device
+    // pixel), the cheapest stroke on the web renderer; the alpha scaled by
+    // width * devicePixelRatio keeps the ink of the old logical width.
+    Color ink(Color color, double width) => compact
+        ? color.withValues(
+            alpha: (color.a * width * devicePixelRatio).clamp(0.0, 1.0),
+          )
+        : color;
+
     final landPath = geoPath.toUiPath(land);
     canvas
       ..drawPath(landPath, Paint()..color = landFill)
       ..drawPath(
         geoPath.toUiPath(_usInteriorBorders),
         Paint()
-          ..color = borderStroke
+          ..color = ink(borderStroke, 0.5)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.5 : 0.9,
+          ..strokeWidth = compact ? 0 : 0.9,
       )
       ..drawPath(
         landPath,
         Paint()
-          ..color = landStroke
+          ..color = ink(landStroke, 0.7)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.7 : 1.15,
+          ..strokeWidth = compact ? 0 : 1.15,
       );
 
     final radiusScale = scaleSqrt(
@@ -918,7 +932,7 @@ class _BubbleMapPainter({
     final fillPaint = Paint()..style = PaintingStyle.fill;
     final strokePaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = compact ? 0.6 : 1.0;
+      ..strokeWidth = compact ? 0 : 1.0;
 
     for (var i = 0; i < _metros.length; i++) {
       final city = _metros[i];
@@ -943,9 +957,10 @@ class _BubbleMapPainter({
       fillPaint.color = hovered != null
           ? bubbleFill.withValues(alpha: 0.24)
           : bubbleFill;
-      strokePaint.color = hovered != null
-          ? bubbleBorder.withValues(alpha: 0.4)
-          : bubbleBorder;
+      strokePaint.color = ink(
+        hovered != null ? bubbleBorder.withValues(alpha: 0.4) : bubbleBorder,
+        0.6,
+      );
       canvas
         ..drawCircle(center, r, fillPaint)
         ..drawCircle(center, r, strokePaint);
@@ -1083,5 +1098,6 @@ class _BubbleMapPainter({
       mode != oldDelegate.mode ||
       maxRadius != oldDelegate.maxRadius ||
       colorScheme != oldDelegate.colorScheme ||
-      compact != oldDelegate.compact;
+      compact != oldDelegate.compact ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }

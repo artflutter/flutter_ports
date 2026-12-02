@@ -84,6 +84,7 @@ class const IndexChartThumbnail({super.key}) extends StatelessWidget {
       painter: _IndexThumbPainter(
         ruleColor: scheme.outline,
         baselineColor: scheme.outlineVariant,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -92,6 +93,10 @@ class const IndexChartThumbnail({super.key}) extends StatelessWidget {
 class _IndexThumbPainter({
   required final Color ruleColor,
   required final Color baselineColor,
+
+  /// The device pixel ratio of the view: the baseline and the rule are
+  /// hairlines whose alpha keeps the ink of their logical width.
+  required final double devicePixelRatio,
 }) extends CustomPainter {
   static final List<Color> _palette = schemeTableau10.toUiColors();
 
@@ -113,20 +118,27 @@ class _IndexThumbPainter({
 
     final yOne = y(1);
     final xRule = x(_allDates[baseIdx]);
+    // The baseline and the rule are hairlines (width 0, one device pixel),
+    // the cheapest stroke on the web renderer; the alpha scaled by
+    // width * devicePixelRatio keeps the ink of the old 1 px strokes.
     canvas
       ..drawLine(
         Offset(pad, yOne),
         Offset(pad + w, yOne),
         Paint()
-          ..color = baselineColor
-          ..strokeWidth = 1,
+          ..color = baselineColor.withValues(
+            alpha: (baselineColor.a * devicePixelRatio).clamp(0.0, 1.0),
+          )
+          ..strokeWidth = 0,
       )
       ..drawLine(
         Offset(xRule, pad),
         Offset(xRule, pad + h),
         Paint()
-          ..color = ruleColor.withValues(alpha: 0.7)
-          ..strokeWidth = 1,
+          ..color = ruleColor.withValues(
+            alpha: (0.7 * devicePixelRatio).clamp(0.0, 1.0),
+          )
+          ..strokeWidth = 0,
       );
 
     final paint = Paint()
@@ -158,7 +170,8 @@ class _IndexThumbPainter({
   @override
   bool shouldRepaint(covariant _IndexThumbPainter oldDelegate) =>
       ruleColor != oldDelegate.ruleColor ||
-      baselineColor != oldDelegate.baselineColor;
+      baselineColor != oldDelegate.baselineColor ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// Interactive multi-stock Index chart (`@d3/index-chart/2`).

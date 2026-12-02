@@ -50,6 +50,7 @@ class const LineChartThumbnail({super.key}) extends StatelessWidget {
       painter: _LineThumbnailPainter(
         strokeColor: const Color(0xFF4682B4),
         axisColor: scheme.outlineVariant,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -58,6 +59,9 @@ class const LineChartThumbnail({super.key}) extends StatelessWidget {
 class _LineThumbnailPainter({
   required final Color strokeColor,
   required final Color axisColor,
+
+  /// The device pixel ratio of the view, for the alpha of the axis hairline.
+  required final double devicePixelRatio,
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -102,19 +106,25 @@ class _LineThumbnailPainter({
           ..strokeWidth = 1.8
           ..strokeJoin = StrokeJoin.round,
       )
+      // The axis is a hairline (width 0, one device pixel), the cheapest
+      // stroke on the web renderer; the alpha scaled by width *
+      // devicePixelRatio keeps the ink of the old 1 logical px line.
       ..drawLine(
         Offset(pad, pad + h),
         Offset(pad + w, pad + h),
         Paint()
-          ..color = axisColor
-          ..strokeWidth = 1,
+          ..color = axisColor.withValues(
+            alpha: (axisColor.a * devicePixelRatio).clamp(0.0, 1.0),
+          )
+          ..strokeWidth = 0,
       );
   }
 
   @override
   bool shouldRepaint(covariant _LineThumbnailPainter oldDelegate) =>
       strokeColor != oldDelegate.strokeColor ||
-      axisColor != oldDelegate.axisColor;
+      axisColor != oldDelegate.axisColor ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// Interactive time-series Line chart (`@d3/line-chart/2`).

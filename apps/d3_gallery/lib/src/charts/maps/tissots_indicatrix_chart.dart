@@ -401,6 +401,7 @@ class const TissotsIndicatrixThumbnail({super.key}) extends StatelessWidget {
         phi: 0,
         colorScheme: scheme,
         compact: true,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -602,6 +603,7 @@ class _TissotsIndicatrixPageState() extends State<TissotsIndicatrixPage> {
                       phi: _phi,
                       colorScheme: scheme,
                       compact: false,
+                      devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
                     ),
                   ),
                 ),
@@ -685,6 +687,10 @@ class _TissotPainter({
   required final double phi,
   required final ColorScheme colorScheme,
   required final bool compact,
+
+  /// The device pixel ratio of the view: the thumbnail strokes are
+  /// hairlines whose alpha keeps the ink of their logical width.
+  required final double devicePixelRatio,
 }) extends CustomPainter {
   static Size? _compactSize;
   static _TissotGeometry? _compactGeometry;
@@ -751,33 +757,42 @@ class _TissotPainter({
       );
     }
 
+    // The thumbnail strokes are hairlines (width 0, one device pixel), the
+    // cheapest stroke on the web renderer; the alpha scaled by
+    // width * devicePixelRatio keeps the ink of the old logical width.
+    Color ink(Color color, double width) => compact
+        ? color.withValues(
+            alpha: (color.a * width * devicePixelRatio).clamp(0.0, 1.0),
+          )
+        : color;
+
     final fillPaint = Paint()..color = circleFill;
     canvas
       ..drawPath(geometry.land, Paint()..color = landFill)
       ..drawPath(
         geometry.land,
         Paint()
-          ..color = landStroke
+          ..color = ink(landStroke, 0.5)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.5 : 0.85,
+          ..strokeWidth = compact ? 0 : 0.85,
       )
       ..drawPath(geometry.evenFills, fillPaint)
       ..drawPath(geometry.oddFills, fillPaint)
       ..drawPath(
         geometry.outlines,
         Paint()
-          ..color = circleStroke
+          ..color = ink(circleStroke, 0.65)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.65 : 1.05,
+          ..strokeWidth = compact ? 0 : 1.05,
       );
 
     if (!compact) canvas.restore();
     canvas.drawPath(
       spherePath,
       Paint()
-        ..color = colorScheme.onSurface.withValues(alpha: 0.42)
+        ..color = ink(colorScheme.onSurface.withValues(alpha: 0.42), 0.9)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = compact ? 0.9 : 1.3,
+        ..strokeWidth = compact ? 0 : 1.3,
     );
   }
 
@@ -788,7 +803,8 @@ class _TissotPainter({
       lambda != oldDelegate.lambda ||
       phi != oldDelegate.phi ||
       compact != oldDelegate.compact ||
-      colorScheme != oldDelegate.colorScheme;
+      colorScheme != oldDelegate.colorScheme ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// The hover probe of the page: a separate layer, so a hover repaints only

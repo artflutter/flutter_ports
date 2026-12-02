@@ -99,6 +99,7 @@ class const BrushableScatterplotMatrixThumbnail({super.key})
       painter: _SplomThumbPainter(
         borderColor: scheme.outlineVariant,
         accent: scheme.primary,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -107,6 +108,10 @@ class const BrushableScatterplotMatrixThumbnail({super.key})
 class _SplomThumbPainter({
   required final Color borderColor,
   required final Color accent,
+
+  /// The device pixel ratio of the view: the frames and the brush outline
+  /// are hairlines whose alpha keeps the ink of their logical width.
+  required final double devicePixelRatio,
 }) extends CustomPainter {
   static final List<Color> _palette = schemeCategory10.toUiColors();
 
@@ -157,12 +162,17 @@ class _SplomThumbPainter({
       }
     }
 
+    // A hairline (width 0, one device pixel) is the cheapest stroke on the
+    // web renderer; the alpha scaled by width * devicePixelRatio keeps the
+    // ink of the old logical width.
     canvas.drawPath(
       borders,
       Paint()
-        ..color = borderColor
+        ..color = borderColor.withValues(
+          alpha: (borderColor.a * 0.8 * devicePixelRatio).clamp(0.0, 1.0),
+        )
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.8,
+        ..strokeWidth = 0,
     );
 
     // Brush in cell (row 1, col 2), under the dots of that cell.
@@ -179,9 +189,11 @@ class _SplomThumbPainter({
       ..drawRect(
         bRect,
         Paint()
-          ..color = accent
+          ..color = accent.withValues(
+            alpha: (accent.a * 0.9 * devicePixelRatio).clamp(0.0, 1.0),
+          )
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.9,
+          ..strokeWidth = 0,
       );
 
     final dotPaint = Paint()..style = PaintingStyle.fill;
@@ -193,7 +205,9 @@ class _SplomThumbPainter({
 
   @override
   bool shouldRepaint(covariant _SplomThumbPainter oldDelegate) =>
-      borderColor != oldDelegate.borderColor || accent != oldDelegate.accent;
+      borderColor != oldDelegate.borderColor ||
+      accent != oldDelegate.accent ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// Interactive Brushable scatterplot matrix (`@d3/brushable-scatterplot-matrix`).

@@ -460,12 +460,22 @@ class const VectorTilesThumbnail({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return CustomPaint(painter: _VectorThumbPainter(colorScheme: scheme));
+    return CustomPaint(
+      painter: _VectorThumbPainter(
+        colorScheme: scheme,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+      ),
+    );
   }
 }
 
-class _VectorThumbPainter({required final ColorScheme colorScheme})
-    extends CustomPainter {
+class _VectorThumbPainter({
+  required final ColorScheme colorScheme,
+
+  /// The device pixel ratio of the view: the thin strokes are hairlines
+  /// whose alpha keeps the ink of their logical width.
+  required final double devicePixelRatio,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final k = math.max<double>(2.4, size.width / _tileBase * 1.9);
@@ -483,12 +493,14 @@ class _VectorThumbPainter({required final ColorScheme colorScheme})
       layers: _VectorLayer.values.toSet(),
       colorScheme: colorScheme,
       compact: true,
+      devicePixelRatio: devicePixelRatio,
     );
   }
 
   @override
   bool shouldRepaint(covariant _VectorThumbPainter oldDelegate) =>
-      colorScheme != oldDelegate.colorScheme;
+      colorScheme != oldDelegate.colorScheme ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// Interactive layered vector map tiles (`@d3/vector-tiles`).
@@ -711,6 +723,7 @@ void _paintVectorTiles(
   required Set<_VectorLayer> layers,
   required ColorScheme colorScheme,
   required bool compact,
+  double devicePixelRatio = 1,
 }) {
   final dark = colorScheme.brightness == Brightness.dark;
   final bgColor = layers.contains(_VectorLayer.water)
@@ -781,6 +794,9 @@ void _paintVectorTiles(
       ..save()
       ..clipRect(wrapRect);
 
+    // The thumbnail land, river and grid strokes are hairlines (width 0, one
+    // device pixel), the cheapest stroke on the web renderer; the alpha scaled
+    // by width * devicePixelRatio keeps the ink of the old logical width.
     if (layers.contains(_VectorLayer.land)) {
       canvas
         ..drawPath(bundle.land, Paint()..color = landFill)
@@ -788,9 +804,13 @@ void _paintVectorTiles(
         ..drawPath(
           bundle.land,
           Paint()
-            ..color = landStroke
+            ..color = compact
+                ? landStroke.withValues(
+                    alpha: (0.7 * devicePixelRatio).clamp(0.0, 1.0),
+                  )
+                : landStroke
             ..style = PaintingStyle.stroke
-            ..strokeWidth = compact ? 0.7 : 1.1,
+            ..strokeWidth = compact ? 0 : 1.1,
         );
     }
 
@@ -798,10 +818,12 @@ void _paintVectorTiles(
       canvas.drawPath(
         bundle.rivers,
         Paint()
-          ..color = riverColor.withValues(alpha: 0.85)
+          ..color = riverColor.withValues(
+            alpha: compact ? (0.85 * devicePixelRatio).clamp(0.0, 1.0) : 0.85,
+          )
           ..style = PaintingStyle.stroke
           ..strokeCap = StrokeCap.round
-          ..strokeWidth = compact ? 1.0 : 1.7,
+          ..strokeWidth = compact ? 0 : 1.7,
       );
     }
 
@@ -921,9 +943,13 @@ void _paintVectorTiles(
     canvas.drawPath(
       grid,
       Paint()
-        ..color = gridColor
+        ..color = compact
+            ? gridColor.withValues(
+                alpha: (gridColor.a * 0.65 * devicePixelRatio).clamp(0.0, 1.0),
+              )
+            : gridColor
         ..style = PaintingStyle.stroke
-        ..strokeWidth = compact ? 0.65 : 1.0,
+        ..strokeWidth = compact ? 0 : 1.0,
     );
     if (!compact && tilePx >= 76) {
       for (var iy = iyMin; iy <= iyMax; iy++) {

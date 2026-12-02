@@ -1110,6 +1110,7 @@ class const ChoroplethThumbnail({super.key}) extends StatelessWidget {
             scale: _thumbnailScale,
             colorScheme: scheme,
             compact: true,
+            devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
           ),
         );
       },
@@ -1279,9 +1280,9 @@ class _ChoroplethPainter({
   required final ColorScheme colorScheme,
   required final bool compact,
 
-  /// The device pixel ratio of the view: the page border strokes are
+  /// The device pixel ratio of the view: the thin border strokes are
   /// hairlines whose alpha keeps the ink of their logical width.
-  final double devicePixelRatio = 1,
+  required final double devicePixelRatio,
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -1313,14 +1314,21 @@ class _ChoroplethPainter({
       }
     }
 
-    // Crisp state outlines over the county grid.
+    // Crisp state outlines over the county grid. The compact outline is a
+    // hairline (the cheapest stroke on the web renderer); its alpha keeps
+    // the ink of the old 0.55 logical px stroke.
+    final stateColor = dark ? const Color(0xFF0B1120) : Colors.white;
     canvas.drawPath(
       layout.stateBorders,
       Paint()
-        ..color = dark ? const Color(0xFF0B1120) : Colors.white
+        ..color = compact
+            ? stateColor.withValues(
+                alpha: (stateColor.a * 0.55 * devicePixelRatio).clamp(0.0, 1.0),
+              )
+            : stateColor
         ..style = PaintingStyle.stroke
         ..strokeJoin = StrokeJoin.round
-        ..strokeWidth = compact ? 0.55 : 1.1,
+        ..strokeWidth = compact ? 0 : 1.1,
     );
 
     if (!compact) {

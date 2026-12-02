@@ -392,6 +392,7 @@ class const VersorDraggingThumbnail({super.key}) extends StatelessWidget {
         showGraticule: true,
         colorScheme: scheme,
         compact: true,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -537,6 +538,7 @@ class _VersorDraggingPageState() extends State<VersorDraggingPage> {
                   showGraticule: _showGraticule,
                   colorScheme: scheme,
                   compact: false,
+                  devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
                 ),
               ),
             ),
@@ -650,6 +652,7 @@ class _VersorGlobePainter({
   required final bool showGraticule,
   required final ColorScheme colorScheme,
   required final bool compact,
+  required final double devicePixelRatio,
 }) extends CustomPainter {
   /// The projected sphere and land of the thumbnail (fixed rotation), with the
   /// projection scale, for the last thumbnail size.
@@ -780,14 +783,18 @@ class _VersorGlobePainter({
       canvas.drawPath(spherePath, Paint()..color = oceanColor);
     }
     final landColor = dark ? const Color(0xFF34D399) : const Color(0xFF2B6CB0);
+    // The sphere outline is a hairline, the cheapest stroke on the web
+    // renderer; the alpha keeps the ink of the old 1 logical px outline.
     canvas
       ..drawPath(landPath, Paint()..color = landColor.withValues(alpha: 0.86))
       ..drawPath(
         spherePath,
         Paint()
-          ..color = colorScheme.onSurface.withValues(alpha: 0.45)
+          ..color = colorScheme.onSurface.withValues(
+            alpha: (0.45 * devicePixelRatio).clamp(0.0, 1.0),
+          )
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.0,
+          ..strokeWidth = 0,
       );
   }
 
@@ -796,5 +803,6 @@ class _VersorGlobePainter({
       mode != oldDelegate.mode ||
       rotation != oldDelegate.rotation ||
       showGraticule != oldDelegate.showGraticule ||
-      colorScheme != oldDelegate.colorScheme;
+      colorScheme != oldDelegate.colorScheme ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }

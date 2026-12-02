@@ -374,6 +374,7 @@ class const ClippedMapTilesThumbnail({super.key}) extends StatelessWidget {
         centerLat: 10,
         colorScheme: scheme,
         compact: true,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -550,6 +551,7 @@ class _ClippedMapTilesPageState() extends State<ClippedMapTilesPage> {
                   centerLat: _centerLat,
                   colorScheme: scheme,
                   compact: false,
+                  devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
                 ),
                 foregroundPainter: _ClippedTilesHoverPainter(
                   hoverGeo: _hoverGeo,
@@ -635,6 +637,10 @@ class _ClippedTilesPainter({
   required final double centerLat,
   required final ColorScheme colorScheme,
   required final bool compact,
+
+  /// The device pixel ratio of the view: the thumbnail outlines are
+  /// hairlines whose alpha keeps the ink of their logical width.
+  required final double devicePixelRatio,
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -747,23 +753,34 @@ class _ClippedTilesPainter({
       }
     }
 
+    // The thumbnail outlines are hairlines (width 0, one device pixel), the
+    // cheapest stroke on the web renderer; the alpha scaled by
+    // width * devicePixelRatio keeps the ink of the old logical width.
     canvas
       ..restore()
       // Crisp vector coastline outline over the clipped tiles
       ..drawPath(
         landPath,
         Paint()
-          ..color = coastColor
+          ..color = compact
+              ? coastColor.withValues(
+                  alpha: (0.75 * devicePixelRatio).clamp(0.0, 1.0),
+                )
+              : coastColor
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.75 : 1.15,
+          ..strokeWidth = compact ? 0 : 1.15,
       )
       ..restore()
       ..drawPath(
         spherePath,
         Paint()
-          ..color = colorScheme.onSurface.withValues(alpha: 0.4)
+          ..color = colorScheme.onSurface.withValues(
+            alpha: compact
+                ? (0.4 * 0.9 * devicePixelRatio).clamp(0.0, 1.0)
+                : 0.4,
+          )
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.9 : 1.3,
+          ..strokeWidth = compact ? 0 : 1.3,
       );
   }
 
@@ -774,7 +791,8 @@ class _ClippedTilesPainter({
       zoomFactor != oldDelegate.zoomFactor ||
       centerLon != oldDelegate.centerLon ||
       centerLat != oldDelegate.centerLat ||
-      colorScheme != oldDelegate.colorScheme;
+      colorScheme != oldDelegate.colorScheme ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// The hover marker over the tiles, clipped to the viewport and the sphere.

@@ -157,6 +157,7 @@ class const MovingAverageThumbnail({super.key}) extends StatelessWidget {
             ? const Color(0xFF60A5FA)
             : const Color(0xFF4682B4),
         axisColor: scheme.outlineVariant,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -165,6 +166,10 @@ class const MovingAverageThumbnail({super.key}) extends StatelessWidget {
 class _MovingAverageThumbPainter({
   required final Color strokeColor,
   required final Color axisColor,
+
+  /// The device pixel ratio of the view: the axis line is a hairline whose
+  /// alpha keeps the ink of its logical width.
+  required final double devicePixelRatio,
 }) extends CustomPainter {
   static final List<_AveragePoint> _avg30 = _computeMovingAverage(30);
   static Size? _pathSize;
@@ -224,19 +229,25 @@ class _MovingAverageThumbPainter({
           ..strokeWidth = 1.6
           ..strokeJoin = StrokeJoin.round,
       )
+      // A hairline (width 0, one device pixel) is the cheapest stroke on the
+      // web renderer; the alpha scaled by width * devicePixelRatio keeps the
+      // ink of the old 1 logical px stroke.
       ..drawLine(
         Offset(pad, pad + h),
         Offset(pad + w, pad + h),
         Paint()
-          ..color = axisColor
-          ..strokeWidth = 1,
+          ..color = axisColor.withValues(
+            alpha: (axisColor.a * devicePixelRatio).clamp(0.0, 1.0),
+          )
+          ..strokeWidth = 0,
       );
   }
 
   @override
   bool shouldRepaint(covariant _MovingAverageThumbPainter oldDelegate) =>
       strokeColor != oldDelegate.strokeColor ||
-      axisColor != oldDelegate.axisColor;
+      axisColor != oldDelegate.axisColor ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// Interactive Moving average visualization (`@d3/moving-average`).

@@ -420,6 +420,7 @@ class const VectorFieldThumbnail({super.key}) extends StatelessWidget {
         stepDeg: 20,
         colorScheme: scheme,
         compact: true,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -581,6 +582,7 @@ class _VectorFieldPageState() extends State<VectorFieldPage> {
                     stepDeg: _stepDeg,
                     colorScheme: scheme,
                     compact: false,
+                    devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
                   ),
                 ),
               ),
@@ -703,6 +705,7 @@ class _VectorFieldPainter({
   required final double stepDeg,
   required final ColorScheme colorScheme,
   required final bool compact,
+  required final double devicePixelRatio,
 }) extends CustomPainter {
   static Size? _compactSize;
   static _WindGeometry? _compactGeometry;
@@ -761,6 +764,9 @@ class _VectorFieldPainter({
       );
     }
 
+    // The thumbnail arrows and sphere outline are hairlines, the cheapest
+    // stroke on the web renderer; the alpha keeps the ink of the old 1 and
+    // 0.9 logical px strokes.
     final shaftPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
@@ -770,9 +776,14 @@ class _VectorFieldPainter({
       final arrows = bins[bin];
       if (arrows == null) continue;
       final norm = bin / (bins.length - 1);
+      final color = interp(norm);
       shaftPaint
-        ..color = interp(norm)
-        ..strokeWidth = compact ? 1.0 : (1.2 + 0.9 * norm);
+        ..color = compact
+            ? color.withValues(
+                alpha: (color.a * devicePixelRatio).clamp(0.0, 1.0),
+              )
+            : color
+        ..strokeWidth = compact ? 0 : (1.2 + 0.9 * norm);
       canvas.drawPath(arrows, shaftPaint);
     }
 
@@ -781,9 +792,13 @@ class _VectorFieldPainter({
       ..drawPath(
         spherePath,
         Paint()
-          ..color = colorScheme.onSurface.withValues(alpha: 0.35)
+          ..color = colorScheme.onSurface.withValues(
+            alpha: compact
+                ? (0.35 * 0.9 * devicePixelRatio).clamp(0.0, 1.0)
+                : 0.35,
+          )
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.9 : 1.3,
+          ..strokeWidth = compact ? 0 : 1.3,
       );
 
     // Compact speed color-ramp legend along the bottom
@@ -843,7 +858,8 @@ class _VectorFieldPainter({
       colorScale != oldDelegate.colorScale ||
       stepDeg != oldDelegate.stepDeg ||
       compact != oldDelegate.compact ||
-      colorScheme != oldDelegate.colorScheme;
+      colorScheme != oldDelegate.colorScheme ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// The hover probe of the page: a separate layer, so a hover repaints only

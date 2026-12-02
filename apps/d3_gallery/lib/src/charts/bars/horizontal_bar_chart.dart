@@ -71,6 +71,7 @@ class const HorizontalBarThumbnail({super.key}) extends StatelessWidget {
       painter: _HorizontalBarThumbnailPainter(
         barColor: const Color(0xFF4682B4),
         axisColor: scheme.outlineVariant,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -79,6 +80,7 @@ class const HorizontalBarThumbnail({super.key}) extends StatelessWidget {
 class _HorizontalBarThumbnailPainter({
   required final Color barColor,
   required final Color axisColor,
+  required final double devicePixelRatio,
 }) extends CustomPainter {
   final List<_LetterDatum> _data = _sortedLetters(_HorizontalBarSort.descending)
       .take(14)
@@ -115,18 +117,24 @@ class _HorizontalBarThumbnailPainter({
       );
     }
 
+    // A hairline is the cheapest stroke on the web renderer; the alpha keeps
+    // the ink of the old 1 logical px line.
     canvas.drawLine(
       const Offset(padLeft, padTop),
       Offset(padLeft, padTop + h),
       Paint()
-        ..color = axisColor
-        ..strokeWidth = 1,
+        ..color = axisColor.withValues(
+          alpha: (axisColor.a * devicePixelRatio).clamp(0.0, 1.0),
+        )
+        ..strokeWidth = 0,
     );
   }
 
   @override
   bool shouldRepaint(covariant _HorizontalBarThumbnailPainter oldDelegate) =>
-      barColor != oldDelegate.barColor || axisColor != oldDelegate.axisColor;
+      barColor != oldDelegate.barColor ||
+      axisColor != oldDelegate.axisColor ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// Interactive Horizontal bar chart visualization

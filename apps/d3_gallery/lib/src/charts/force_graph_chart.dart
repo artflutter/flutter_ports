@@ -85,13 +85,18 @@ class const ForceGraphThumbnail({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return CustomPaint(
-      painter: _ForceThumbnailPainter(linkColor: scheme.outlineVariant),
+      painter: _ForceThumbnailPainter(
+        linkColor: scheme.outlineVariant,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+      ),
     );
   }
 }
 
-class _ForceThumbnailPainter({required final Color linkColor})
-    extends CustomPainter {
+class _ForceThumbnailPainter({
+  required final Color linkColor,
+  required final double devicePixelRatio,
+}) extends CustomPainter {
   static final List<Color> _palette = schemeTableau10.toUiColors();
 
   @override
@@ -117,9 +122,14 @@ class _ForceThumbnailPainter({required final Color linkColor})
     final ox = size.width / 2 - (minX + maxX) * 0.5 * scale;
     final oy = size.height / 2 - (minY + maxY) * 0.5 * scale;
 
+    // A hairline (width 0, one device pixel) is the cheapest stroke on the
+    // web renderer; the alpha scaled by width * devicePixelRatio keeps the
+    // ink of the old 0.9 logical px stroke.
     final linkPaint = Paint()
-      ..color = linkColor
-      ..strokeWidth = 0.9;
+      ..color = linkColor.withValues(
+        alpha: (linkColor.a * 0.9 * devicePixelRatio).clamp(0.0, 1.0),
+      )
+      ..strokeWidth = 0;
     for (final l in links) {
       canvas.drawLine(
         Offset(ox + l.source.x * scale, oy + l.source.y * scale),
@@ -141,7 +151,8 @@ class _ForceThumbnailPainter({required final Color linkColor})
 
   @override
   bool shouldRepaint(covariant _ForceThumbnailPainter oldDelegate) =>
-      linkColor != oldDelegate.linkColor;
+      linkColor != oldDelegate.linkColor ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// Interactive Force-directed graph (`@d3/force-directed-graph/2`).

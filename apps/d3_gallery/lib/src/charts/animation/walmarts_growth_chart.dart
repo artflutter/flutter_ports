@@ -772,6 +772,7 @@ class const WalmartsGrowthThumbnail({super.key}) extends StatelessWidget {
         currentYear: 1991.5,
         colorScheme: scheme,
         compact: true,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -967,6 +968,7 @@ class _WalmartsGrowthPageState()
                   currentYear: year,
                   colorScheme: scheme,
                   compact: false,
+                  devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
                 ),
               ),
               Positioned(
@@ -1023,6 +1025,10 @@ class _WalmartsGrowthPainter({
   required final double currentYear,
   required final ColorScheme colorScheme,
   required final bool compact,
+
+  /// The device pixel ratio of the view: the thumbnail strokes are
+  /// hairlines whose alpha keeps the ink of their logical width.
+  required final double devicePixelRatio,
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -1035,21 +1041,32 @@ class _WalmartsGrowthPainter({
         : const Color(0xFFFFFFFF);
     final landPath = geometry.landPath;
 
+    // The thumbnail strokes are hairlines (width 0, one device pixel), the
+    // cheapest stroke on the web renderer; the alpha scaled by
+    // width * devicePixelRatio keeps the ink of the old logical width.
     canvas
       ..drawPath(landPath, Paint()..color = landFill)
       ..drawPath(
         geometry.bordersPath,
         Paint()
-          ..color = borderColor.withValues(alpha: 0.7)
+          ..color = borderColor.withValues(
+            alpha: compact
+                ? (0.7 * 0.5 * devicePixelRatio).clamp(0.0, 1.0)
+                : 0.7,
+          )
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.5 : 0.8,
+          ..strokeWidth = compact ? 0 : 0.8,
       )
       ..drawPath(
         landPath,
         Paint()
-          ..color = colorScheme.outline.withValues(alpha: 0.45)
+          ..color = colorScheme.outline.withValues(
+            alpha: compact
+                ? (0.45 * 0.6 * devicePixelRatio).clamp(0.0, 1.0)
+                : 0.45,
+          )
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.6 : 1.0,
+          ..strokeWidth = compact ? 0 : 1.0,
       );
 
     final settledColor = dark
@@ -1127,7 +1144,7 @@ class _WalmartsGrowthPainter({
     final dotPaint = Paint()..style = PaintingStyle.fill;
     final ripplePaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.9;
+      ..strokeWidth = 0;
     for (var i = 0; i < _stores.length; i++) {
       final s = _stores[i];
       if (s.year > currentYear) break;
@@ -1142,7 +1159,9 @@ class _WalmartsGrowthPainter({
         }
         final frac = (age / rippleWindow).clamp(0.0, 1.0);
         final ringR = 2.2 + frac * 6.0;
-        ripplePaint.color = freshColor.withValues(alpha: (1 - frac) * 0.85);
+        ripplePaint.color = freshColor.withValues(
+          alpha: ((1 - frac) * 0.85 * 0.9 * devicePixelRatio).clamp(0.0, 1.0),
+        );
         canvas.drawCircle(offset, ringR, ripplePaint);
         dotPaint.color = freshColor;
         canvas.drawCircle(offset, baseR * 1.25, dotPaint);
@@ -1158,5 +1177,6 @@ class _WalmartsGrowthPainter({
   @override
   bool shouldRepaint(covariant _WalmartsGrowthPainter oldDelegate) =>
       currentYear != oldDelegate.currentYear ||
-      colorScheme != oldDelegate.colorScheme;
+      colorScheme != oldDelegate.colorScheme ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }

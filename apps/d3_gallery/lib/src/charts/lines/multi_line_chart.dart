@@ -193,6 +193,7 @@ class const MultiLineThumbnail({super.key}) extends StatelessWidget {
         accentColor: const Color(0xFF4682B4),
         mutedColor: scheme.outline.withValues(alpha: 0.32),
         axisColor: scheme.outlineVariant,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -202,6 +203,10 @@ class _MultiLineThumbnailPainter({
   required final Color accentColor,
   required final Color mutedColor,
   required final Color axisColor,
+
+  /// The device pixel ratio of the view: the muted lines and the axis are
+  /// hairlines whose alpha keeps the ink of their logical width.
+  required final double devicePixelRatio,
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -220,10 +225,15 @@ class _MultiLineThumbnailPainter({
       ..x = ((d, _, _) => x(d.date))
       ..y = ((d, _, _) => y(d.rate));
 
+    // The muted lines and the axis are hairlines (width 0, one device
+    // pixel), the cheapest stroke on the web renderer; the alpha scaled by
+    // width * devicePixelRatio keeps the ink of the old 1 px strokes.
     final mutedPaint = Paint()
-      ..color = mutedColor
+      ..color = mutedColor.withValues(
+        alpha: (mutedColor.a * devicePixelRatio).clamp(0.0, 1.0),
+      )
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0;
+      ..strokeWidth = 0;
 
     // All muted series share one paint: one path, one draw.
     final muted = Path();
@@ -244,8 +254,10 @@ class _MultiLineThumbnailPainter({
         Offset(pad, pad + h),
         Offset(pad + w, pad + h),
         Paint()
-          ..color = axisColor
-          ..strokeWidth = 1,
+          ..color = axisColor.withValues(
+            alpha: (axisColor.a * devicePixelRatio).clamp(0.0, 1.0),
+          )
+          ..strokeWidth = 0,
       );
   }
 
@@ -253,7 +265,8 @@ class _MultiLineThumbnailPainter({
   bool shouldRepaint(covariant _MultiLineThumbnailPainter oldDelegate) =>
       accentColor != oldDelegate.accentColor ||
       mutedColor != oldDelegate.mutedColor ||
-      axisColor != oldDelegate.axisColor;
+      axisColor != oldDelegate.axisColor ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// Interactive U.S. metro unemployment multi-line chart (`@d3/multi-line-chart/2`).

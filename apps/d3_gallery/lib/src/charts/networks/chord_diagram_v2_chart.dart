@@ -65,6 +65,7 @@ class const ChordDiagramV2Thumbnail({super.key}) extends StatelessWidget {
       painter: _ChordV2ThumbnailPainter(
         tickColor: scheme.onSurfaceVariant,
         surfaceColor: scheme.surfaceContainerLowest,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -73,6 +74,10 @@ class const ChordDiagramV2Thumbnail({super.key}) extends StatelessWidget {
 class _ChordV2ThumbnailPainter({
   required final Color tickColor,
   required final Color surfaceColor,
+
+  /// The device pixel ratio of the view: the ticks and the arc outlines are
+  /// hairlines whose alpha keeps the ink of their logical width.
+  required final double devicePixelRatio,
 }) extends CustomPainter {
   static final List<Color> _palette = schemeTableau10.toUiColors();
   static final d3c.Chords _chords = _buildTradeChords(0.05);
@@ -100,13 +105,20 @@ class _ChordV2ThumbnailPainter({
       );
     }
 
+    // The ticks and the arc outlines are hairlines (width 0, one device
+    // pixel), the cheapest stroke on the web renderer; the alpha scaled by
+    // width * devicePixelRatio keeps the ink of the old logical width.
     final tickPaint = Paint()
-      ..color = tickColor.withValues(alpha: 0.7)
-      ..strokeWidth = 0.8;
+      ..color = tickColor.withValues(
+        alpha: (0.7 * 0.8 * devicePixelRatio).clamp(0.0, 1.0),
+      )
+      ..strokeWidth = 0;
     final stroke = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.9
-      ..color = surfaceColor;
+      ..strokeWidth = 0
+      ..color = surfaceColor.withValues(
+        alpha: (surfaceColor.a * 0.9 * devicePixelRatio).clamp(0.0, 1.0),
+      );
 
     for (final g in _chords.groups) {
       final path = arcGen.toUiPath(g);
@@ -128,7 +140,8 @@ class _ChordV2ThumbnailPainter({
   @override
   bool shouldRepaint(covariant _ChordV2ThumbnailPainter oldDelegate) =>
       tickColor != oldDelegate.tickColor ||
-      surfaceColor != oldDelegate.surfaceColor;
+      surfaceColor != oldDelegate.surfaceColor ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// Interactive Radial-tick chord diagram (`@d3/chord-diagram/2`).

@@ -271,6 +271,7 @@ class const UsAirportsVoronoiThumbnail({super.key}) extends StatelessWidget {
         showLabels: false,
         colorScheme: scheme,
         compact: true,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -429,6 +430,10 @@ class _UsAirportsVoronoiPainter({
   required final bool showLabels,
   required final ColorScheme colorScheme,
   required final bool compact,
+
+  /// The device pixel ratio of the view: the thumbnail outline is a hairline
+  /// whose alpha keeps the ink of its logical width.
+  final double devicePixelRatio = 1,
 }) extends CustomPainter {
   this : super(repaint: hoveredIndex);
 
@@ -503,14 +508,18 @@ class _UsAirportsVoronoiPainter({
       canvas.restore();
     }
 
-    // Crisp US outer boundary.
+    // Crisp US outer boundary. In the thumbnail it is a hairline (width 0,
+    // one device pixel), the cheapest stroke on the web renderer; the alpha
+    // scaled by width * devicePixelRatio keeps the ink of the old 0.9 px.
     canvas.drawPath(
       usPath,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = compact ? 0.9 : 1.35
+        ..strokeWidth = compact ? 0 : 1.35
         ..strokeJoin = StrokeJoin.round
-        ..color = colorScheme.onSurface.withValues(alpha: 0.6),
+        ..color = colorScheme.onSurface.withValues(
+          alpha: compact ? (0.6 * 0.9 * devicePixelRatio).clamp(0.0, 1.0) : 0.6,
+        ),
     );
 
     // Airport markers: one path for each paint.
@@ -584,5 +593,6 @@ class _UsAirportsVoronoiPainter({
   bool shouldRepaint(covariant _UsAirportsVoronoiPainter oldDelegate) =>
       showDelaunay != oldDelegate.showDelaunay ||
       showLabels != oldDelegate.showLabels ||
-      colorScheme != oldDelegate.colorScheme;
+      colorScheme != oldDelegate.colorScheme ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }

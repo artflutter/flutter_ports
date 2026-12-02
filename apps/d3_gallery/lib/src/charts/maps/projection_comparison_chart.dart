@@ -388,6 +388,7 @@ class const ProjectionComparisonThumbnail({super.key}) extends StatelessWidget {
         lambda: 0,
         colorScheme: scheme,
         compact: true,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -555,6 +556,7 @@ class _ProjectionComparisonPageState() extends State<ProjectionComparisonPage> {
               lambda: _lambda,
               colorScheme: scheme,
               compact: false,
+              devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
             ),
           ),
         ),
@@ -574,6 +576,10 @@ class _ProjectionComparisonPainter({
   required final double lambda,
   required final ColorScheme colorScheme,
   required final bool compact,
+
+  /// The device pixel ratio of the view: the thumbnail strokes are
+  /// hairlines whose alpha keeps the ink of their logical width.
+  required final double devicePixelRatio,
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -673,23 +679,28 @@ class _ProjectionComparisonPainter({
       );
     }
 
+    // The thumbnail strokes are hairlines (width 0, one device pixel), the
+    // cheapest stroke on the web renderer; the alpha scaled by
+    // width * devicePixelRatio keeps the ink of the old logical width.
+    double inkAlpha(double alpha, double width) =>
+        compact ? (alpha * width * devicePixelRatio).clamp(0.0, 1.0) : alpha;
     final landPath = paths.land;
     canvas
       ..drawPath(landPath, Paint()..color = accent.withValues(alpha: fillAlpha))
       ..drawPath(
         landPath,
         Paint()
-          ..color = accent.withValues(alpha: 0.85)
+          ..color = accent.withValues(alpha: inkAlpha(0.85, strokeWidth))
           ..style = PaintingStyle.stroke
-          ..strokeWidth = strokeWidth,
+          ..strokeWidth = compact ? 0 : strokeWidth,
       )
       ..restore()
       ..drawPath(
         spherePath,
         Paint()
-          ..color = accent.withValues(alpha: 0.65)
+          ..color = accent.withValues(alpha: inkAlpha(0.65, 0.85))
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.85 : 1.3,
+          ..strokeWidth = compact ? 0 : 1.3,
       );
   }
 
@@ -720,5 +731,6 @@ class _ProjectionComparisonPainter({
       splitMode != oldDelegate.splitMode ||
       showGraticule != oldDelegate.showGraticule ||
       lambda != oldDelegate.lambda ||
-      colorScheme != oldDelegate.colorScheme;
+      colorScheme != oldDelegate.colorScheme ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }

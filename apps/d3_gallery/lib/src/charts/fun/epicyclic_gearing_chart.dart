@@ -93,6 +93,7 @@ class const EpicyclicGearingThumbnail({super.key}) extends StatelessWidget {
         frameOffset: () => 0.0,
         colorScheme: Theme.of(context).colorScheme,
         compact: true,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -274,6 +275,7 @@ class _EpicyclicGearingPageState()
           frameOffset: () => _frameOffset,
           colorScheme: scheme,
           compact: false,
+          devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
           repaint: _paintTick,
         ),
       ),
@@ -291,6 +293,10 @@ class _EpicyclicPainter({
   required final double Function() frameOffset,
   required final ColorScheme colorScheme,
   required final bool compact,
+
+  /// The device pixel ratio of the view: the thumbnail gear outlines are
+  /// hairlines whose alpha keeps the ink of their logical width.
+  required final double devicePixelRatio,
   final Listenable? repaint,
 }) extends CustomPainter {
   this : super(repaint: repaint);
@@ -348,13 +354,16 @@ class _EpicyclicPainter({
 
     final (annulusPath, planetPath, sunPath) = _gearsFor(module);
 
+    // The thumbnail outline is a hairline (width 0, one device pixel), the
+    // cheapest stroke on the web renderer; the alpha scaled by
+    // width * devicePixelRatio keeps the ink of the old 0.85 logical px stroke.
     final strokeColor = colorScheme.onSurface.withValues(
-      alpha: compact ? 0.6 : 0.72,
+      alpha: compact ? (0.6 * 0.85 * devicePixelRatio).clamp(0.0, 1.0) : 0.72,
     );
     final strokePaint = Paint()
       ..color = strokeColor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = compact ? 0.85 : 1.35
+      ..strokeWidth = compact ? 0 : 1.35
       // Miter joins: on the obtuse tooth corners they differ from round ones
       // by about 0.1 px and tessellate with fewer vertices.
       ..strokeJoin = StrokeJoin.miter;
@@ -448,5 +457,6 @@ class _EpicyclicPainter({
   bool shouldRepaint(covariant _EpicyclicPainter oldDelegate) =>
       colorScheme != oldDelegate.colorScheme ||
       compact != oldDelegate.compact ||
+      devicePixelRatio != oldDelegate.devicePixelRatio ||
       repaint != oldDelegate.repaint;
 }

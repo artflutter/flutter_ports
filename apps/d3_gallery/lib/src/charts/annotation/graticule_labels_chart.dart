@@ -173,6 +173,7 @@ class const GraticuleLabelsThumbnail({super.key}) extends StatelessWidget {
         showLand: true,
         colorScheme: scheme,
         compact: true,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -258,6 +259,7 @@ class _GraticuleLabelsPageState() extends State<GraticuleLabelsPage> {
             showLand: _showLand,
             colorScheme: scheme,
             compact: false,
+            devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
           ),
         ),
       ),
@@ -275,6 +277,10 @@ class _GraticuleLabelsPainter({
   required final bool showLand,
   required final ColorScheme colorScheme,
   required final bool compact,
+
+  /// The device pixel ratio of the view: the thumbnail strokes are
+  /// hairlines whose alpha keeps the ink of their logical width.
+  required final double devicePixelRatio,
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -316,12 +322,19 @@ class _GraticuleLabelsPainter({
       );
     }
 
+    // The thumbnail strokes are hairlines (width 0, one device pixel), the
+    // cheapest stroke on the web renderer; the alpha scaled by
+    // width * devicePixelRatio keeps the ink of the old logical width.
     canvas.drawPath(
       geoPath.toUiPath(graticule()),
       Paint()
-        ..color = gratColor
+        ..color = compact
+            ? gratColor.withValues(
+                alpha: (gratColor.a * 0.6 * devicePixelRatio).clamp(0.0, 1.0),
+              )
+            : gratColor
         ..style = PaintingStyle.stroke
-        ..strokeWidth = compact ? 0.6 : 0.9,
+        ..strokeWidth = compact ? 0 : 0.9,
     );
 
     // Highlight Equator and Prime Meridian.
@@ -332,9 +345,11 @@ class _GraticuleLabelsPainter({
       for (var lat = -85.0; lat <= 85.0; lat += 5) (0.0, lat),
     ]);
     final highlightPaint = Paint()
-      ..color = colorScheme.primary.withValues(alpha: compact ? 0.45 : 0.55)
+      ..color = colorScheme.primary.withValues(
+        alpha: compact ? (0.45 * 0.9 * devicePixelRatio).clamp(0.0, 1.0) : 0.55,
+      )
       ..style = PaintingStyle.stroke
-      ..strokeWidth = compact ? 0.9 : 1.3;
+      ..strokeWidth = compact ? 0 : 1.3;
     canvas
       ..drawPath(geoPath.toUiPath(equator), highlightPaint)
       ..drawPath(geoPath.toUiPath(prime), highlightPaint);
@@ -422,9 +437,11 @@ class _GraticuleLabelsPainter({
       ..drawPath(
         geoPath.toUiPath(_sphere),
         Paint()
-          ..color = colorScheme.onSurface.withValues(alpha: 0.45)
+          ..color = colorScheme.onSurface.withValues(
+            alpha: compact ? (0.45 * devicePixelRatio).clamp(0.0, 1.0) : 0.45,
+          )
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 1.0 : 1.4,
+          ..strokeWidth = compact ? 0 : 1.4,
       );
   }
 
@@ -434,5 +451,6 @@ class _GraticuleLabelsPainter({
       phi != oldDelegate.phi ||
       step != oldDelegate.step ||
       showLand != oldDelegate.showLand ||
-      colorScheme != oldDelegate.colorScheme;
+      colorScheme != oldDelegate.colorScheme ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }

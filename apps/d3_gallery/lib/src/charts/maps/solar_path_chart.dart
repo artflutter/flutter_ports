@@ -135,6 +135,7 @@ class const SolarPathThumbnail({super.key}) extends StatelessWidget {
         showAnalemmas: true,
         colorScheme: scheme,
         compact: true,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -476,11 +477,20 @@ class _SolarPathPainter({
   required final bool showAnalemmas,
   required final ColorScheme colorScheme,
   required final bool compact,
+
+  /// The device pixel ratio of the view, for the alpha of the thumbnail
+  /// hairlines.
+  final double devicePixelRatio = 1,
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final (proj, center, radius) = _makeSkyProjection(size, compact);
     final dark = colorScheme.brightness == Brightness.dark;
+    // A thumbnail draws its thin strokes as hairlines (width 0, one device
+    // pixel): the cheapest stroke on the web renderer; the alpha scaled by
+    // width * devicePixelRatio keeps the ink of the old logical width.
+    double ink(double alpha, double width) =>
+        (alpha * width * devicePixelRatio).clamp(0.0, 1.0);
     // A thumbnail stroke is a ui.Path; a page stroke is line segments with
     // flat ends: a stroked path with joins costs far more to render on the
     // web.
@@ -556,9 +566,9 @@ class _SolarPathPainter({
 
     final monthlyPaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = compact ? 0.65 : 0.9
+      ..strokeWidth = compact ? 0 : 0.9
       ..color = (dark ? const Color(0xFFFBBF24) : const Color(0xFFD97706))
-          .withValues(alpha: 0.3);
+          .withValues(alpha: compact ? ink(0.3, 0.65) : 0.3);
     for (final arc in sky.monthly) {
       drawStroke(arc, monthlyPaint);
     }
@@ -596,9 +606,9 @@ class _SolarPathPainter({
         sky.analemmas,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 0.65 : 1.05
+          ..strokeWidth = compact ? 0 : 1.05
           ..color = (dark ? const Color(0xFFE2E8F0) : const Color(0xFF334155))
-              .withValues(alpha: compact ? 0.45 : 0.62),
+              .withValues(alpha: compact ? ink(0.45, 0.65) : 0.62),
       );
       for (final (pos, label) in sky.hourLabels) {
         _paintSmallText(
@@ -619,8 +629,10 @@ class _SolarPathPainter({
         radius,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = compact ? 1.0 : 1.6
-          ..color = colorScheme.onSurface.withValues(alpha: 0.65),
+          ..strokeWidth = compact ? 0 : 1.6
+          ..color = colorScheme.onSurface.withValues(
+            alpha: compact ? ink(0.65, 1) : 0.65,
+          ),
       );
 
     // Cardinal labels (N / E / S / W) & altitude degree markers.
@@ -729,7 +741,8 @@ class _SolarPathPainter({
   bool shouldRepaint(covariant _SolarPathPainter oldDelegate) =>
       latitude != oldDelegate.latitude ||
       showAnalemmas != oldDelegate.showAnalemmas ||
-      colorScheme != oldDelegate.colorScheme;
+      colorScheme != oldDelegate.colorScheme ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// The hover crosshair and altitude circle over the sky dome: a pointer
