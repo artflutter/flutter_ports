@@ -1267,6 +1267,7 @@ class _BivariateChoroplethPageState() extends State<BivariateChoroplethPage> {
                 palette: _palette,
                 colorScheme: scheme,
                 compact: false,
+                devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
               ),
               foregroundPainter: _BivariateHoverPainter(
                 hovered: _hovered,
@@ -1335,6 +1336,10 @@ class _BivariateChoroplethPainter({
   required final _BivariateScheme palette,
   required final ColorScheme colorScheme,
   required final bool compact,
+
+  /// The device pixel ratio of the view: the page border strokes are
+  /// hairlines whose alpha keeps the ink of their logical width.
+  final double devicePixelRatio = 1,
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -1348,12 +1353,15 @@ class _BivariateChoroplethPainter({
         canvas.drawPath(layout.classFills[i], fillPaint);
       }
     } else {
+      // A hairline (width 0, one device pixel) is the cheapest stroke on the
+      // web renderer; the alpha scaled by width * devicePixelRatio keeps the
+      // ink of the old 0.4 logical px stroke.
       final districtStroke = Paint()
         ..color = (dark ? const Color(0xFF0F172A) : Colors.white).withValues(
-          alpha: 0.28,
+          alpha: (0.28 * 0.4 * devicePixelRatio).clamp(0.0, 1.0),
         )
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.4;
+        ..strokeWidth = 0;
       for (final item in layout.districts) {
         fillPaint.color = palette.colors[item.yClass * 3 + item.xClass];
         canvas
@@ -1482,5 +1490,6 @@ class _BivariateChoroplethPainter({
   bool shouldRepaint(covariant _BivariateChoroplethPainter oldDelegate) =>
       layout != oldDelegate.layout ||
       palette != oldDelegate.palette ||
-      colorScheme != oldDelegate.colorScheme;
+      colorScheme != oldDelegate.colorScheme ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }

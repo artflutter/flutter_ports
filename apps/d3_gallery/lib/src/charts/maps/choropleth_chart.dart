@@ -1220,6 +1220,7 @@ class _ChoroplethPageState() extends State<ChoroplethPage> {
                 scale: _scale,
                 colorScheme: scheme,
                 compact: false,
+                devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
               ),
               foregroundPainter: _ChoroplethHoverPainter(
                 layout: layout,
@@ -1277,6 +1278,10 @@ class _ChoroplethPainter({
   required final d3s.ScaleQuantize<Color> scale,
   required final ColorScheme colorScheme,
   required final bool compact,
+
+  /// The device pixel ratio of the view: the page border strokes are
+  /// hairlines whose alpha keeps the ink of their logical width.
+  final double devicePixelRatio = 1,
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -1291,12 +1296,15 @@ class _ChoroplethPainter({
         canvas.drawPath(layout.binFills[i], fillPaint);
       }
     } else {
+      // A hairline (width 0, one device pixel) is the cheapest stroke on the
+      // web renderer; the alpha scaled by width * devicePixelRatio keeps the
+      // ink of the old 0.45 logical px stroke.
       final countyStroke = Paint()
         ..color = (dark ? const Color(0xFF0F172A) : Colors.white).withValues(
-          alpha: 0.35,
+          alpha: (0.35 * 0.45 * devicePixelRatio).clamp(0.0, 1.0),
         )
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.45;
+        ..strokeWidth = 0;
       for (final item in layout.counties) {
         fillPaint.color = scale(item.feature.rate);
         canvas
@@ -1391,5 +1399,6 @@ class _ChoroplethPainter({
   bool shouldRepaint(covariant _ChoroplethPainter oldDelegate) =>
       layout != oldDelegate.layout ||
       colorScheme != oldDelegate.colorScheme ||
-      scale.range.first != oldDelegate.scale.range.first;
+      scale.range.first != oldDelegate.scale.range.first ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }

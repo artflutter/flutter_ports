@@ -672,6 +672,7 @@ class _GeoTiffContoursPageState() extends State<GeoTiffContoursPage> {
                   phi: _phi,
                   colorScheme: scheme,
                   compact: false,
+                  devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
                 ),
                 foregroundPainter: _GeoTiffProbePainter(probe: _probe),
               ),
@@ -704,6 +705,10 @@ class _GeoTiffContoursPainter({
   required final double phi,
   required final ColorScheme colorScheme,
   required final bool compact,
+
+  /// The device pixel ratio of the view: the page contour stroke is a
+  /// hairline whose alpha keeps the ink of its logical width.
+  final double devicePixelRatio = 1,
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -727,10 +732,15 @@ class _GeoTiffContoursPainter({
       ..drawPath(spherePath, Paint()..color = interp(0));
 
     final fillPaint = Paint()..style = PaintingStyle.fill;
+    // A hairline (width 0, one device pixel) is the cheapest stroke on the
+    // web renderer; the alpha scaled by width * devicePixelRatio keeps the
+    // ink of the old 0.55 logical px stroke.
     final contourStroke = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.55
-      ..color = Colors.black.withValues(alpha: 0.16);
+      ..strokeWidth = 0
+      ..color = Colors.black.withValues(
+        alpha: (0.16 * 0.55 * devicePixelRatio).clamp(0.0, 1.0),
+      );
 
     for (var i = 0; i < bands.length; ++i) {
       final t = ((bands[i].value - minV) / span).clamp(0.0, 1.0);
@@ -850,7 +860,8 @@ class _GeoTiffContoursPainter({
       palette != oldDelegate.palette ||
       lambda != oldDelegate.lambda ||
       phi != oldDelegate.phi ||
-      colorScheme != oldDelegate.colorScheme;
+      colorScheme != oldDelegate.colorScheme ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
 
 /// The probe marker over the map: a pointer move repaints it alone.

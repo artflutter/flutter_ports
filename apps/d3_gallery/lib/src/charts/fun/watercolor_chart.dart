@@ -314,6 +314,7 @@ class _WatercolorPageState() extends State<WatercolorPage> {
           layers: _layers,
           colorScheme: scheme,
           compact: false,
+          devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
         ),
       ),
       notes:
@@ -381,6 +382,10 @@ class _WatercolorPainter({
   required final List<_WashLayer> layers,
   required final ColorScheme colorScheme,
   required final bool compact,
+
+  /// The device pixel ratio of the view: the page edge strokes are
+  /// hairlines whose alpha keeps the ink of their logical width.
+  final double devicePixelRatio = 1,
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -410,9 +415,12 @@ class _WatercolorPainter({
       ..isAntiAlias = true
       ..blendMode = isDark ? BlendMode.screen : BlendMode.modulate;
 
+    // A hairline (width 0, one device pixel) is the cheapest stroke on the
+    // web renderer; the alpha scaled by width * devicePixelRatio keeps the
+    // ink of the old 1 logical px stroke. Only the page draws the edges.
     final edgePaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = compact ? 0.6 : 1.0
+      ..strokeWidth = 0
       ..isAntiAlias = true;
 
     for (var l = 0; l < layers.length; l++) {
@@ -432,7 +440,9 @@ class _WatercolorPainter({
 
       // Subtle wet pigment pooling along outer edge on selected passes.
       if (!compact && c.a > 0.055) {
-        edgePaint.color = c.withValues(alpha: c.a * 0.35);
+        edgePaint.color = c.withValues(
+          alpha: (c.a * 0.35 * devicePixelRatio).clamp(0.0, 1.0),
+        );
         canvas.drawPath(path, edgePaint);
       }
     }
@@ -453,5 +463,6 @@ class _WatercolorPainter({
   bool shouldRepaint(covariant _WatercolorPainter oldDelegate) =>
       layers != oldDelegate.layers ||
       colorScheme != oldDelegate.colorScheme ||
-      compact != oldDelegate.compact;
+      compact != oldDelegate.compact ||
+      devicePixelRatio != oldDelegate.devicePixelRatio;
 }
