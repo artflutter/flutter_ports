@@ -68,9 +68,10 @@ class _GalleryCardState()
                 ]
               : const [],
         ),
-        // No clip: an anti-aliased clip costs render time in each frame on
-        // the web. The thumbnail box rounds its own top corners, the ink
-        // rounds its splash, and the text area has no background.
+        // No anti-aliased clip: it costs render time in each frame on the
+        // web. The thumbnail box rounds its own top corners, the thumbnail
+        // has a hard-edge clip, the ink rounds its splash, and the text area
+        // has no background.
         child: Material(
           color: Colors.transparent,
           borderRadius: BorderRadius.circular(13),
@@ -101,7 +102,13 @@ class _GalleryCardState()
                       child: RepaintBoundary(
                         child: Padding(
                           padding: const EdgeInsets.all(10),
-                          child: entry.thumbnailBuilder(context),
+                          // A hard-edge clip (a scissor, cheap on the web):
+                          // some thumbnails, the map tiles among them, paint
+                          // outside their box. The 10 px inset keeps the
+                          // rectangle inside the rounded corners.
+                          child: ClipRect(
+                            child: entry.thumbnailBuilder(context),
+                          ),
                         ),
                       ),
                     ),
