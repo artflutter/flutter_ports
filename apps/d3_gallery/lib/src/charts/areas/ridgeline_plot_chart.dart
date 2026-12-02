@@ -1,6 +1,8 @@
 // Original code, not ported from D3: Ridgeline plot example (@d3/ridgeline-plot).
 
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:d3_gallery/src/gallery_model.dart';
 import 'package:d3_gallery/src/widgets/gallery_chart_frame.dart';
@@ -76,6 +78,46 @@ final List<_CorridorProfile> _corridorProfiles = _buildCorridorProfiles();
 final double _ridgeGlobalMax = _corridorProfiles
     .expand((p) => p.values)
     .reduce(math.max);
+
+/// The ridge segments of the page, by plot size and overlap.
+final Map<(double, double, double), List<Float32List>> _ridgeSegmentCache =
+    <(double, double, double), List<Float32List>>{};
+
+/// The ridge of each corridor as straight segments: each curve is sampled at
+/// 1 px, and the segments merge where the curve stays within 0.1 px of a
+/// straight line.
+List<Float32List> _ridgeSegments(
+  (double, double, double) key,
+  Line<double> lineGen,
+) {
+  final cached = _ridgeSegmentCache[key];
+  if (cached != null) return cached;
+  if (_ridgeSegmentCache.length > 4) _ridgeSegmentCache.clear();
+  final result = <Float32List>[];
+  for (final profile in _corridorProfiles) {
+    final xy = <double>[];
+    for (final metric in lineGen.toUiPath(profile.values).computeMetrics()) {
+      final steps = math.max(2, metric.length.ceil());
+      final points = <double>[];
+      for (var k = 0; k <= steps; k++) {
+        final p = metric.getTangentForOffset(metric.length * k / steps)!;
+        points
+          ..add(p.position.dx)
+          ..add(p.position.dy);
+      }
+      final kept = _simplifyPolyline(points, 0.1);
+      for (var k = 0; k + 3 < kept.length; k += 2) {
+        xy
+          ..add(kept[k])
+          ..add(kept[k + 1])
+          ..add(kept[k + 2])
+          ..add(kept[k + 3]);
+      }
+    }
+    result.add(Float32List.fromList(xy));
+  }
+  return _ridgeSegmentCache[key] = result;
+}
 
 /// Closes a ridge line into its filled area down to the baseline `y = 0`.
 ///
@@ -387,6 +429,16 @@ class _RidgelinePlotPainter({
       ..y = ((v, _, _) => z(v))
       ..curve = curveBasis;
 
+    // Each ridge as straight segments with flat ends in one drawRawPoints
+    // call: a stroked curve with joins costs more to render on the web (the
+    // measured page: 14.2 -> 12.4 ms per frame). The segments depend on the
+    // plot size and the overlap only, so a hover repaint reuses them.
+    final ridgeSegments = _ridgeSegments((
+      plotWidth,
+      plotHeight,
+      overlap,
+    ), lineGen);
+
     final hovered = hoveredRow.value;
     final neutralFill = colorScheme.brightness == Brightness.dark
         ? colorScheme.surfaceContainerHigh
@@ -419,11 +471,13 @@ class _RidgelinePlotPainter({
         ..save()
         ..translate(0, baseline)
         ..drawPath(_ridgeArea(ridge, x(0), x(24)), Paint()..color = fillColor)
-        ..drawPath(
-          ridge,
+        ..drawRawPoints(
+          ui.PointMode.lines,
+          ridgeSegments[i],
           Paint()
             ..color = strokeColor
             ..style = PaintingStyle.stroke
+            ..strokeCap = StrokeCap.butt
             ..strokeWidth = isHovered ? 2.0 : 1.1,
         )
         ..restore();
@@ -445,4 +499,45 @@ class _RidgelinePlotPainter({
       overlap != oldDelegate.overlap ||
       colorByIndex != oldDelegate.colorByIndex ||
       colorScheme != oldDelegate.colorScheme;
+}
+
+/// Removes the points of the polyline [xy] (x, y pairs) that lie within
+/// [tolerance] of the straight line that replaces them.
+List<double> _simplifyPolyline(List<double> xy, double tolerance) {
+  final n = xy.length ~/ 2;
+  if (n < 3) return xy;
+  final out = <double>[xy[0], xy[1]];
+  final limit = tolerance * tolerance;
+  var a = 0;
+  var e = 2;
+  while (e < n) {
+    final ax = xy[2 * a];
+    final ay = xy[2 * a + 1];
+    final dx = xy[2 * e] - ax;
+    final dy = xy[2 * e + 1] - ay;
+    final length2 = dx * dx + dy * dy;
+    var fits = e - a <= 64;
+    for (var k = a + 1; fits && k < e; k++) {
+      final px = xy[2 * k] - ax;
+      final py = xy[2 * k + 1] - ay;
+      final t = length2 == 0
+          ? 0.0
+          : ((px * dx + py * dy) / length2).clamp(0.0, 1.0);
+      final qx = px - t * dx;
+      final qy = py - t * dy;
+      fits = qx * qx + qy * qy <= limit;
+    }
+    if (fits) {
+      e++;
+    } else {
+      a = e - 1;
+      out
+        ..add(xy[2 * a])
+        ..add(xy[2 * a + 1]);
+      e = a + 2;
+    }
+  }
+  return out
+    ..add(xy[2 * n - 2])
+    ..add(xy[2 * n - 1]);
 }

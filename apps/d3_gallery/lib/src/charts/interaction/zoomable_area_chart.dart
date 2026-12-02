@@ -464,26 +464,55 @@ class _ZoomableAreaPainter({
           ..[i * 4 + 2] = points[i + 1].dx
           ..[i * 4 + 3] = points[i + 1].dy;
       }
-      final areaPath = Path()
-        ..addPolygon(points, false)
-        ..lineTo(points.last.dx, _marginTop + plotH)
-        ..lineTo(points.first.dx, _marginTop + plotH)
-        ..close();
+      // The area is a mesh of one quad for each pair of neighbor points,
+      // down to the baseline, with the vertical gradient as vertex colors (a
+      // color linear in y over a triangle is exact). A mesh renders far
+      // faster on the web than a path fill of the many small zigzags (the
+      // measured page: 13 -> 7 ms per frame). It has no anti-aliasing: its
+      // only slanted edge is the top, under the line.
+      final bottom = _marginTop + plotH;
+      final top = fillColor.withValues(alpha: 0.42);
+      final base = fillColor.withValues(alpha: 0.06);
+      int colorAt(double py) => Color.lerp(
+        top,
+        base,
+        ((py - _marginTop) / plotH).clamp(0.0, 1.0),
+      )!.toARGB32();
+      final baseColor = colorAt(bottom);
+      final positions = Float32List(points.length * 4);
+      final colors = Int32List(points.length * 2);
+      final indices = Uint16List(math.max(0, points.length - 1) * 6);
+      for (var i = 0; i < points.length; i++) {
+        final p = points[i];
+        positions
+          ..[i * 4] = p.dx
+          ..[i * 4 + 1] = p.dy
+          ..[i * 4 + 2] = p.dx
+          ..[i * 4 + 3] = bottom;
+        colors
+          ..[i * 2] = colorAt(p.dy)
+          ..[i * 2 + 1] = baseColor;
+      }
+      for (var i = 0; i + 1 < points.length; i++) {
+        final v = i * 2;
+        indices
+          ..[i * 6] = v
+          ..[i * 6 + 1] = v + 2
+          ..[i * 6 + 2] = v + 1
+          ..[i * 6 + 3] = v + 2
+          ..[i * 6 + 4] = v + 3
+          ..[i * 6 + 5] = v + 1;
+      }
       canvas
-        ..drawPath(
-          areaPath,
-          Paint()
-            ..shader =
-                LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    fillColor.withValues(alpha: 0.42),
-                    fillColor.withValues(alpha: 0.06),
-                  ],
-                ).createShader(
-                  Rect.fromLTWH(_marginLeft, _marginTop, plotW, plotH),
-                ),
+        ..drawVertices(
+          ui.Vertices.raw(
+            ui.VertexMode.triangles,
+            positions,
+            colors: colors,
+            indices: indices,
+          ),
+          BlendMode.dst,
+          Paint(),
         )
         ..drawRawPoints(
           ui.PointMode.lines,

@@ -338,9 +338,15 @@ class _PsrB191921PageState() extends State<PsrB191921Page> {
 }
 
 /// Pre-built mask and ridge paths of one pulsar layout.
+///
+/// On the page, [outlines] holds each ridge as the filled outline of its
+/// stroke, and each mask covers only the samples where an earlier row's ink
+/// reaches below the ridge: elsewhere the mask paints the background over the
+/// background.
 final class _PulsarGeometry(
   final List<Path> masks,
   final List<Path> lines,
+  final List<Path> outlines,
   final int reach,
 );
 
@@ -374,15 +380,23 @@ _PulsarGeometry _pulsarGeometry(
   // Thumbnails trace straight segments: the cubic detail is invisible there.
   final curve = compact ? curveLinear : curveMonotoneX;
 
+  var maxValue = 0.0;
+  for (final trace in traces) {
+    for (final v in trace.samples) {
+      if (v > maxValue) maxValue = v;
+    }
+  }
+  // Rows below a trace that can occlude it: the highest peak plus the stroke.
+  final reach = rowStep > 0
+      ? ((maxValue * peakHeight + 4) / rowStep).ceil() + 1
+      : n;
+
   final masks = <Path>[];
   final lines = <Path>[];
-  var maxValue = 0.0;
+  final outlines = <Path>[];
   for (var r = 0; r < n; r++) {
     final baseline = padTop + r * rowStep;
     final rowSamples = traces[r].samples;
-    for (final v in rowSamples) {
-      if (v > maxValue) maxValue = v;
-    }
 
     final areaGen = area<double>()
       ..x = ((_, i, _) => xScale(i))
@@ -395,18 +409,70 @@ _PulsarGeometry _pulsarGeometry(
       ..y = ((v, _, _) => baseline - v * peakHeight)
       ..curve = curve;
 
-    masks.add(areaGen.toUiPath(rowSamples));
-    lines.add(lineGen.toUiPath(rowSamples));
+    final linePath = lineGen.toUiPath(rowSamples);
+    lines.add(linePath);
+    if (compact) {
+      masks.add(areaGen.toUiPath(rowSamples));
+      continue;
+    }
+
+    // The ridge as the filled outline of its stroke: a fill renders far
+    // faster on the web than a stroke with joins, and a flat row keeps the
+    // fill area small. (The measured page, with the masks
+    // below: 26 -> 11 ms per frame.)
+    final outline = Path();
+    for (final contour in linePath.computeMetrics()) {
+      final steps = math.max(2, contour.length.ceil());
+      final xy = <double>[];
+      for (var k = 0; k <= steps; k++) {
+        final p = contour.getTangentForOffset(contour.length * k / steps)!;
+        xy
+          ..add(p.position.dx)
+          ..add(p.position.dy);
+      }
+      _addStrokeOutline(outline, _simplifyPolyline(xy, 0.1), _pulsarRidgeWidth);
+    }
+    outlines.add(outline);
+
+    // The mask spans only the samples where the ink of an earlier row (the
+    // highlight stroke too, with a margin) reaches below this ridge.
+    var first = samples;
+    var last = -1;
+    for (var s = 0; s < samples; s++) {
+      final top = baseline - rowSamples[s] * peakHeight;
+      for (var k = math.max(0, r - reach); k < r; k++) {
+        final inkBottom =
+            padTop + k * rowStep - traces[k].samples[s] * peakHeight + 2;
+        if (inkBottom >= top - 1) {
+          first = math.min(first, s);
+          last = math.max(last, s);
+          break;
+        }
+      }
+    }
+    if (last < 0) {
+      masks.add(Path());
+    } else {
+      final a = math.max(0, first - 2);
+      final b = math.min(samples - 1, last + 2);
+      final partArea = area<double>()
+        ..x = ((_, i, _) => xScale(a + i))
+        ..y0Const(baseline + 1.5)
+        ..y1 = ((v, _, _) => baseline - v * peakHeight)
+        ..curve = curve;
+      masks.add(partArea.toUiPath(rowSamples.sublist(a, b + 1)));
+    }
   }
-  // Rows below a trace that can occlude it: the highest peak plus the stroke.
-  final reach = rowStep > 0
-      ? ((maxValue * peakHeight + 4) / rowStep).ceil() + 1
-      : n;
 
   if (_pulsarGeometryCache.length >= 8) {
     _pulsarGeometryCache.remove(_pulsarGeometryCache.keys.first);
   }
-  return _pulsarGeometryCache[key] = _PulsarGeometry(masks, lines, reach);
+  return _pulsarGeometryCache[key] = _PulsarGeometry(
+    masks,
+    lines,
+    outlines,
+    reach,
+  );
 }
 
 /// The background, ridge and highlight colors of one palette.
@@ -432,6 +498,9 @@ Paint _pulsarMaskPaint(Color bgColor) => Paint()
   ..style = PaintingStyle.fill
   ..isAntiAlias = false;
 
+/// The width of a page ridge in logical pixels.
+const double _pulsarRidgeWidth = 1.2;
+
 /// The ridge stroke. In a thumbnail it is a hairline (width 0, one device
 /// pixel), the cheapest stroke on the web renderer; the alpha scaled by
 /// width * [devicePixelRatio] keeps the ink of the old 0.9 logical px stroke.
@@ -444,7 +513,7 @@ Paint _pulsarLinePaint(
     alpha: compact ? (0.9 * 0.9 * devicePixelRatio).clamp(0.0, 1.0) : 0.88,
   )
   ..style = PaintingStyle.stroke
-  ..strokeWidth = compact ? 0 : 1.2
+  ..strokeWidth = compact ? 0 : _pulsarRidgeWidth
   ..strokeJoin = StrokeJoin.round;
 
 /// Paints every ridge; the hover highlight is [_PulsarHoverPainter].
@@ -483,10 +552,14 @@ class _PulsarPainter({
       compact: compact,
       devicePixelRatio: devicePixelRatio,
     );
+    final outlinePaint = Paint()..color = linePaint.color;
     for (var r = 0; r < traces.length; r++) {
       canvas
         ..drawPath(geometry.masks[r], maskPaint)
-        ..drawPath(geometry.lines[r], linePaint);
+        ..drawPath(
+          compact ? geometry.lines[r] : geometry.outlines[r],
+          compact ? linePaint : outlinePaint,
+        );
     }
   }
 
@@ -530,7 +603,8 @@ class _PulsarHoverPainter({
         compact: false,
       );
       final maskPaint = _pulsarMaskPaint(bgColor);
-      final linePaint = _pulsarLinePaint(fgColor, compact: false);
+      final outlinePaint = Paint()
+        ..color = _pulsarLinePaint(fgColor, compact: false).color;
       final hiLinePaint = Paint()
         ..color = hiColor
         ..style = PaintingStyle.stroke
@@ -541,7 +615,7 @@ class _PulsarHoverPainter({
       for (var r = hovered + 1; r <= last; r++) {
         canvas
           ..drawPath(geometry.masks[r], maskPaint)
-          ..drawPath(geometry.lines[r], linePaint);
+          ..drawPath(geometry.outlines[r], outlinePaint);
       }
     }
 
@@ -569,4 +643,105 @@ class _PulsarHoverPainter({
       classicBlack != oldDelegate.classicBlack ||
       hoveredRow != oldDelegate.hoveredRow ||
       colorScheme != oldDelegate.colorScheme;
+}
+
+/// Removes the points of the polyline [xy] (x, y pairs) that lie within
+/// [tolerance] of the straight line that replaces them.
+List<double> _simplifyPolyline(List<double> xy, double tolerance) {
+  final n = xy.length ~/ 2;
+  if (n < 3) return xy;
+  final out = <double>[xy[0], xy[1]];
+  final limit = tolerance * tolerance;
+  var a = 0;
+  var e = 2;
+  while (e < n) {
+    final ax = xy[2 * a];
+    final ay = xy[2 * a + 1];
+    final dx = xy[2 * e] - ax;
+    final dy = xy[2 * e + 1] - ay;
+    final length2 = dx * dx + dy * dy;
+    var fits = e - a <= 64;
+    for (var k = a + 1; fits && k < e; k++) {
+      final px = xy[2 * k] - ax;
+      final py = xy[2 * k + 1] - ay;
+      final t = length2 == 0
+          ? 0.0
+          : ((px * dx + py * dy) / length2).clamp(0.0, 1.0);
+      final qx = px - t * dx;
+      final qy = py - t * dy;
+      fits = qx * qx + qy * qy <= limit;
+    }
+    if (fits) {
+      e++;
+    } else {
+      a = e - 1;
+      out
+        ..add(xy[2 * a])
+        ..add(xy[2 * a + 1]);
+      e = a + 2;
+    }
+  }
+  return out
+    ..add(xy[2 * n - 2])
+    ..add(xy[2 * n - 1]);
+}
+
+/// Adds the outline of a stroke of [width] along the polyline [xy] (x, y
+/// pairs) to [into] as closed polygons with flat ends and mitered joints. A
+/// turn sharper than 60 degrees starts a new polygon, so an outline never
+/// folds over itself.
+void _addStrokeOutline(Path into, List<double> xy, double width) {
+  final n = xy.length ~/ 2;
+  if (n < 2) return;
+  // The unit direction of each segment.
+  final ux = List<double>.filled(n - 1, 0);
+  final uy = List<double>.filled(n - 1, 0);
+  for (var i = 0; i < n - 1; i++) {
+    final dx = xy[2 * i + 2] - xy[2 * i];
+    final dy = xy[2 * i + 3] - xy[2 * i + 1];
+    final length = math.sqrt(dx * dx + dy * dy);
+    if (length > 0) {
+      ux[i] = dx / length;
+      uy[i] = dy / length;
+    }
+  }
+  final half = width / 2;
+  void addPart(int from, int to) {
+    final left = <Offset>[];
+    final right = <Offset>[];
+    for (var i = from; i <= to; i++) {
+      final inX = i > from ? ux[i - 1] : ux[i];
+      final inY = i > from ? uy[i - 1] : uy[i];
+      final outX = i < to ? ux[i] : ux[i - 1];
+      final outY = i < to ? uy[i] : uy[i - 1];
+      var tx = inX + outX;
+      var ty = inY + outY;
+      final tl = math.sqrt(tx * tx + ty * ty);
+      if (tl < 1e-9) {
+        tx = outX;
+        ty = outY;
+      } else {
+        tx /= tl;
+        ty /= tl;
+      }
+      // The miter: the half width over the cosine of half the turn.
+      final miter = half / math.max(0.5, tx * outX + ty * outY);
+      final nx = -ty * miter;
+      final ny = tx * miter;
+      final x = xy[2 * i];
+      final y = xy[2 * i + 1];
+      left.add(Offset(x + nx, y + ny));
+      right.add(Offset(x - nx, y - ny));
+    }
+    into.addPolygon([...left, ...right.reversed], true);
+  }
+
+  var start = 0;
+  for (var i = 1; i < n - 1; i++) {
+    if (ux[i - 1] * ux[i] + uy[i - 1] * uy[i] < 0.5) {
+      addPart(start, i);
+      start = i;
+    }
+  }
+  addPart(start, n - 1);
 }
