@@ -35,7 +35,10 @@ Set its behavior's extent in the child's local logical pixels. Dispose the
 controller after its views detach. `BrushStyle` controls overlay colors.
 `D3BrushPainter` and plot painters use `repaint: controller`; readouts can use
 `ValueListenableBuilder<BrushSelection?>`. The view supports one active mouse or
-touch pointer, focus, arrow nudges and Escape to clear.
+touch pointer, focus, arrow nudges and Escape to clear. A pointer that the brush
+rejects (its `filter`, `touchable = false`, outside the extent) stays with the
+parent gestures, so a parent scroll view still scrolls. `BrushInput.kind` lets a
+filter select devices.
 
 `filterInto(Float64List points, Uint8List mask)` filters interleaved coordinates
 without temporary objects. Pointer arithmetic and painting retain scalar state

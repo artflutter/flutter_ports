@@ -12,13 +12,15 @@ import 'package:flutter_d3_brush_port/d3_brush.dart';
 /// Owns a pure brush and exposes immutable selection values to Flutter.
 ///
 /// View lifecycle notifications during build wait until the frame ends.
-/// The underlying behavior's event listeners remain synchronous.
+/// The underlying behavior's event listeners remain synchronous. The
+/// controller observes the behavior through a change listener, so a gesture
+/// builds no [BrushEvent] unless the app registers an event listener.
 final class D3BrushController({BrushBehavior? behavior})
     extends ChangeNotifier
     implements ValueListenable<BrushSelection?> {
   /// Creates a notifier. Ownership of [behavior] transfers to this controller.
   this {
-    this.behavior.on('start.flutter brush.flutter end.flutter', _changed);
+    this.behavior.addChangeListener(_changed);
   }
 
   /// The pure Dart state machine.
@@ -31,7 +33,7 @@ final class D3BrushController({BrushBehavior? behavior})
   @override
   BrushSelection? get value => behavior.selection;
 
-  void _changed(BrushEvent event) {
+  void _changed() {
     if (_disposed) return;
     final binding = _binding;
     if (binding != null &&
@@ -58,7 +60,7 @@ final class D3BrushController({BrushBehavior? behavior})
   void dispose() {
     _disposed = true;
     behavior
-      ..onRemove('.flutter')
+      ..removeChangeListener(_changed)
       ..dispose();
     super.dispose();
   }
@@ -163,6 +165,11 @@ final class D3BrushPainter({
 
 /// Native mouse/touch brushing with keyboard focus and repaint-only overlays.
 /// Set [BrushBehavior.extent] in the child's local coordinates.
+///
+/// The view claims the gesture arena only for a pointer that the brush
+/// accepts. A pointer that it rejects (the [BrushBehavior.filter],
+/// [BrushBehavior.touchable], outside the extent, a second pointer) stays
+/// with the other gestures, so a parent scroll view still scrolls.
 class const D3BrushView({
   /// Selection controller, owned by the caller.
   required final D3BrushController controller,
@@ -184,27 +191,86 @@ class const D3BrushView({
   State<D3BrushView> createState() => _D3BrushViewState();
 }
 
+// DIVERGES(d3-brush): adapt-brush-arena, rejected pointers stay with the host.
+/// Claims the gesture arena only for the pointer that the brush accepted.
+///
+/// The [Listener] of the view is deeper in the hit-test path than the
+/// listener of [RawGestureDetector], so it handles a pointer down first and
+/// records the accepted pointer before this recognizer sees the event.
+final class _AcceptedPointerRecognizer(
+  final bool Function(int pointer) _accepted,
+) extends EagerGestureRecognizer {
+  @override
+  bool isPointerAllowed(PointerDownEvent event) =>
+      _accepted(event.pointer) && super.isPointerAllowed(event);
+}
+
 class _D3BrushViewState() extends State<D3BrushView> {
   final FocusNode _focus = FocusNode();
   int? _pointer;
+  int _button = 0;
+  // Read at pointer down and at key events, not at each move.
+  bool _alt = false;
+  bool _ctrl = false;
+  bool _meta = false;
+  bool _shift = false;
+  bool _space = false;
 
   @override
   void initState() {
     super.initState();
     widget.controller._binding = WidgetsBinding.instance;
+    HardwareKeyboard.instance.addHandler(_keyboard);
   }
 
-  BrushInput _input(PointerEvent e) => BrushInput(
+  void _readModifiers() {
+    final keyboard = HardwareKeyboard.instance;
+    _alt = keyboard.isAltPressed;
+    _ctrl = keyboard.isControlPressed;
+    _meta = keyboard.isMetaPressed;
+    _shift = keyboard.isShiftPressed;
+    _space = keyboard.isLogicalKeyPressed(LogicalKeyboardKey.space);
+  }
+
+  bool _keyboard(KeyEvent event) {
+    if (_pointer != null) _readModifiers();
+    return false;
+  }
+
+  bool _accepted(int pointer) => _pointer == pointer;
+
+  /// The DOM `event.button` of the button that went down.
+  static int _buttonOf(int buttons) => buttons & kPrimaryButton != 0
+      ? 0
+      : buttons & kMiddleMouseButton != 0
+      ? 1
+      : buttons & kSecondaryMouseButton != 0
+      ? 2
+      : buttons & kBackMouseButton != 0
+      ? 3
+      : buttons & kForwardMouseButton != 0
+      ? 4
+      : 0;
+
+  static BrushPointerKind _kindOf(ui.PointerDeviceKind kind) => switch (kind) {
+    ui.PointerDeviceKind.mouse => BrushPointerKind.mouse,
+    ui.PointerDeviceKind.touch => BrushPointerKind.touch,
+    ui.PointerDeviceKind.stylus => BrushPointerKind.stylus,
+    ui.PointerDeviceKind.invertedStylus => BrushPointerKind.invertedStylus,
+    ui.PointerDeviceKind.trackpad => BrushPointerKind.trackpad,
+    ui.PointerDeviceKind.unknown => BrushPointerKind.unknown,
+  };
+
+  BrushInput _input(PointerEvent e, int button) => BrushInput(
     x: e.localPosition.dx,
     y: e.localPosition.dy,
-    button: e.buttons == 0 || e.buttons == kPrimaryButton ? 0 : 1,
-    alt: HardwareKeyboard.instance.isAltPressed,
-    ctrl: HardwareKeyboard.instance.isControlPressed,
-    meta: HardwareKeyboard.instance.isMetaPressed,
-    shift: HardwareKeyboard.instance.isShiftPressed,
-    space: HardwareKeyboard.instance.isLogicalKeyPressed(
-      LogicalKeyboardKey.space,
-    ),
+    button: button,
+    kind: _kindOf(e.kind),
+    alt: _alt,
+    ctrl: _ctrl,
+    meta: _meta,
+    shift: _shift,
+    space: _space,
   );
 
   // A key input has no position.
@@ -230,6 +296,7 @@ class _D3BrushViewState() extends State<D3BrushView> {
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_keyboard);
     widget.controller.behavior.handlePointerCancel();
     _focus.dispose();
     super.dispose();
@@ -282,9 +349,9 @@ class _D3BrushViewState() extends State<D3BrushView> {
       onKeyEvent: _key,
       child: RawGestureDetector(
         gestures: {
-          EagerGestureRecognizer:
-              GestureRecognizerFactoryWithHandlers<EagerGestureRecognizer>(
-                EagerGestureRecognizer.new,
+          _AcceptedPointerRecognizer:
+              GestureRecognizerFactoryWithHandlers<_AcceptedPointerRecognizer>(
+                () => _AcceptedPointerRecognizer(_accepted),
                 (_) {},
               ),
         },
@@ -292,10 +359,12 @@ class _D3BrushViewState() extends State<D3BrushView> {
           behavior: HitTestBehavior.opaque,
           onPointerDown: (event) {
             if (_pointer != null) return;
+            _readModifiers();
+            _button = _buttonOf(event.buttons);
             if (widget.controller.behavior.handlePointerDown(
               event.localPosition.dx,
               event.localPosition.dy,
-              sourceEvent: _input(event),
+              sourceEvent: _input(event, _button),
             )) {
               _pointer = event.pointer;
               _focus.requestFocus();
@@ -303,24 +372,26 @@ class _D3BrushViewState() extends State<D3BrushView> {
           },
           onPointerMove: (event) {
             if (_pointer != event.pointer) return;
-            widget.controller.behavior.handlePointerMove(
+            final behavior = widget.controller.behavior;
+            // The move reads no input metadata; only listeners see it.
+            behavior.handlePointerMove(
               event.localPosition.dx,
               event.localPosition.dy,
-              sourceEvent: _input(event),
+              sourceEvent: behavior.hasListeners ? _input(event, 0) : null,
             );
           },
           onPointerUp: (event) {
             if (_pointer != event.pointer) return;
             _pointer = null;
             widget.controller.behavior.handlePointerUp(
-              sourceEvent: _input(event),
+              sourceEvent: _input(event, _button),
             );
           },
           onPointerCancel: (event) {
             if (_pointer != event.pointer) return;
             _pointer = null;
             widget.controller.behavior.handlePointerCancel(
-              sourceEvent: _input(event),
+              sourceEvent: _input(event, _button),
             );
           },
           child: Stack(

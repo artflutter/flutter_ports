@@ -12,7 +12,296 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_clock.dart';
 
+/// A 300 x 300 view at the top of a vertical list that can scroll by 2000.
+Widget _inList(D3BrushController controller, {GestureTapCallback? secondary}) {
+  final Widget view = SizedBox(
+    height: 300,
+    child: D3BrushView(controller: controller, child: const SizedBox.expand()),
+  );
+  return Directionality(
+    textDirection: TextDirection.ltr,
+    child: ListView(
+      children: [
+        if (secondary == null)
+          view
+        else
+          GestureDetector(onSecondaryTap: secondary, child: view),
+        const SizedBox(height: 2000),
+      ],
+    ),
+  );
+}
+
+double _scrolled(WidgetTester tester) =>
+    tester.state<ScrollableState>(find.byType(Scrollable)).position.pixels;
+
 void main() {
+  group('gesture arena', () {
+    testWidgets('a touch outside the extent scrolls the parent list', (
+      tester,
+    ) async {
+      final controller = D3BrushController(
+        behavior: brush()..extent = const BrushExtent(0, 0, 300, 100),
+      );
+      await tester.pumpWidget(_inList(controller));
+      final origin = tester.getTopLeft(find.byType(D3BrushView));
+      await tester.dragFrom(
+        origin + const Offset(150, 250),
+        const Offset(0, -200),
+      );
+      await tester.pumpAndSettle();
+      expect(_scrolled(tester), 200);
+      expect(controller.value, isNull);
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+    });
+
+    testWidgets('an accepted touch brushes and does not scroll', (
+      tester,
+    ) async {
+      final controller = D3BrushController(
+        behavior: brush()..extent = const BrushExtent(0, 0, 300, 300),
+      );
+      await tester.pumpWidget(_inList(controller));
+      final origin = tester.getTopLeft(find.byType(D3BrushView));
+      await tester.dragFrom(
+        origin + const Offset(150, 250),
+        const Offset(-100, -200),
+      );
+      await tester.pumpAndSettle();
+      expect(_scrolled(tester), 0);
+      final selection = controller.value! as BrushSelection2D;
+      expect(
+        [selection.x0, selection.y0, selection.x1, selection.y1],
+        [50, 50, 150, 250],
+      );
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+    });
+
+    testWidgets('a touch that the filter rejects scrolls the parent list', (
+      tester,
+    ) async {
+      final controller = D3BrushController(
+        behavior: brush()
+          ..extent = const BrushExtent(0, 0, 300, 300)
+          ..filter = (_) => false,
+      );
+      await tester.pumpWidget(_inList(controller));
+      final origin = tester.getTopLeft(find.byType(D3BrushView));
+      await tester.dragFrom(
+        origin + const Offset(150, 250),
+        const Offset(0, -200),
+      );
+      await tester.pumpAndSettle();
+      expect(_scrolled(tester), 200);
+      expect(controller.value, isNull);
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+    });
+
+    testWidgets('touchable false leaves touch to the list, mouse brushes', (
+      tester,
+    ) async {
+      final kinds = <BrushPointerKind>[];
+      final controller = D3BrushController(
+        behavior: brush()
+          ..extent = const BrushExtent(0, 0, 300, 300)
+          ..touchable = false
+          ..filter = (event) {
+            kinds.add(event.kind);
+            return true;
+          },
+      );
+      await tester.pumpWidget(_inList(controller));
+      final origin = tester.getTopLeft(find.byType(D3BrushView));
+      await tester.dragFrom(
+        origin + const Offset(150, 250),
+        const Offset(0, -200),
+      );
+      await tester.pumpAndSettle();
+      expect(_scrolled(tester), 200);
+      expect(controller.value, isNull);
+      await tester.drag(find.byType(Scrollable), const Offset(0, 200));
+      await tester.pumpAndSettle();
+      expect(_scrolled(tester), 0);
+      for (final kind in [
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.stylus,
+        PointerDeviceKind.invertedStylus,
+      ]) {
+        controller.clear();
+        final gesture = await tester.startGesture(
+          origin + const Offset(20, 20),
+          kind: kind,
+        );
+        await gesture.moveTo(origin + const Offset(80, 90));
+        await gesture.up();
+      }
+      await tester.pump();
+      expect(_scrolled(tester), 0);
+      expect(kinds, [
+        BrushPointerKind.mouse,
+        BrushPointerKind.stylus,
+        BrushPointerKind.invertedStylus,
+      ]);
+      expect((controller.value! as BrushSelection2D).y1, 90);
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+    });
+
+    testWidgets('a rejected right click reaches a parent secondary tap', (
+      tester,
+    ) async {
+      final buttons = <int>[];
+      var secondaryTaps = 0;
+      final controller = D3BrushController(
+        behavior: brush()..extent = const BrushExtent(0, 0, 300, 300),
+      );
+      final defaultFilter = controller.behavior.filter;
+      controller.behavior.filter = (event) {
+        buttons.add(event.button);
+        return defaultFilter(event);
+      };
+      await tester.pumpWidget(
+        _inList(controller, secondary: () => secondaryTaps++),
+      );
+      final origin = tester.getTopLeft(find.byType(D3BrushView));
+      for (final button in [
+        kPrimaryMouseButton,
+        kMiddleMouseButton,
+        kSecondaryMouseButton,
+        kBackMouseButton,
+        kForwardMouseButton,
+      ]) {
+        final gesture = await tester.startGesture(
+          origin + const Offset(150, 150),
+          kind: PointerDeviceKind.mouse,
+          buttons: button,
+        );
+        await gesture.up();
+        await tester.pump();
+      }
+      expect(buttons, [0, 1, 2, 3, 4], reason: 'upstream event.button');
+      expect(secondaryTaps, 1);
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+    });
+  });
+
+  testWidgets('source input of a gesture: kind, button and live modifiers', (
+    tester,
+  ) async {
+    final events = <BrushEvent>[];
+    final controller = D3BrushController(
+      behavior: brush()
+        ..extent = const BrushExtent(0, 0, 100, 100)
+        ..filter = (_) => true,
+    );
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: SizedBox(
+            width: 100,
+            height: 100,
+            child: D3BrushView(
+              controller: controller,
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      ),
+    );
+    final origin = tester.getTopLeft(find.byType(D3BrushView));
+    controller.behavior.on('start.test brush.test end.test', events.add);
+    final gesture = await tester.startGesture(
+      origin + const Offset(10, 10),
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryMouseButton,
+    );
+    await gesture.moveTo(origin + const Offset(20, 30));
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await gesture.moveTo(origin + const Offset(50, 40));
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await gesture.moveTo(origin + const Offset(60, 70));
+    await gesture.up();
+    final inputs = [for (final event in events) event.sourceEvent!];
+    expect(
+      [for (final event in events) event.type],
+      [
+        BrushEventType.start,
+        BrushEventType.brush,
+        BrushEventType.brush,
+        BrushEventType.brush,
+        BrushEventType.end,
+      ],
+    );
+    expect([for (final input in inputs) input.button], [2, 0, 0, 0, 2]);
+    expect(
+      [for (final input in inputs) input.ctrl],
+      [false, false, true, false, false],
+    );
+    expect(inputs.every((input) => input.kind == BrushPointerKind.mouse), true);
+    expect([inputs[3].x, inputs[3].y], [60, 70]);
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
+  });
+
+  testWidgets('the controller repaints with no event listener', (tester) async {
+    final controller = D3BrushController(
+      behavior: brush()..extent = const BrushExtent(0, 0, 100, 100),
+    );
+    var notified = 0;
+    controller.addListener(() => notified++);
+    expect(controller.behavior.hasListeners, isFalse);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: SizedBox(
+            width: 100,
+            height: 100,
+            child: D3BrushView(
+              controller: controller,
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      ),
+    );
+    final origin = tester.getTopLeft(find.byType(D3BrushView));
+    final gesture = await tester.startGesture(origin + const Offset(10, 10));
+    await gesture.moveTo(origin + const Offset(40, 40));
+    await gesture.moveTo(origin + const Offset(60, 60));
+    await gesture.up();
+    expect(notified, 4, reason: 'start, two brush events and end');
+    expect(controller.behavior.hasListeners, isFalse);
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
+  });
+
+  test('change listeners run at each event and can leave during a call', () {
+    final behavior = brush()..extent = const BrushExtent(0, 0, 100, 100);
+    final calls = <String>[];
+    void second() => calls.add('second');
+    void first() {
+      calls.add('first');
+      behavior.removeChangeListener(second);
+    }
+
+    behavior
+      ..addChangeListener(first)
+      ..addChangeListener(second)
+      ..move(const BrushSelection2D(10, 10, 20, 20));
+    expect(calls, ['first', 'second', 'first', 'first']);
+    calls.clear();
+    behavior.removeChangeListener(first);
+    behavior.clear();
+    expect(calls, isEmpty);
+    expect(behavior.hasListeners, isFalse);
+  });
+
   testWidgets('removing an active view preserves external readout listeners', (
     tester,
   ) async {

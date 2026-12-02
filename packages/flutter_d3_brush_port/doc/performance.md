@@ -275,6 +275,31 @@ summary, where the baseline was faster, does not repeat there. Safari itself
 was not run again. The filter columns of the tables above are the earlier loop
 on the periodic points.
 
+## Pointer move feed of the Flutter view
+
+Measured 2026-12-02 on macOS 27 arm64 with Flutter 3.50.0-0.4.pre / Dart
+3.14.0-315.3.beta. The view once built a `BrushInput` for each pointer move with
+the four `HardwareKeyboard` modifier getters (eight scans of the pressed keys),
+and `D3BrushController` listened through Dispatch, so each move also built a
+selection snapshot and a `BrushEvent`. Now the view reads the modifiers at the
+pointer down and at key events, the controller is a change listener of the
+behavior, and a move builds a `BrushInput` only when the app has an event
+listener (`hasListeners`).
+
+| Target | Case | Before (ns/move) | After (ns/move) |
+|---|---|---:|---:|
+| Dart AOT, one binary, ABBA batches of 1,000,000 moves | input feed and core move | 118.1 / 117.5 | 13.9 / 13.9 |
+| Dart AOT, same binary | after, with an app `brush` listener | | 34.5 / 33.6 |
+| `flutter test` (JIT, debug), old and new runs in ABBA order | `GestureBinding.handlePointerEvent` of 200,000 moves | 702.2 / 672.4 | 479.8 / 487.9 |
+
+Each cell gives two runs: the median of the batches of a side for AOT (six
+before and after, three with a listener), and the second timed round of each
+process for `flutter test`. The AOT kernel emulates the
+pressed-key map of `HardwareKeyboard` with a `LinkedHashMap` of `==` keys and no
+key held, the cheapest case of the old form; both sides count a notification in
+place of `notifyListeners`. The `flutter test` figures include the hit-test
+path, the gesture arena and the controller notification.
+
 ## JavaScript reference comparison
 
 The Node benchmark contains extracted brush.js resize arithmetic and equivalent

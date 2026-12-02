@@ -173,6 +173,15 @@ final class BrushBehavior({
   static bool _defaultFilter(BrushInput event) =>
       !event.ctrl && event.button == 0;
 
+  // DIVERGES(d3-brush): adapt-brush-native, a flag of the behavior.
+  /// Whether a touch can start a gesture, as upstream `brush.touchable`.
+  ///
+  /// When false, [handlePointerDown] rejects an input of kind
+  /// [BrushPointerKind.touch] before the [filter], so the touch stays with
+  /// the host (a parent scroll view). Upstream defaults to the touch support
+  /// of the device; a device that sends a touch has it, so the default is true.
+  bool touchable = true;
+
   final Dispatch<BrushEvent> _dispatch = dispatch<BrushEvent>([
     'start',
     'brush',
@@ -253,6 +262,27 @@ final class BrushBehavior({
   /// Removes listeners matching a typename or namespace.
   void onRemove(String typename) => on(typename, null);
 
+  /// Whether a lifecycle listener is registered.
+  ///
+  /// When false, the behavior builds no [BrushEvent], so an input host can
+  /// pass no `sourceEvent` to [handlePointerMove].
+  bool get hasListeners => _observed != 0;
+
+  // Replaced, never changed in place: a call in progress keeps its List.
+  List<void Function()> _changeListeners = const [];
+
+  /// Adds [listener], called at each start, brush and end without a
+  /// [BrushEvent]. A host that repaints from the scalar bounds uses it.
+  void addChangeListener(void Function() listener) =>
+      _changeListeners = [..._changeListeners, listener];
+
+  /// Removes the first registration of [listener].
+  void removeChangeListener(void Function() listener) {
+    final index = _changeListeners.indexOf(listener);
+    if (index < 0) return;
+    _changeListeners = [..._changeListeners]..removeAt(index);
+  }
+
   bool _present = false;
   double _x0 = 0;
   double _y0 = 0;
@@ -289,6 +319,10 @@ final class BrushBehavior({
     BrushInput? input, [
     BrushGestureMode? gesture,
   ]) {
+    final changed = _changeListeners;
+    for (var i = 0; i < changed.length; i++) {
+      changed[i]();
+    }
     if ((_observed & (1 << type.index)) == 0) return;
     _dispatch.call(
       type.name,
@@ -621,7 +655,11 @@ final class BrushBehavior({
   /// Begins a gesture, returning whether the input was accepted.
   bool handlePointerDown(double x, double y, {BrushInput? sourceEvent}) {
     final input = sourceEvent ?? BrushInput(x: x, y: y);
-    if (_active || !filter(input)) return false;
+    if (_active ||
+        (!touchable && input.kind == BrushPointerKind.touch) ||
+        !filter(input)) {
+      return false;
+    }
     var hit = hitTest(x, y);
     if (hit == BrushHandle.none) return false;
     // brush.js reads the selection before its interrupt: a listener of the

@@ -29,6 +29,27 @@ enum BrushGestureMode() {
   center,
 }
 
+/// The device of a pointer input, as a pure Dart value.
+enum BrushPointerKind() {
+  /// A mouse; upstream mouse events.
+  mouse,
+
+  /// A touch contact; upstream touch events.
+  touch,
+
+  /// A stylus.
+  stylus,
+
+  /// An inverted stylus (eraser end).
+  invertedStylus,
+
+  /// A trackpad.
+  trackpad,
+
+  /// Another or an unknown device.
+  unknown,
+}
+
 /// Typed native input metadata of a pointer or key input. Programmatic events
 /// have no source input.
 final class const BrushInput({
@@ -38,8 +59,12 @@ final class const BrushInput({
   /// Local vertical coordinate; zero for a key input.
   final double y = 0,
 
-  /// Primary button is zero, matching upstream event.button.
+  /// The button, as upstream event.button: 0 primary, 1 middle, 2 secondary,
+  /// 3 back and 4 forward. A move has 0, as a DOM mousemove.
   final int button = 0,
+
+  /// The device that sent the input; [BrushBehavior.touchable] reads it.
+  final BrushPointerKind kind = BrushPointerKind.mouse,
 
   /// Control modifier.
   final bool ctrl = false,
