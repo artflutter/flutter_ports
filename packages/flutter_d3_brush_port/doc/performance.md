@@ -221,6 +221,60 @@ process, the median of 8 samples of 20,480,000 operations, 2 runs of each form.
 | Node dart2wasm | move | 5.18, 5.11 | 5.85, 5.72 |
 | Node dart2wasm | hitTest | 6.05, 5.93 | 4.71, 4.85 |
 
+## Batch filter
+
+`filterInto` tests the presence of a selection and the mode once, before the
+points: with no selection it fills the mask with 0, and each mode has its own
+loop, which reads each coordinate that it tests once and adds the mask byte to
+the count. The earlier form tested the presence and the mode at each point and
+read each coordinate twice. The masks and the counts are the same
+(`test/port/faster_forms_test.dart`).
+
+The suite case `filter.2400` scans points with a period of 101, which the
+branch predictor learns: the earlier loop took 1.46 and 1.50 ns per point on
+them with Dart AOT, and 1.71 and 1.67 ns on random points; with dart2wasm,
+2.05 and 2.00 ns against 2.18 and 2.22 ns. The case `filter.2400.random` scans
+2,400 seeded Park-Miller points in [0, 100), the same doubles in each runtime
+and in `brush_bench.mjs`.
+
+Measured 2026-12-03 on macOS 27 arm64 with these random points and the
+selection of the suite at its filter case, [20, 20, 53, 53] ([20, 53] for an
+axis brush). The earlier form is the package at commit 17f9c404. Dart AOT runs
+both forms in one binary, 4 rounds in the order earlier, new, new, earlier,
+each sample 9,600,000 points; the figure is the median of 8 samples, for each
+of 2 runs. dart2js `-O4` and dart2wasm `-O2` run each form in its own Node.js
+v24.22.1 process, and dart2js also in the JavaScriptCore shell of macOS, with
+the same samples, 2 runs of each form.
+
+| Runtime | Mode | Earlier form (ns per point) | Loop per mode (ns per point) |
+|---|---|---:|---:|
+| macOS Dart AOT | xy | 1.71, 1.67 | 1.43, 1.39 |
+| macOS Dart AOT | x | 1.43, 1.43 | 1.10, 1.07 |
+| macOS Dart AOT | y | 1.90, 1.88 | 1.11, 1.10 |
+| macOS Dart AOT | no selection | 0.83, 0.83 | 0.56, 0.56 |
+| Node dart2js | xy | 2.97, 2.94 | 1.77, 1.80 |
+| Node dart2js | x | 2.64, 2.61 | 1.12, 1.15 |
+| Node dart2js | y | 2.62, 2.68 | 1.14, 1.20 |
+| Node dart2js | no selection | 1.14, 1.15 | 0.47, 0.46 |
+| Node dart2wasm | xy | 2.18, 2.22 | 1.71, 1.67 |
+| Node dart2wasm | x | 1.94, 1.97 | 1.13, 1.13 |
+| Node dart2wasm | y | 2.14, 2.21 | 1.14, 1.13 |
+| Node dart2wasm | no selection | 1.18, 1.12 | 0.46, 0.46 |
+| JavaScriptCore dart2js | xy | 1.79, 1.76 | 1.65, 1.64 |
+| JavaScriptCore dart2js | x | 1.66, 1.64 | 1.37, 1.38 |
+| JavaScriptCore dart2js | y | 1.92, 1.88 | 1.38, 1.38 |
+| JavaScriptCore dart2js | no selection | 1.14, 0.84 | 0.29, 0.29 |
+
+A loop with one index `j` and the reads `points[2 * j]` and
+`points[2 * j + 1]` gave the same figures on dart2js and dart2wasm. With Dart
+AOT, the two shapes moved by up to 0.3 ns with the code layout of the binary,
+in both directions. A test with `&` on four 0 or 1 values in place of `&&` was
+slower with Dart AOT. In the same JavaScriptCore shell, the frozen baseline
+took 3.72 and 3.67 ns per point in xy mode: the Safari desktop row of the
+summary, where the baseline was faster, does not repeat there. Safari itself
+was not run again. The filter columns of the tables above are the earlier loop
+on the periodic points.
+
 ## JavaScript reference comparison
 
 The Node benchmark contains extracted brush.js resize arithmetic and equivalent

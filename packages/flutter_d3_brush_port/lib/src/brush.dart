@@ -470,23 +470,44 @@ final class BrushBehavior({
   /// Writes one byte per interleaved point into [mask]; returns selected count.
   /// No allocations, including when repeatedly called with the same buffers.
   int filterInto(Float64List points, Uint8List mask) {
-    if (points.length.isOdd || mask.length < points.length ~/ 2) {
+    final length = points.length;
+    final n = length >> 1;
+    if (length.isOdd || mask.length < n) {
       throw ArgumentError('Expected pairs and one output byte per point');
     }
-    var count = 0;
-    final useX = mode != BrushMode.y;
-    final useY = mode != BrushMode.x;
+    if (!_present) {
+      mask.fillRange(0, n, 0);
+      return 0;
+    }
+    // One loop for each mode, which reads each coordinate that it tests once.
     final a = _x0;
     final b = _y0;
     final c = _x1;
     final d = _y1;
-    for (var i = 0, j = 0; i < points.length; i += 2, j++) {
-      final selected =
-          _present &&
-          (!useX || points[i] >= a && points[i] <= c) &&
-          (!useY || points[i + 1] >= b && points[i + 1] <= d);
-      mask[j] = selected ? 1 : 0;
-      if (selected) count++;
+    var count = 0;
+    switch (mode) {
+      case BrushMode.xy:
+        for (var i = 0, j = 0; i < length; i += 2, j++) {
+          final x = points[i];
+          final y = points[i + 1];
+          final m = x >= a && x <= c && y >= b && y <= d ? 1 : 0;
+          mask[j] = m;
+          count += m;
+        }
+      case BrushMode.x:
+        for (var i = 0, j = 0; i < length; i += 2, j++) {
+          final x = points[i];
+          final m = x >= a && x <= c ? 1 : 0;
+          mask[j] = m;
+          count += m;
+        }
+      case BrushMode.y:
+        for (var i = 1, j = 0; i < length; i += 2, j++) {
+          final y = points[i];
+          final m = y >= b && y <= d ? 1 : 0;
+          mask[j] = m;
+          count += m;
+        }
     }
     return count;
   }

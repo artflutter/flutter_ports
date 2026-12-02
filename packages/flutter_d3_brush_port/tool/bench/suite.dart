@@ -21,6 +21,15 @@ List<String> runBrushBenchmarks({required bool baseline}) {
   for (var i = 0; i < points.length; i++) {
     points[i] = (i * 37 % 101).toDouble();
   }
+  // The period of 101 lets the branch predictor learn the filter tests:
+  // filter.2400.random scans seeded Park-Miller points in [0, 100), which
+  // brush_bench.mjs makes bit for bit.
+  final randomPoints = Float64List(4800);
+  var seed = 42;
+  for (var i = 0; i < randomPoints.length; i++) {
+    seed = seed * 16807 % 2147483647;
+    randomPoints[i] = seed / 2147483647 * 100;
+  }
   final mask = Uint8List(2400);
   return runBrushCases({
     'resize.pointer': (
@@ -55,6 +64,14 @@ List<String> runBrushBenchmarks({required bool baseline}) {
       2400,
       () =>
           (baseline ? old.filterInto(points, mask) : b.filterInto(points, mask))
+              .toDouble(),
+    ),
+    'filter.2400.random': (
+      2400,
+      () =>
+          (baseline
+                  ? old.filterInto(randomPoints, mask)
+                  : b.filterInto(randomPoints, mask))
               .toDouble(),
     ),
   });
