@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:d3_gallery/src/gallery_model.dart';
 import 'package:d3_gallery/src/widgets/gallery_chart_frame.dart';
+import 'package:flutter_d3_path_port/flutter_d3_path_port.dart' as d3p;
 import 'package:flutter_d3_scale_chromatic_port/flutter_d3_scale_chromatic_port.dart';
 import 'package:flutter_d3_scale_port/flutter_d3_scale_port.dart';
 import 'package:flutter_d3_shape_port/flutter_d3_shape_port.dart';
@@ -397,35 +398,70 @@ class _RealtimeHorizonPainter({
       domain: [0, _streamMaxVal],
       range: [rowH, rowH - bands * rowH],
     );
-    final areaGen = area<double>()
+    final edge = _EdgeRecorder();
+    final lineGen = line<double>()
       ..x = ((_, i, _) => x(i))
-      ..y0Const(rowH)
-      ..y1 = ((v, _, _) => y(v))
-      ..curve = curveMonotoneX;
+      ..y = ((v, _, _) => y(v))
+      ..curve = curveMonotoneX
+      ..context = edge;
 
     final bgPaint = Paint()
       ..color = colorScheme.surfaceContainerLow.withValues(alpha: 0.92);
     final bandPaint = Paint()..style = PaintingStyle.fill;
 
+    // One fill for each band color over all the rows: the band of a row is
+    // its area curve shifted down by the band and cut at the row edges. One
+    // fill per color renders faster on the web than a clipped fill per row
+    // and band. The curve comes as flat points from the line generator, so a
+    // tick builds the bands with no path measure.
+    final bandPaths = [for (var b = 0; b < bands; b++) Path()];
+    for (var r = 0; r < rowCount; r++) {
+      final top = marginY + r * (rowH + rowGap);
+      canvas.drawRect(Rect.fromLTWH(marginX, top, plotWidth, rowH), bgPaint);
+      edge.points.clear();
+      lineGen(buffers[r]);
+      final points = edge.points;
+      if (points.length < 4) continue;
+      for (var b = 0; b < bands; b++) {
+        final shift = b * rowH;
+        final polygon = <Offset>[];
+        var visible = false;
+        for (var k = 0; k < points.length; k += 2) {
+          final x1 = points[k];
+          final y1 = points[k + 1] + shift;
+          if (k > 0) {
+            // The crossings of the row edges between two points.
+            final x0 = points[k - 2];
+            final y0 = points[k - 1] + shift;
+            for (final cut in [0.0, rowH]) {
+              if ((y0 - cut) * (y1 - cut) < 0) {
+                final t = (cut - y0) / (y1 - y0);
+                polygon.add(Offset(marginX + x0 + t * (x1 - x0), top + cut));
+              }
+            }
+          }
+          if (y1 < rowH) visible = true;
+          polygon.add(Offset(marginX + x1, top + y1.clamp(0.0, rowH)));
+        }
+        if (!visible) continue;
+        polygon
+          ..add(Offset(marginX + points[points.length - 2], top + rowH))
+          ..add(Offset(marginX + points[0], top + rowH));
+        bandPaths[b].addPolygon(polygon, true);
+      }
+    }
+    for (var b = 0; b < bands; b++) {
+      bandPaint.color = colors[b];
+      canvas.drawPath(bandPaths[b], bandPaint);
+    }
+
     for (var r = 0; r < rowCount; r++) {
       final top = marginY + r * (rowH + rowGap);
       final row = buffers[r];
-      final path = areaGen.toUiPath(row);
-
       canvas
         ..save()
         ..translate(marginX, top)
-        ..clipRect(Rect.fromLTWH(0, 0, plotWidth, rowH))
-        ..drawRect(Rect.fromLTWH(0, 0, plotWidth, rowH), bgPaint);
-
-      for (var b = 0; b < bands; b++) {
-        bandPaint.color = colors[b];
-        canvas
-          ..save()
-          ..translate(0, b * rowH)
-          ..drawPath(path, bandPaint)
-          ..restore();
-      }
+        ..clipRect(Rect.fromLTWH(0, 0, plotWidth, rowH));
 
       final labelPainter = TextPainter(
         text: TextSpan(
@@ -485,4 +521,83 @@ class _RealtimeHorizonPainter({
       bands != oldDelegate.bands ||
       scheme != oldDelegate.scheme ||
       colorScheme != oldDelegate.colorScheme;
+}
+
+/// Records the points of a line, with each cubic curve cut into straight
+/// pieces of about 1 px.
+final class _EdgeRecorder() implements d3p.CanvasPath {
+  /// The recorded points, as x, y pairs.
+  final List<double> points = <double>[];
+
+  double _x = 0;
+  double _y = 0;
+
+  @override
+  void moveTo(double x, double y) => lineTo(x, y);
+
+  @override
+  void lineTo(double x, double y) {
+    points
+      ..add(x)
+      ..add(y);
+    _x = x;
+    _y = y;
+  }
+
+  @override
+  void bezierCurveTo(
+    double x1,
+    double y1,
+    double x2,
+    double y2,
+    double x,
+    double y,
+  ) {
+    final x0 = _x;
+    final y0 = _y;
+    final reach =
+        math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)) +
+        math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1)) +
+        math.sqrt((x - x2) * (x - x2) + (y - y2) * (y - y2));
+    final steps = math.max(1, reach.ceil());
+    for (var i = 1; i <= steps; i++) {
+      final t = i / steps;
+      final u = 1 - t;
+      final a = u * u * u;
+      final b = 3 * u * u * t;
+      final c = 3 * u * t * t;
+      final d = t * t * t;
+      lineTo(
+        a * x0 + b * x1 + c * x2 + d * x,
+        a * y0 + b * y1 + c * y2 + d * y,
+      );
+    }
+  }
+
+  // A monotone line streams moves, lines and cubic curves only.
+
+  @override
+  void closePath() {}
+
+  @override
+  void quadraticCurveTo(double x1, double y1, double x, double y) =>
+      throw UnsupportedError('quadraticCurveTo');
+
+  @override
+  void arcTo(double x1, double y1, double x2, double y2, double r) =>
+      throw UnsupportedError('arcTo');
+
+  @override
+  void arc(
+    double x,
+    double y,
+    double r,
+    double a0,
+    double a1, [
+    bool ccw = false,
+  ]) => throw UnsupportedError('arc');
+
+  @override
+  void rect(double x, double y, double w, double h) =>
+      throw UnsupportedError('rect');
 }
