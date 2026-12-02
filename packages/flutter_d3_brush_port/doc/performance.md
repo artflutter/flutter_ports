@@ -28,8 +28,8 @@ normalized values are nanoseconds **per point**, not per whole buffer.
 The baseline and optimized variants receive identical coordinate sequences and
 consume checksums. No event listeners are installed in these arithmetic tests.
 Snapshot/event delivery intentionally allocates immutable values when observed.
-Canvas code retains Paint and Float32List buffers and uses drawRawPoints, with
-no per-frame List, Path, Rect or Paint construction in the painters.
+The overlay painter retains its Paint objects and draws rectangles with
+`drawRect` ([Overlay painting](#overlay-painting)).
 
 These are local measurements, not universal throughput guarantees. Some runs
 overlapped builds on this shared development machine; large min/max spreads,
@@ -299,6 +299,41 @@ pressed-key map of `HardwareKeyboard` with a `LinkedHashMap` of `==` keys and no
 key held, the cheapest case of the old form; both sides count a notification in
 place of `notifyListeners`. The `flutter test` figures include the hit-test
 path, the gesture arena and the controller notification.
+
+## Overlay painting
+
+Measured 2026-12-02 on macOS 27 arm64 (Apple M3 Max) with Flutter
+3.50.0-0.4.pre / Dart 3.14.0-315.3.beta. `D3BrushPainter` drew each rectangle
+as a wide line with `drawRawPoints`: the fill, the outline as four lines, and
+four opaque handle bars. It now draws the selection with two `drawRect` calls,
+a fill and a stroke, and paints no handles by default, as upstream.
+
+One app runs both forms in ABBA order, two rounds, so each side has four runs.
+"Record" is one frame with one overlay (`PictureRecorder`, the draws,
+`endRecording`), 200,000 frames a run. "toImage" is `Picture.toImage` of one
+1000 x 1000 picture of 400 overlays, the median of 15 images a run. "Fill and
+outline" draws the same anti-aliased fill and outline in both forms; "default
+look" compares the old default (fill, outline, four handle bars) with the new
+one (fill and outline with crisp edges). The runs of a side are in run order.
+
+| Target | Case | drawRawPoints form | drawRect form |
+|---|---|---|---|
+| macOS profile, Impeller (Metal) | record, fill and outline (ns/frame) | 2085 / 2123 / 2127 / 2138 | 1928 / 1930 / 2053 / 2093 |
+| macOS profile, Impeller (Metal) | toImage, fill and outline (ms) | 1.58 / 1.47 / 1.49 / 1.59 | 0.63 / 0.63 / 0.63 / 0.66 |
+| macOS profile, Impeller (Metal) | record, default look (ns/frame) | 3155 / 3350 / 3397 / 3375 | 1936 / 1955 / 2037 / 2081 |
+| macOS profile, Impeller (Metal) | toImage, default look (ms) | 9.12 / 3.06 / 3.03 / 2.92 | 0.75 / 0.61 / 0.58 / 0.57 |
+| Chrome 158 headless, CanvasKit (dart2js release) | record, fill and outline (ns/frame) | 4663 / 4573 / 4719 / 4735 | 4645 / 4525 / 4575 / 4717 |
+| Chrome 158 headless, CanvasKit (dart2js release) | toImage, fill and outline (ms) | 7.50 / 6.70 / 6.70 / 7.00 | 6.60 / 6.40 / 6.00 / 6.20 |
+| Chrome 158 headless, CanvasKit (dart2js release) | record, default look (ns/frame) | 10086 / 10136 / 10252 / 10364 | 4715 / 4774 / 4729 / 4783 |
+| Chrome 158 headless, CanvasKit (dart2js release) | toImage, default look (ms) | 7.90 / 8.20 / 8.50 / 7.80 | 6.10 / 6.20 / 6.60 / 6.20 |
+
+`drawRect` is not slower than `drawRawPoints` for the same fill and outline:
+the record is equal on CanvasKit and a few percent faster on Impeller, and the
+raster is faster on both (Impeller about 2.4 times for 400 overlays). The first
+default-look run on Impeller (9.12 ms) includes a first-use cost. Chrome used
+the Metal adapter of the GPU. Two rounds give a weak interval: read these as a
+direction. The probe source is outside the package
+(`.handover/d3-brush-review-2026-12-02/probes/fix/u3-painter-style/`).
 
 ## JavaScript reference comparison
 

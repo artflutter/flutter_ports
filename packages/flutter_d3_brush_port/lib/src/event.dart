@@ -84,6 +84,34 @@ final class const BrushInput({
 }) {
   /// Creates native input metadata.
   this;
+
+  @override
+  // All fields are final and the class is const-immutable (no meta dep).
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BrushInput &&
+          other.x == x &&
+          other.y == y &&
+          other.button == button &&
+          other.kind == kind &&
+          other.ctrl == ctrl &&
+          other.meta == meta &&
+          other.alt == alt &&
+          other.shift == shift &&
+          other.space == space;
+
+  @override
+  // All fields are final and the class is const-immutable (no meta dep).
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode =>
+      Object.hash(x, y, button, kind, ctrl, meta, alt, shift, space);
+
+  @override
+  String toString() =>
+      'BrushInput(x: ${_numberText(x)}, y: ${_numberText(y)}, '
+      'button: $button, kind: ${kind.name}, ctrl: $ctrl, meta: $meta, '
+      'alt: $alt, shift: $shift, space: $space)';
 }
 
 // DIVERGES(d3-brush): adapt-brush-native, immutable typed event snapshots.
@@ -109,4 +137,36 @@ final class const BrushEvent(
 }) {
   /// Creates a typed event.
   this;
+
+  /// Equal when the fields are equal and [target] is the same behavior.
+  @override
+  // All fields are final and the class is const-immutable (no meta dep).
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BrushEvent &&
+          other.type == type &&
+          other.selection == selection &&
+          other.mode == mode &&
+          identical(other.target, target) &&
+          other.sourceEvent == sourceEvent &&
+          other.gestureMode == gestureMode;
+
+  @override
+  // All fields are final and the class is const-immutable (no meta dep).
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => Object.hash(
+    type,
+    selection,
+    mode,
+    identityHashCode(target),
+    sourceEvent,
+    gestureMode,
+  );
+
+  /// The fields other than [target].
+  @override
+  String toString() =>
+      'BrushEvent(${type.name}, selection: $selection, mode: ${mode.name}, '
+      'gestureMode: ${gestureMode?.name}, sourceEvent: $sourceEvent)';
 }

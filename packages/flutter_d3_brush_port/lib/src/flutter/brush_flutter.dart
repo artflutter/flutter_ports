@@ -66,25 +66,69 @@ final class D3BrushController({BrushBehavior? behavior})
   }
 }
 
+// DIVERGES(d3-brush): adapt-brush-overlay, typed style for the SVG attributes.
 /// Immutable colors and widths for a native brush overlay.
+///
+/// The default is the look of upstream (brush.js:182-203): a `#777` selection
+/// at fill opacity 0.3 with a white outline and crisp edges, and invisible
+/// handles. Two styles with equal fields are equal, so a style made in a
+/// build method repaints nothing when it does not change.
+@immutable
 final class const BrushStyle({
-  /// Selection fill.
-  final Color fill = const Color(0x33777777),
+  /// Selection fill; upstream `#777` at `fill-opacity` 0.3.
+  final Color fill = const Color.fromRGBO(0x77, 0x77, 0x77, 0.3),
 
-  /// Selection outline.
+  /// Selection outline; upstream `#fff`.
   final Color border = const Color(0xFFFFFFFF),
 
-  /// Handle fill.
-  final Color handle = const Color(0xFF777777),
+  /// Handle fill. Transparent by default, as upstream: the handles are
+  /// invisible hit regions. Another color paints the handle regions once,
+  /// under the outline.
+  final Color handle = const Color(0x00000000),
 
-  /// Outline width in logical pixels.
+  /// Outline width in logical pixels; 0 draws no outline.
   final double borderWidth = 1,
+
+  /// Whether the selection is drawn with no anti-aliasing, as upstream
+  /// `shape-rendering: crispEdges`.
+  final bool crispEdges = true,
 }) {
   /// Creates brush styling.
   this;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BrushStyle &&
+          other.fill == fill &&
+          other.border == border &&
+          other.handle == handle &&
+          other.borderWidth == borderWidth &&
+          other.crispEdges == crispEdges;
+
+  @override
+  int get hashCode =>
+      Object.hash(fill, border, handle, borderWidth, crispEdges);
+
+  @override
+  String toString() {
+    final width =
+        borderWidth == borderWidth.truncateToDouble() &&
+            borderWidth.abs() < 9007199254740992
+        ? borderWidth.toInt().toString()
+        : borderWidth.toString();
+    return 'BrushStyle(fill: $fill, border: $border, handle: $handle, '
+        'borderWidth: $width, crispEdges: $crispEdges)';
+  }
 }
 
+// DIVERGES(d3-brush): adapt-brush-overlay, Canvas rects for the SVG rects.
 /// Direct Canvas overlay; Paint objects are retained between frames.
+///
+/// As upstream, the selection is one filled and stroked rectangle, and a
+/// selection of zero width or height draws nothing. A visible
+/// [BrushStyle.handle] paints the union of the handle regions once, before
+/// the outline, so the outline stays visible.
 final class D3BrushPainter({
   /// Source of selection geometry.
   required final D3BrushController controller,
@@ -95,30 +139,61 @@ final class D3BrushPainter({
   /// Creates a painter driven solely by [controller] notifications.
   this : super(repaint: controller);
 
-  final Paint _fill = Paint()..color = style.fill;
+  final Paint _fill = Paint()
+    ..color = style.fill
+    ..isAntiAlias = !style.crispEdges;
   final Paint _border = Paint()
     ..color = style.border
     ..style = PaintingStyle.stroke
-    ..strokeWidth = style.borderWidth;
+    ..strokeWidth = style.borderWidth
+    ..isAntiAlias = !style.crispEdges;
   final Paint _handle = Paint()..color = style.handle;
-  final Float32List _line = Float32List(4);
-  final Float32List _outline = Float32List(16);
+  final bool _paintsBorder = style.borderWidth > 0;
+  final bool _paintsHandles = style.handle.a != 0;
 
-  void _rectangle(
+  /// Paints the union of the handle rects of brush.js:268-273. The four
+  /// edge handles cover the corner handles, so the union is the selection
+  /// grown by half the size, less the selection shrunk by half the size.
+  void _paintHandles(
     Canvas canvas,
+    BrushMode mode,
+    double size,
     double a,
     double b,
     double c,
     double d,
-    Paint paint,
   ) {
-    if (c <= a || d <= b) return;
-    _line[0] = a;
-    _line[1] = (b + d) / 2;
-    _line[2] = c;
-    _line[3] = _line[1];
-    paint.strokeWidth = d - b;
-    canvas.drawRawPoints(ui.PointMode.lines, _line, paint);
+    final h = size / 2;
+    switch (mode) {
+      case BrushMode.xy:
+        if (c - a > size && d - b > size) {
+          // A frame: one stroked rect, with square corners.
+          _handle
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = size;
+          canvas.drawRect(Rect.fromLTRB(a, b, c, d), _handle);
+          return;
+        }
+      case BrushMode.x:
+        if (c - a > size) {
+          _handle.style = PaintingStyle.fill;
+          canvas
+            ..drawRect(Rect.fromLTRB(a - h, b - h, a + h, d + h), _handle)
+            ..drawRect(Rect.fromLTRB(c - h, b - h, c + h, d + h), _handle);
+          return;
+        }
+      case BrushMode.y:
+        if (d - b > size) {
+          _handle.style = PaintingStyle.fill;
+          canvas
+            ..drawRect(Rect.fromLTRB(a - h, b - h, c + h, b + h), _handle)
+            ..drawRect(Rect.fromLTRB(a - h, d - h, c + h, d + h), _handle);
+          return;
+        }
+    }
+    // The handles overlap: their union is the grown rect.
+    _handle.style = PaintingStyle.fill;
+    canvas.drawRect(Rect.fromLTRB(a - h, b - h, c + h, d + h), _handle);
   }
 
   @override
@@ -129,32 +204,14 @@ final class D3BrushPainter({
     final b = brush.y0;
     final c = brush.x1;
     final d = brush.y1;
-    _rectangle(canvas, a, b, c, d, _fill);
-    _outline[0] = a;
-    _outline[1] = b;
-    _outline[2] = c;
-    _outline[3] = b;
-    _outline[4] = c;
-    _outline[5] = b;
-    _outline[6] = c;
-    _outline[7] = d;
-    _outline[8] = c;
-    _outline[9] = d;
-    _outline[10] = a;
-    _outline[11] = d;
-    _outline[12] = a;
-    _outline[13] = d;
-    _outline[14] = a;
-    _outline[15] = b;
-    canvas.drawRawPoints(ui.PointMode.lines, _outline, _border);
-    final h = brush.handleSize / 2;
-    if (brush.mode != BrushMode.x) {
-      _rectangle(canvas, a - h, b - h, c + h, b + h, _handle);
-      _rectangle(canvas, a - h, d - h, c + h, d + h, _handle);
+    // An SVG rect of zero width or height renders nothing.
+    final selection = c > a && d > b ? Rect.fromLTRB(a, b, c, d) : null;
+    if (selection != null) canvas.drawRect(selection, _fill);
+    if (_paintsHandles && brush.handleSize > 0) {
+      _paintHandles(canvas, brush.mode, brush.handleSize, a, b, c, d);
     }
-    if (brush.mode != BrushMode.y) {
-      _rectangle(canvas, a - h, b - h, a + h, d + h, _handle);
-      _rectangle(canvas, c - h, b - h, c + h, d + h, _handle);
+    if (selection != null && _paintsBorder) {
+      canvas.drawRect(selection, _border);
     }
   }
 

@@ -66,9 +66,32 @@ final class const BrushExtent(
 ) {
   /// Creates an extent. A behavior validates finite, ordered coordinates.
   this;
+
+  @override
+  // All fields are final and the class is const-immutable (no meta dep).
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BrushExtent &&
+          other.x0 == x0 &&
+          other.y0 == y0 &&
+          other.x1 == x1 &&
+          other.y1 == y1;
+
+  @override
+  // All fields are final and the class is const-immutable (no meta dep).
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => Object.hash(x0, y0, x1, y1);
+
+  @override
+  String toString() =>
+      'BrushExtent(${_numberText(x0)}, ${_numberText(y0)}, '
+      '${_numberText(x1)}, ${_numberText(y1)})';
 }
 
 /// An immutable selection snapshot, either an interval or a rectangle.
+///
+/// Two snapshots with the same coordinates are equal.
 sealed class const BrushSelection() {
   /// Base constructor for the two native selection forms.
   this;
@@ -90,6 +113,27 @@ final class const BrushSelection2D(
 ) extends BrushSelection {
   /// Creates a rectangular snapshot.
   this;
+
+  @override
+  // All fields are final and the class is const-immutable (no meta dep).
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BrushSelection2D &&
+          other.x0 == x0 &&
+          other.y0 == y0 &&
+          other.x1 == x1 &&
+          other.y1 == y1;
+
+  @override
+  // All fields are final and the class is const-immutable (no meta dep).
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => Object.hash(x0, y0, x1, y1);
+
+  @override
+  String toString() =>
+      'BrushSelection2D(${_numberText(x0)}, ${_numberText(y0)}, '
+      '${_numberText(x1)}, ${_numberText(y1)})';
 }
 
 /// An interval on the axis chosen by the behavior.
@@ -102,7 +146,30 @@ final class const BrushSelection1D(
 ) extends BrushSelection {
   /// Creates an interval snapshot.
   this;
+
+  @override
+  // All fields are final and the class is const-immutable (no meta dep).
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BrushSelection1D && other.v0 == v0 && other.v1 == v1;
+
+  @override
+  // All fields are final and the class is const-immutable (no meta dep).
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => Object.hash(v0, v1);
+
+  @override
+  String toString() =>
+      'BrushSelection1D(${_numberText(v0)}, ${_numberText(v1)})';
 }
+
+/// The text of [v] with no `.0` for a whole number and `0` for -0, the same
+/// on each platform (D3 ADR 0007 section 4).
+String _numberText(double v) =>
+    v == v.truncateToDouble() && v.abs() < 9007199254740992
+    ? v.toInt().toString()
+    : v.toString();
 
 /// Creates a two-dimensional brush.
 BrushBehavior brush() => BrushBehavior();

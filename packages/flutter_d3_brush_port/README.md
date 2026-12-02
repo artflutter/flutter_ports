@@ -32,7 +32,10 @@ with `easeCubic`, the default of d3-transition, or the `ease` that it gets.
 For Flutter, import `flutter_d3_brush_port.dart`, create a `D3BrushController`,
 and wrap your plot in `D3BrushView(controller: controller, child: plot)`.
 Set its behavior's extent in the child's local logical pixels. Dispose the
-controller after its views detach. `BrushStyle` controls overlay colors.
+controller after its views detach. `BrushStyle` sets the overlay look; its
+default is the look of upstream: a `#777` selection at fill opacity 0.3, a
+white outline with crisp edges, and invisible handles. A visible `handle` color
+paints the handle regions under the outline. Two equal styles do not repaint.
 `D3BrushPainter` and plot painters use `repaint: controller`; readouts can use
 `ValueListenableBuilder<BrushSelection?>`. The view supports one active mouse or
 touch pointer. During a gesture, Shift, Alt and Space act as upstream, with or
@@ -44,9 +47,10 @@ the parent gestures, so a parent scroll view still scrolls. `BrushInput.kind`
 lets a filter select devices.
 
 `filterInto(Float64List points, Uint8List mask)` filters interleaved coordinates
-without temporary objects. Pointer arithmetic and painting retain scalar state
-and raw buffers. Public immutable snapshots and dispatched events allocate when
-observed; the package does not promise a zero-allocation event stream.
+without temporary objects. Pointer arithmetic retains scalar state, and the
+painter retains its Paint objects. Public immutable snapshots and dispatched
+events allocate when observed and compare by value; the package does not
+promise a zero-allocation event stream.
 
 Performance measurements and target status are recorded in
 [performance.md](https://github.com/artflutter/flutter_ports/blob/main/packages/flutter_d3_brush_port/doc/performance.md).
