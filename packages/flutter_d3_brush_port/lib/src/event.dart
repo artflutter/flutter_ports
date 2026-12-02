@@ -29,12 +29,13 @@ enum BrushGestureMode() {
   center,
 }
 
-/// Typed native input metadata. Programmatic events have no source input.
+/// Typed native input metadata of a pointer or key input. Programmatic events
+/// have no source input.
 final class const BrushInput({
-  /// Local horizontal coordinate.
+  /// Local horizontal coordinate; zero for a key input.
   final double x = 0,
 
-  /// Local vertical coordinate.
+  /// Local vertical coordinate; zero for a key input.
   final double y = 0,
 
   /// Primary button is zero, matching upstream event.button.
@@ -52,7 +53,8 @@ final class const BrushInput({
   /// Shift modifier locks the less active axis.
   final bool shift = false,
 
-  /// Space modifier translates an active selection.
+  /// Space key. A gesture translates its selection from the Space press that
+  /// [BrushBehavior.handleModifiers] reports.
   final bool space = false,
 }) {
   /// Creates native input metadata.

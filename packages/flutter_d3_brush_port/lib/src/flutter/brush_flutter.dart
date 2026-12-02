@@ -202,6 +202,20 @@ class _D3BrushViewState() extends State<D3BrushView> {
     ctrl: HardwareKeyboard.instance.isControlPressed,
     meta: HardwareKeyboard.instance.isMetaPressed,
     shift: HardwareKeyboard.instance.isShiftPressed,
+    space: HardwareKeyboard.instance.isLogicalKeyPressed(
+      LogicalKeyboardKey.space,
+    ),
+  );
+
+  // A key input has no position.
+  BrushInput _keyInput() => BrushInput(
+    alt: HardwareKeyboard.instance.isAltPressed,
+    ctrl: HardwareKeyboard.instance.isControlPressed,
+    meta: HardwareKeyboard.instance.isMetaPressed,
+    shift: HardwareKeyboard.instance.isShiftPressed,
+    space: HardwareKeyboard.instance.isLogicalKeyPressed(
+      LogicalKeyboardKey.space,
+    ),
   );
 
   @override
@@ -223,14 +237,13 @@ class _D3BrushViewState() extends State<D3BrushView> {
 
   KeyEventResult _key(FocusNode node, KeyEvent event) {
     final b = widget.controller.behavior;
+    final input = _keyInput();
     // Modifier handling precedes key-specific actions.
-    // ignore: cascade_invocations
     b.handleModifiers(
-      alt: HardwareKeyboard.instance.isAltPressed,
-      shift: HardwareKeyboard.instance.isShiftPressed,
-      space: HardwareKeyboard.instance.logicalKeysPressed.contains(
-        LogicalKeyboardKey.space,
-      ),
+      alt: input.alt,
+      shift: input.shift,
+      space: input.space,
+      sourceEvent: input,
     );
     final key = event.logicalKey;
     if (b.isActive &&
@@ -243,18 +256,18 @@ class _D3BrushViewState() extends State<D3BrushView> {
       return KeyEventResult.handled;
     }
     if (event is KeyUpEvent) return KeyEventResult.ignored;
-    final step = HardwareKeyboard.instance.isShiftPressed ? 10.0 : 1.0;
+    final step = input.shift ? 10.0 : 1.0;
     if (key == LogicalKeyboardKey.arrowLeft) {
-      b.nudge(-step, 0);
+      b.nudge(-step, 0, sourceEvent: input);
     } else if (key == LogicalKeyboardKey.arrowRight) {
-      b.nudge(step, 0);
+      b.nudge(step, 0, sourceEvent: input);
     } else if (key == LogicalKeyboardKey.arrowUp) {
-      b.nudge(0, -step);
+      b.nudge(0, -step, sourceEvent: input);
     } else if (key == LogicalKeyboardKey.arrowDown) {
-      b.nudge(0, step);
+      b.nudge(0, step, sourceEvent: input);
     } else if (key == LogicalKeyboardKey.escape ||
         key == LogicalKeyboardKey.delete) {
-      b.clear();
+      b.clear(sourceEvent: input);
     } else {
       return KeyEventResult.ignored;
     }

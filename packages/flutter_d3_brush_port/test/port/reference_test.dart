@@ -8,31 +8,105 @@ import 'package:test/test.dart';
 import 'brush_test.dart' show coordinates;
 import 'reference_data.dart';
 
+BrushSelection _selection(BrushMode mode, List<double> v) =>
+    mode == BrushMode.xy
+    ? BrushSelection2D(v[0], v[1], v[2], v[3])
+    : BrushSelection1D(v[0], v[1]);
+
+// A record compares its lists by identity; a list of lists compares deeply.
+List<Object?> _event(BrushTraceEvent e) => [e.$1, e.$2, e.$3, e.$4];
+
 void main() {
   for (final (index, reference) in brushReferences.indexed) {
-    test('Node v24.22.1 darwin-arm64 trace $index ${reference.mode}', () {
+    test('Node v24.22.1 darwin-arm64 trace $index: ${reference.name}', () {
+      final e = reference.extent;
+      final b = BrushBehavior(
+        mode: reference.mode,
+        extent: BrushExtent(e[0], e[1], e[2], e[3]),
+      )..keyModifiers = reference.keyModifiers;
+      final initial = reference.initial;
+      if (initial != null) b.move(_selection(reference.mode, initial));
+      final inputs = <BrushInput>[];
+      final events = <BrushTraceEvent>[];
+      b.on('start.ref brush.ref end.ref', (event) {
+        final source = inputs.indexWhere(
+          (input) => identical(input, event.sourceEvent),
+        );
+        events.add((
+          event.type.name,
+          event.gestureMode?.name,
+          coordinates(event.selection),
+          source < 0 ? null : source,
+        ));
+      });
+      if (reference.snap) {
+        b.on('brush.snap', (event) {
+          if (event.sourceEvent == null) return;
+          final s = event.selection! as BrushSelection2D;
+          double snap(double v) => (v / 10).floorToDouble() * 10;
+          b.move(
+            BrushSelection2D(snap(s.x0), snap(s.y0), snap(s.x1), snap(s.y1)),
+          );
+        });
+      }
+      for (final (step, (kind, x, y, keys, selection))
+          in reference.steps.indexed) {
+        final input = BrushInput(
+          x: x,
+          y: y,
+          button: keys.contains('2') ? 2 : 0,
+          ctrl: keys.contains('c'),
+          meta: keys.contains('m'),
+          alt: keys.contains('a'),
+          shift: keys.contains('s'),
+          space: keys.contains('_'),
+        );
+        inputs.add(input);
+        switch (kind) {
+          case 'down':
+            expect(b.hitTest(x, y).name, reference.target);
+            b.handlePointerDown(x, y, sourceEvent: input);
+          case 'move':
+            b.handlePointerMove(x, y, sourceEvent: input);
+          case 'up':
+            b.handlePointerUp(sourceEvent: input);
+          case 'keydown' || 'keyup':
+            b.handleModifiers(
+              alt: input.alt,
+              shift: input.shift,
+              space: input.space,
+              sourceEvent: input,
+            );
+        }
+        expect(coordinates(b.selection), selection, reason: 'step $step');
+      }
+      expect(events.map(_event), reference.events.map(_event));
+    });
+  }
+
+  for (final (index, reference) in brushHitReferences.indexed) {
+    test('Node v24.22.1 darwin-arm64 hit regions $index: '
+        '${reference.mode.name} handleSize ${reference.handleSize}', () {
       final b = BrushBehavior(
         mode: reference.mode,
         extent: const BrushExtent(0, 0, 100, 100),
-      );
-      final initial = reference.initial;
-      if (initial != null) {
-        b.move(
-          reference.mode == BrushMode.xy
-              ? BrushSelection2D(initial[0], initial[1], initial[2], initial[3])
-              : BrushSelection1D(initial[0], initial[1]),
-        );
+      )..handleSize = reference.handleSize;
+      b.move(_selection(reference.mode, reference.selection));
+      // The topmost rectangle at a point, as the DOM hit test of upstream
+      // picks it. The points avoid the edges of the rectangles.
+      for (var i = 0; i < 100; i++) {
+        for (var j = 0; j < 100; j++) {
+          final x = i + 0.5;
+          final y = j + 0.5;
+          var expected = 'overlay';
+          for (final (type, rx, ry, width, height) in reference.rects) {
+            if (x > rx && x < rx + width && y > ry && y < ry + height) {
+              expected = type;
+            }
+          }
+          expect(b.hitTest(x, y).name, expected, reason: '($x, $y)');
+        }
       }
-      final events = <String>[];
-      b.on('start brush end', (event) => events.add(event.type.name));
-      b.handlePointerDown(reference.down[0], reference.down[1]);
-      for (final (step, point) in reference.moves.indexed) {
-        b.handlePointerMove(point[0], point[1]);
-        expect(coordinates(b.selection), reference.selections[step]);
-      }
-      b.handlePointerUp();
-      expect(coordinates(b.selection), reference.selections.last);
-      expect(events, reference.events);
     });
   }
 }

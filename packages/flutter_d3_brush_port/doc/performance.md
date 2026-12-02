@@ -143,6 +143,32 @@ A set of names for each type with `Set.isEmpty` as the gate cost 6.58 to
 6.67 ns with no listener in the same AOT binary, where the bit test cost 5.98
 to 6.28 ns.
 
+## Modifier keys
+
+The move step follows brush.js as written: a handle clamps its `dx` and then
+adds it, and the step keeps `dx`, `dy` and `w1`, `n1`, `e1` and `s1` for the
+Alt and Space keys. This is a parity change, and it costs time on the VM.
+
+Measured 2026-12-02 on macOS 27 arm64 with no listener: 1,024 moves of the
+south-east handle, as `resize.pointer`. The earlier form is the package at
+commit 1f3c48e5. Dart AOT runs both forms in one binary, 4 rounds in the order
+earlier, new, new, earlier, each sample 20,480,000 moves; the figure is the
+median of 8 samples, for each of 2 runs. dart2js `-O4` and dart2wasm `-O2` run
+each form in its own Node.js v24.22.1 process, the median of 8 samples of
+4,096,000 moves, 2 runs of each form.
+
+| Runtime | Earlier form (ns per move) | Upstream move step (ns per move) |
+|---|---:|---:|
+| macOS Dart AOT | 5.46, 5.52 | 6.87, 6.87 |
+| Node dart2js | 7.93, 7.81 | 7.57, 7.32 |
+| Node dart2wasm | 5.13, 5.04 | 5.13, 5.05 |
+
+`@pragma('vm:prefer-inline')` on the move step took the AOT figure from 7.35 to
+6.95 ns in the same binary. The six stores of the kept values cost nothing in
+isolation. The upstream handle formula costs about 0.4 ns. The rest appears when
+the key handlers that call the move step are live code; with the same hot path
+and no key handlers, the AOT figure is 5.9 ns.
+
 ## JavaScript reference comparison
 
 The Node benchmark contains extracted brush.js resize arithmetic and equivalent

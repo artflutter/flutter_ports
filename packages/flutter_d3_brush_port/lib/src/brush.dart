@@ -164,7 +164,8 @@ final class BrushBehavior({
     _handleSize = value;
   }
 
-  /// Enables Alt, Shift, Meta and Space gesture modifiers.
+  /// Enables Alt, Shift, Meta and Space gesture modifiers. A gesture reads it
+  /// at its start, as upstream adds its key listeners then.
   bool keyModifiers = true;
 
   /// Typed input filter; the default rejects Control and non-primary buttons.
@@ -498,18 +499,33 @@ final class BrushBehavior({
   bool _active = false;
   BrushHandle _handle = BrushHandle.none;
   BrushGestureMode _gesture = BrushGestureMode.handle;
+  // The pointer at the gesture start, point0 of upstream.
   double _px = 0;
   double _py = 0;
+  // The anchors w0, n0, e0 and s0 of upstream.
   double _a = 0;
   double _b = 0;
   double _c = 0;
   double _d = 0;
+  // The w1, n1, e1, s1, dx and dy of the last move step. The modifier keys
+  // derive the anchors from them, as upstream.
+  double _a1 = 0;
+  double _b1 = 0;
+  double _c1 = 0;
+  double _d1 = 0;
+  double _dx = 0;
+  double _dy = 0;
   double _currentX = 0;
   double _currentY = 0;
   int _sx = 0;
   int _sy = 0;
   int _lock = 0;
   bool _shift = false;
+  // keyModifiers at the gesture start, and the modifier keys reported last.
+  bool _keys = false;
+  bool _altKey = false;
+  bool _shiftKey = false;
+  bool _spaceKey = false;
 
   /// Whether a pointer gesture is active.
   bool get isActive => _active;
@@ -517,11 +533,12 @@ final class BrushBehavior({
   /// Current handle, including flips when crossing the opposite edge.
   BrushHandle get activeHandle => _handle;
 
-  static double _clamp(double v, double lo, double hi) => v < lo
-      ? lo
-      : v > hi
-      ? hi
-      : v;
+  // max(lo, min(hi, v)) of upstream: lo wins when lo > hi, as for a selection
+  // larger than the extent.
+  static double _clamp(double v, double lo, double hi) {
+    final m = v > hi ? hi : v;
+    return m < lo ? lo : m;
+  }
 
   /// Begins a gesture, returning whether the input was accepted.
   bool handlePointerDown(double x, double y, {BrushInput? sourceEvent}) {
@@ -530,7 +547,8 @@ final class BrushBehavior({
     var hit = hitTest(x, y);
     if (hit == BrushHandle.none) return false;
     interrupt();
-    if (keyModifiers && input.meta) hit = BrushHandle.overlay;
+    _keys = keyModifiers;
+    if (_keys && input.meta) hit = BrushHandle.overlay;
     _active = true;
     _handle = hit;
     _px = x;
@@ -554,10 +572,14 @@ final class BrushBehavior({
           };
     _gesture = hit == BrushHandle.selection
         ? BrushGestureMode.drag
-        : keyModifiers && input.alt
+        : _keys && input.alt
         ? BrushGestureMode.center
         : BrushGestureMode.handle;
-    _shift = keyModifiers && input.shift && _sx != 0 && _sy != 0;
+    _shift = _keys && input.shift && _sx != 0 && _sy != 0;
+    // A mousedown of upstream reports Alt and Shift, not Space.
+    _altKey = input.alt;
+    _shiftKey = input.shift;
+    _spaceKey = false;
     if (hit == BrushHandle.overlay) {
       _set(
         mode == BrushMode.y ? extent.x0 : x,
@@ -566,10 +588,12 @@ final class BrushBehavior({
         mode == BrushMode.x ? extent.y1 : y,
       );
     }
-    _a = _x0;
-    _b = _y0;
-    _c = _x1;
-    _d = _y1;
+    _a = _a1 = _x0;
+    _b = _b1 = _y0;
+    _c = _c1 = _x1;
+    _d = _d1 = _y1;
+    _dx = 0;
+    _dy = 0;
     _emit(BrushEventType.start, input, _gesture);
     return true;
   }
@@ -577,13 +601,21 @@ final class BrushBehavior({
   /// Updates a gesture. Unchanged positions emit no brush event.
   void handlePointerMove(double x, double y, {BrushInput? sourceEvent}) {
     if (!_active || !x.isFinite || !y.isFinite) return;
-    if (_shift && _lock == 0 && (x != _currentX || y != _currentY)) {
+    if (_shift && _lock == 0) {
       _lock = (x - _currentX).abs() > (y - _currentY).abs() ? 2 : 1;
     }
     _currentX = x;
     _currentY = y;
-    var dx = x - _px;
-    var dy = y - _py;
+    _move(sourceEvent);
+  }
+
+  // The move step of upstream, from the pointer, the anchors and the gesture
+  // mode. A modifier key runs it with no pointer change. Inlined in the
+  // pointer path: 7.35 to 6.95 ns per move in the AOT bench.
+  @pragma('vm:prefer-inline')
+  void _move(BrushInput? sourceEvent) {
+    var dx = _currentX - _px;
+    var dy = _currentY - _py;
     var a = _a;
     var b = _b;
     var c = _c;
@@ -601,10 +633,20 @@ final class BrushBehavior({
           d += dy;
         }
       case BrushGestureMode.handle:
-        if (_sx < 0) a = _clamp(a + dx, extent.x0, extent.x1);
-        if (_sx > 0) c = _clamp(c + dx, extent.x0, extent.x1);
-        if (_sy < 0) b = _clamp(b + dy, extent.y0, extent.y1);
-        if (_sy > 0) d = _clamp(d + dy, extent.y0, extent.y1);
+        if (_sx < 0) {
+          dx = _clamp(dx, extent.x0 - a, extent.x1 - a);
+          a += dx;
+        } else if (_sx > 0) {
+          dx = _clamp(dx, extent.x0 - c, extent.x1 - c);
+          c += dx;
+        }
+        if (_sy < 0) {
+          dy = _clamp(dy, extent.y0 - b, extent.y1 - b);
+          b += dy;
+        } else if (_sy > 0) {
+          dy = _clamp(dy, extent.y0 - d, extent.y1 - d);
+          d += dy;
+        }
       case BrushGestureMode.center:
         if (_sx != 0) {
           a = _clamp(a - dx * _sx, extent.x0, extent.x1);
@@ -615,6 +657,8 @@ final class BrushBehavior({
           d = _clamp(d + dy * _sy, extent.y0, extent.y1);
         }
     }
+    _dx = dx;
+    _dy = dy;
     if (c < a) {
       final t = a;
       a = c;
@@ -659,39 +703,148 @@ final class BrushBehavior({
       b = _y0;
       d = _y1;
     }
+    _a1 = a;
+    _b1 = b;
+    _c1 = c;
+    _d1 = d;
     if (a == _x0 && b == _y0 && c == _x1 && d == _y1) return;
     _set(a, b, c, d);
     _emit(BrushEventType.brush, sourceEvent, _gesture);
   }
 
-  /// Changes modifiers mid-gesture without jumping the selection.
+  // DIVERGES(d3-brush): adapt-brush-native, key reports replace key listeners.
+  /// Reports the modifier keys that are down during a gesture.
+  ///
+  /// Each key that changed since the last report, or since the pointer down,
+  /// acts as one keydown or keyup of upstream, in the order Shift, Alt, Space:
+  /// Alt resizes about the center, Space translates, and a Shift release ends
+  /// the axis lock. The pointer down reports Alt and Shift, as a mousedown of
+  /// upstream does, but not Space: a Space that is down then acts at its next
+  /// report, as the key repeat of a browser does. Each brush event of a switch
+  /// carries [sourceEvent], the key input, as upstream carries the key event.
   void handleModifiers({
     bool alt = false,
     bool shift = false,
     bool space = false,
+    BrushInput? sourceEvent,
   }) {
-    if (!_active || !keyModifiers) return;
-    final unlock = _shift && !shift;
-    final next = _gesture == BrushGestureMode.drag
-        ? BrushGestureMode.drag
-        : space
-        ? BrushGestureMode.space
-        : alt
-        ? BrushGestureMode.center
-        : BrushGestureMode.handle;
-    if (next != _gesture) {
-      _a = _x0;
-      _b = _y0;
-      _c = _x1;
-      _d = _y1;
-      _px = _currentX;
-      _py = _currentY;
-      _gesture = next;
+    if (!_active || !_keys) return;
+    if (shift != _shiftKey) {
+      _shiftKey = shift;
+      if (shift) {
+        _keydowned(_BrushKey.shift, sourceEvent);
+      } else {
+        _keyupped(_BrushKey.shift, alt, sourceEvent);
+      }
     }
-    _shift = shift && _sx != 0 && _sy != 0;
-    if (!_shift) {
-      _lock = 0;
-      if (unlock) handlePointerMove(_currentX, _currentY);
+    if (!_active) return;
+    if (alt != _altKey) {
+      _altKey = alt;
+      if (alt) {
+        _keydowned(_BrushKey.alt, sourceEvent);
+      } else {
+        _keyupped(_BrushKey.alt, alt, sourceEvent);
+      }
+    }
+    if (!_active) return;
+    if (space != _spaceKey) {
+      _spaceKey = space;
+      if (space) {
+        _keydowned(_BrushKey.space, sourceEvent);
+      } else {
+        _keyupped(_BrushKey.space, alt, sourceEvent);
+      }
+    }
+  }
+
+  // The keydowned listener of upstream.
+  void _keydowned(_BrushKey key, BrushInput? sourceEvent) {
+    switch (key) {
+      case _BrushKey.shift:
+        _shift = _sx != 0 && _sy != 0;
+      case _BrushKey.alt:
+        if (_gesture == BrushGestureMode.handle) {
+          if (_sx != 0) {
+            _c = _c1 - _dx * _sx;
+            _a = _a1 + _dx * _sx;
+          }
+          if (_sy != 0) {
+            _d = _d1 - _dy * _sy;
+            _b = _b1 + _dy * _sy;
+          }
+          _gesture = BrushGestureMode.center;
+          _move(sourceEvent);
+        }
+      case _BrushKey.space:
+        if (_gesture == BrushGestureMode.handle ||
+            _gesture == BrushGestureMode.center) {
+          if (_sx < 0) {
+            _c = _c1 - _dx;
+          } else if (_sx > 0) {
+            _a = _a1 - _dx;
+          }
+          if (_sy < 0) {
+            _d = _d1 - _dy;
+          } else if (_sy > 0) {
+            _b = _b1 - _dy;
+          }
+          _gesture = BrushGestureMode.space;
+          _move(sourceEvent);
+        }
+    }
+  }
+
+  // The keyupped listener of upstream; [altKey] is event.altKey.
+  void _keyupped(_BrushKey key, bool altKey, BrushInput? sourceEvent) {
+    switch (key) {
+      case _BrushKey.shift:
+        if (_shift) {
+          _lock = 0;
+          _shift = false;
+          _move(sourceEvent);
+        }
+      case _BrushKey.alt:
+        if (_gesture == BrushGestureMode.center) {
+          if (_sx < 0) {
+            _c = _c1;
+          } else if (_sx > 0) {
+            _a = _a1;
+          }
+          if (_sy < 0) {
+            _d = _d1;
+          } else if (_sy > 0) {
+            _b = _b1;
+          }
+          _gesture = BrushGestureMode.handle;
+          _move(sourceEvent);
+        }
+      case _BrushKey.space:
+        if (_gesture == BrushGestureMode.space) {
+          if (altKey) {
+            if (_sx != 0) {
+              _c = _c1 - _dx * _sx;
+              _a = _a1 + _dx * _sx;
+            }
+            if (_sy != 0) {
+              _d = _d1 - _dy * _sy;
+              _b = _b1 + _dy * _sy;
+            }
+            _gesture = BrushGestureMode.center;
+          } else {
+            if (_sx < 0) {
+              _c = _c1;
+            } else if (_sx > 0) {
+              _a = _a1;
+            }
+            if (_sy < 0) {
+              _d = _d1;
+            } else if (_sy > 0) {
+              _b = _b1;
+            }
+            _gesture = BrushGestureMode.handle;
+          }
+          _move(sourceEvent);
+        }
     }
   }
 
@@ -715,10 +868,10 @@ final class BrushBehavior({
   void nudge(double dx, double dy, {BrushInput? sourceEvent}) {
     if (!_present || !dx.isFinite || !dy.isFinite) return;
     final tx = mode == BrushMode.y
-        ? 0
+        ? 0.0
         : _clamp(dx, extent.x0 - _x0, extent.x1 - _x1);
     final ty = mode == BrushMode.x
-        ? 0
+        ? 0.0
         : _clamp(dy, extent.y0 - _y0, extent.y1 - _y1);
     move(switch (mode) {
       BrushMode.xy => BrushSelection2D(_x0 + tx, _y0 + ty, _x1 + tx, _y1 + ty),
@@ -732,4 +885,11 @@ final class BrushBehavior({
     interrupt();
     handlePointerCancel();
   }
+}
+
+// The modifier keys of the keydowned and keyupped listeners of upstream.
+enum _BrushKey() {
+  shift,
+  alt,
+  space,
 }

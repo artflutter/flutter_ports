@@ -182,6 +182,62 @@ void main() {
     controller.dispose();
   });
 
+  testWidgets('key-driven events carry the key input as sourceEvent', (
+    tester,
+  ) async {
+    final controller = D3BrushController(
+      behavior: brush()..extent = const BrushExtent(0, 0, 100, 100),
+    );
+    final events = <BrushEvent>[];
+    controller.behavior.on('brush.test end.test', events.add);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: SizedBox(
+            width: 100,
+            height: 100,
+            child: D3BrushView(
+              controller: controller,
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      ),
+    );
+    controller.move(const BrushSelection2D(20, 20, 80, 80));
+    final origin = tester.getTopLeft(find.byType(D3BrushView));
+    final gesture = await tester.startGesture(origin + const Offset(80, 50));
+    await gesture.moveTo(origin + const Offset(90, 50));
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
+    await gesture.moveTo(origin + const Offset(95, 50));
+    // A pointer input reports the Space key.
+    expect(events.last.gestureMode, BrushGestureMode.space);
+    expect(events.last.sourceEvent?.space, isTrue);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+    await gesture.moveTo(origin + const Offset(150, 50));
+    expect(controller.behavior.x1, 100);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+    // Alt while the e edge is clamped moves the w edge: the event comes from
+    // the key input, as from the keydown event upstream.
+    expect(events.last.gestureMode, BrushGestureMode.center);
+    final s = events.last.selection! as BrushSelection2D;
+    expect([s.x0, s.y0, s.x1, s.y1], [0, 20, 100, 80]);
+    expect(events.last.sourceEvent?.alt, isTrue);
+    expect(events.last.sourceEvent?.x, 0);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+    await gesture.up();
+    events.clear();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    expect(events.map((e) => e.sourceEvent), everyElement(isNotNull));
+    events.clear();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    expect(controller.value, isNull);
+    expect(events.map((e) => e.sourceEvent), everyElement(isNotNull));
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
+  });
+
   testWidgets('animated move and interruption settle', (tester) async {
     final clock = FakeClock();
     final previous = setTimerClock(clock);

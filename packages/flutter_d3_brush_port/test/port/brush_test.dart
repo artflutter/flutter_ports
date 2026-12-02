@@ -155,6 +155,26 @@ void main() {
     ]);
   });
 
+  test('nudge clamps a selection larger than the extent as a drag', () {
+    // max(lo, min(hi, dx)) of brush.js:442: the lower bound wins.
+    final b = configured()..move(const BrushSelection2D(-20, -30, 120, 130));
+    b.nudge(30, 0);
+    expect(coordinates(b.selection), [0, 0, 140, 160]);
+  });
+
+  test('keyModifiers is read at the start of a gesture', () {
+    // brush.js:403-406 adds the key listeners at the start; they do not
+    // read keys.
+    final b = configured()..move(const BrushSelection2D(20, 20, 80, 80));
+    b.handlePointerDown(80, 50);
+    b.handlePointerMove(90, 50);
+    b.keyModifiers = false;
+    b.handleModifiers(alt: true);
+    b.handlePointerMove(95, 50);
+    expect(coordinates(b.selection), [15, 20, 95, 80]);
+    b.handlePointerUp();
+  });
+
   test('null gesture and repeated movement emit only start/end', () {
     final b = configured();
     final events = <BrushEventType>[];
