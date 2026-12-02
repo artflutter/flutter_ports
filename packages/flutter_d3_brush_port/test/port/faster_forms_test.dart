@@ -31,7 +31,11 @@ void main() {
       b.handlePointerMove(x, y);
       old.handlePointerMove(x, y);
       expect([b.x0, b.y0, b.x1, b.y1], [old.x0, old.y0, old.x1, old.y1]);
-      expect(b.hitTest(x, y).name, old.hitTest(x, y).name);
+      // The frozen first form clips its hit test to the extent. Outside it,
+      // the hit regions of reference_test.dart pin the rects of upstream.
+      if (x >= 0 && x <= 100 && y >= 0 && y <= 100) {
+        expect(b.hitTest(x, y).name, old.hitTest(x, y).name);
+      }
       expect(b.filterInto(points, mask), old.filterInto(points, expected));
       expect(mask, expected);
     }

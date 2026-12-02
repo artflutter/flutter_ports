@@ -191,6 +191,36 @@ a gesture is a pointer down on the selection, one pointer move and a pointer up.
 | gesture | none | 17.56, 17.58 | 18.60, 18.84 |
 | gesture | `start`, `brush` and `end` | 63.58, 62.92 | 69.63, 65.51 |
 
+## Hit test and the selection of a gesture
+
+The hit test takes the rects that brush.js draws, the handles first: they
+reach `handleSize / 2` past the selection, also outside the extent, and a
+rect of zero size gets no hit. A box test on the selection grown by
+`handleSize / 2` comes before the handle tests, and the size test of the
+selection runs only when there are no handles: a form with the size tests on
+each path took 8.3 ns on dart2js. The move step keeps the selection of `started()` in brush.js,
+four stores in each step that finds a selection, so that a step after a
+listener clears the selection compares with that one. This is a parity
+change, and it costs time on the web.
+
+Measured 2026-12-03 on macOS 27 arm64 with no listener: `resize.pointer`
+(1,024 moves of the south-east handle) and `hitTest` (1,024 points of the
+diagonal from 0 to 119 on the selection [20, 20, 80, 80]). The earlier form is
+the package at commit 791a1fcf. Dart AOT runs both forms in one binary, 4
+rounds in the order earlier, new, new, earlier, each sample 20,480,000
+operations; the figure is the median of 8 samples, for each of 2 runs.
+dart2js `-O4` and dart2wasm `-O2` run each form in its own Node.js v24.22.1
+process, the median of 8 samples of 20,480,000 operations, 2 runs of each form.
+
+| Runtime | Case | Earlier form (ns) | New form (ns) |
+|---|---|---:|---:|
+| macOS Dart AOT | move | 7.10, 6.95 | 7.23, 7.02 |
+| macOS Dart AOT | hitTest | 7.06, 7.00 | 5.47, 5.72 |
+| Node dart2js | move | 7.54, 8.01 | 8.33, 8.45 |
+| Node dart2js | hitTest | 4.74, 4.88 | 4.05, 4.15 |
+| Node dart2wasm | move | 5.18, 5.11 | 5.85, 5.72 |
+| Node dart2wasm | hitTest | 6.05, 5.93 | 4.71, 4.85 |
+
 ## JavaScript reference comparison
 
 The Node benchmark contains extracted brush.js resize arithmetic and equivalent

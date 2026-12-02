@@ -1952,8 +1952,8 @@ const brushReferences = <BrushReference>[
   ),
 ];
 
-/// The selection and handle rectangles (type, x, y, width, height) that
-/// upstream draws, in document order.
+/// The overlay, selection and handle rectangles (type, x, y, width, height)
+/// that upstream draws, in document order, on the extent [0, 0, 100, 100].
 typedef BrushHitReference = ({
   BrushMode mode,
   double handleSize,
@@ -1967,6 +1967,7 @@ const brushHitReferences = <BrushHitReference>[
     handleSize: 0,
     selection: [20, 20, 80, 80],
     rects: [
+      ('overlay', 0, 0, 100, 100),
       ('selection', 20, 20, 60, 60),
       ('n', 20, 20, 60, 0),
       ('w', 20, 20, 0, 60),
@@ -1983,6 +1984,7 @@ const brushHitReferences = <BrushHitReference>[
     handleSize: 6,
     selection: [20, 20, 80, 80],
     rects: [
+      ('overlay', 0, 0, 100, 100),
       ('selection', 20, 20, 60, 60),
       ('n', 17, 17, 66, 6),
       ('w', 17, 17, 6, 66),
@@ -1999,6 +2001,7 @@ const brushHitReferences = <BrushHitReference>[
     handleSize: 20,
     selection: [20, 20, 80, 80],
     rects: [
+      ('overlay', 0, 0, 100, 100),
       ('selection', 20, 20, 60, 60),
       ('n', 10, 10, 80, 20),
       ('w', 10, 10, 20, 80),
@@ -2015,6 +2018,7 @@ const brushHitReferences = <BrushHitReference>[
     handleSize: 20,
     selection: [40, 40, 45, 45],
     rects: [
+      ('overlay', 0, 0, 100, 100),
       ('selection', 40, 40, 5, 5),
       ('n', 30, 30, 25, 20),
       ('w', 30, 30, 20, 25),
@@ -2031,6 +2035,7 @@ const brushHitReferences = <BrushHitReference>[
     handleSize: 20,
     selection: [20, 80],
     rects: [
+      ('overlay', 0, 0, 100, 100),
       ('selection', 20, 0, 60, 100),
       ('w', 10, -10, 20, 120),
       ('e', 70, -10, 20, 120),
@@ -2041,6 +2046,7 @@ const brushHitReferences = <BrushHitReference>[
     handleSize: 0,
     selection: [20, 80],
     rects: [
+      ('overlay', 0, 0, 100, 100),
       ('selection', 0, 20, 100, 60),
       ('n', 0, 20, 100, 0),
       ('s', 0, 80, 100, 0),
@@ -2051,9 +2057,94 @@ const brushHitReferences = <BrushHitReference>[
     handleSize: 20,
     selection: [40, 44],
     rects: [
+      ('overlay', 0, 0, 100, 100),
       ('selection', 0, 40, 100, 4),
       ('n', -10, 30, 120, 20),
       ('s', -10, 34, 120, 20),
+    ],
+  ),
+  (
+    mode: BrushMode.xy,
+    handleSize: 20,
+    selection: [0, 0, 100, 100],
+    rects: [
+      ('overlay', 0, 0, 100, 100),
+      ('selection', 0, 0, 100, 100),
+      ('n', -10, -10, 120, 20),
+      ('w', -10, -10, 20, 120),
+      ('e', 90, -10, 20, 120),
+      ('s', -10, 90, 120, 20),
+      ('nw', -10, -10, 20, 20),
+      ('ne', 90, -10, 20, 20),
+      ('sw', -10, 90, 20, 20),
+      ('se', 90, 90, 20, 20),
+    ],
+  ),
+  (
+    mode: BrushMode.xy,
+    handleSize: 0,
+    selection: [0, 0, 100, 100],
+    rects: [
+      ('overlay', 0, 0, 100, 100),
+      ('selection', 0, 0, 100, 100),
+      ('n', 0, 0, 100, 0),
+      ('w', 0, 0, 0, 100),
+      ('e', 100, 0, 0, 100),
+      ('s', 0, 100, 100, 0),
+      ('nw', 0, 0, 0, 0),
+      ('ne', 100, 0, 0, 0),
+      ('sw', 0, 100, 0, 0),
+      ('se', 100, 100, 0, 0),
+    ],
+  ),
+  (
+    mode: BrushMode.xy,
+    handleSize: 10,
+    selection: [-30, 60, 40, 130],
+    rects: [
+      ('overlay', 0, 0, 100, 100),
+      ('selection', -30, 60, 70, 70),
+      ('n', -35, 55, 80, 10),
+      ('w', -35, 55, 10, 80),
+      ('e', 35, 55, 10, 80),
+      ('s', -35, 125, 80, 10),
+      ('nw', -35, 55, 10, 10),
+      ('ne', 35, 55, 10, 10),
+      ('sw', -35, 125, 10, 10),
+      ('se', 35, 125, 10, 10),
+    ],
+  ),
+  (
+    mode: BrushMode.x,
+    handleSize: 20,
+    selection: [0, 100],
+    rects: [
+      ('overlay', 0, 0, 100, 100),
+      ('selection', 0, 0, 100, 100),
+      ('w', -10, -10, 20, 120),
+      ('e', 90, -10, 20, 120),
+    ],
+  ),
+  (
+    mode: BrushMode.x,
+    handleSize: 10,
+    selection: [-20, 30],
+    rects: [
+      ('overlay', 0, 0, 100, 100),
+      ('selection', -20, 0, 50, 100),
+      ('w', -25, -5, 10, 110),
+      ('e', 25, -5, 10, 110),
+    ],
+  ),
+  (
+    mode: BrushMode.y,
+    handleSize: 10,
+    selection: [60, 115],
+    rects: [
+      ('overlay', 0, 0, 100, 100),
+      ('selection', 0, 60, 100, 55),
+      ('n', -5, 55, 110, 10),
+      ('s', -5, 110, 110, 10),
     ],
   ),
 ];

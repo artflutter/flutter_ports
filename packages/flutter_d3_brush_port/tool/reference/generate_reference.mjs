@@ -144,19 +144,22 @@ function run(trace) {
   return {steps, events, extent: extent.flat()};
 }
 
-// The hit regions: the rectangles of the selection and of each handle, in
-// document order, for a handleSize.
+// The hit regions: the rectangles of the overlay, of the selection and of
+// each handle, in document order, for a handleSize. The handles reach past
+// the extent at its borders, and a selection can lie outside it.
 const hits = [];
 for (const [mode, handleSize, selection] of [
   ['xy', 0, [[20,20],[80,80]]], ['xy', 6, [[20,20],[80,80]]], ['xy', 20, [[20,20],[80,80]]],
   ['xy', 20, [[40,40],[45,45]]], ['x', 20, [20,80]], ['y', 0, [20,80]], ['y', 20, [40,44]],
+  ['xy', 20, [[0,0],[100,100]]], ['xy', 0, [[0,0],[100,100]]], ['xy', 10, [[-30,60],[40,130]]],
+  ['x', 20, [0,100]], ['x', 10, [-20,30]], ['y', 10, [60,115]],
 ]) {
   const {window} = new JSDOM('<svg><g></g></svg>', {pretendToBeVisual: true});
   const group = select(window.document.querySelector('g'));
   const b = ({xy: brush, x: brushX, y: brushY}[mode])().extent([[0,0],[100,100]]).touchable(false).handleSize(handleSize);
   group.call(b).call(b.move, selection);
   const rects = [];
-  group.selectAll('.selection,.handle').each(function(d) {
+  group.selectAll('.overlay,.selection,.handle').each(function(d) {
     rects.push([d.type, ...['x', 'y', 'width', 'height'].map((a) => +this.getAttribute(a))]);
   });
   hits.push({mode, handleSize, selection: selection.flat(), rects});
@@ -183,8 +186,8 @@ for (const trace of traces) {
   output += `steps: [${steps.map(tuple).join(', ')}], events: [${events.map(tuple).join(', ')}]),\n`;
 }
 output += '];\n\n';
-output += '/// The selection and handle rectangles (type, x, y, width, height) that\n';
-output += '/// upstream draws, in document order.\n';
+output += '/// The overlay, selection and handle rectangles (type, x, y, width, height)\n';
+output += '/// that upstream draws, in document order, on the extent [0, 0, 100, 100].\n';
 output += 'typedef BrushHitReference = ({BrushMode mode, double handleSize, List<double> selection, List<(String, double, double, double, double)> rects});\n\n';
 output += 'const brushHitReferences = <BrushHitReference>[\n';
 for (const hit of hits) {

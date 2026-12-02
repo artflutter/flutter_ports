@@ -65,7 +65,8 @@ const {brush, brushX, brushSelection} = await import(pathToFileURL(path.join(roo
 
 // A step is [kind, ...]: ['move', selection, duration], ['advance', ms],
 // ['interrupt'] (d3-transition interrupt of the node), ['down', x, y, target],
-// ['pointer', x, y], ['up', x, y], ['throw', message] and ['selection'].
+// ['pointer', x, y], ['up', x, y], ['throw', message], ['selection'] and
+// ['cursor'] (the cursor of the overlay, which names the active handle).
 // A hook [type, n, step] runs the step in the listener of the nth event of
 // the type. A run with `diverges` names the row of doc/differences.md where
 // the port ends the lifecycle that upstream leaves open.
@@ -108,6 +109,16 @@ const runs = [
   {name: 'brush listener throws at the last tick', diverges: 'adapt-brush-transition', initial: box, steps: [['move', to, 100], ['advance', 200], ...gesture], hooks: [['brush', 6, ['throw', 'last']]]},
   {name: 'brush listener interrupts at the last tick', diverges: 'adapt-brush-transition', initial: box, steps: [['move', to, 100], ['advance', 200], ...gesture], hooks: [['brush', 6, ['interrupt']]]},
   {name: 'brush listener moves at once at the last tick', diverges: 'adapt-brush-transition', initial: box, steps: [['move', to, 100], ['advance', 200], ...gesture], hooks: [['brush', 6, ['move', far, 0]]]},
+  // Listeners that call the pointer handlers, clear or move during a gesture.
+  {name: 'end listener begins a gesture', initial: wide, steps: [['down', 80, 50, 'e'], ['pointer', 90, 50], ['up', 90, 50], ['cursor'], ['pointer', 60, 60], ['up', 60, 60], ['cursor']], hooks: [['end', 1, ['down', 50, 50, 'selection']]]},
+  {name: 'start listener clears', initial: wide, steps: [['down', 50, 50, 'selection'], ['pointer', 60, 60], ['up', 60, 60], ['selection']], hooks: [['start', 1, ['move', null, 0]]]},
+  {name: 'brush listener clears, then the same point', initial: wide, steps: [['down', 50, 50, 'selection'], ['pointer', 60, 60], ['pointer', 60, 60], ['selection'], ['up', 60, 60], ['selection']], hooks: [['brush', 1, ['move', null, 0]]]},
+  {name: 'brush listener clears, then back to the start', initial: wide, steps: [['down', 50, 50, 'selection'], ['pointer', 60, 60], ['pointer', 50, 50], ['selection'], ['up', 50, 50], ['selection']], hooks: [['brush', 1, ['move', null, 0]]]},
+  {name: 'brush listener clears twice', initial: wide, steps: [['down', 80, 50, 'e'], ['pointer', 90, 50], ['pointer', 95, 50], ['pointer', 85, 50], ['pointer', 90, 50], ['up', 90, 50], ['selection']], hooks: [['brush', 1, ['move', null, 0]], ['brush', 4, ['move', null, 0]]]},
+  {name: 'brush listener ends the gesture', initial: wide, steps: [['down', 50, 50, 'selection'], ['pointer', 60, 60], ['pointer', 70, 70], ['up', 70, 70], ['cursor']], hooks: [['brush', 1, ['up', 60, 60]]]},
+  {name: 'interrupt end listener moves at once at a handle down', initial: wide, steps: [['move', [[20, 20], [80, 40]], 100], ['advance', 40], ['down', 80, 30, 'e'], ['pointer', 90, 30], ['up', 90, 30], ['selection']], hooks: [['end', 1, ['move', [[0, 0], [50, 50]], 0]]]},
+  {name: 'interrupt end listener clears at a handle down', initial: wide, steps: [['move', [[20, 20], [80, 40]], 100], ['advance', 40], ['down', 80, 30, 'e'], ['pointer', 90, 30], ['up', 90, 30], ['selection']], hooks: [['end', 1, ['move', null, 0]]]},
+  {name: 'interrupt end listener begins a gesture', initial: wide, steps: [['move', [[20, 20], [80, 40]], 100], ['advance', 40], ['down', 80, 30, 'e'], ['cursor'], ['pointer', 90, 30], ['up', 90, 30], ['selection'], ...gesture], hooks: [['end', 1, ['down', 50, 30, 'selection']]]},
 ];
 
 const flat = (selection) => selection === null ? 'null' : JSON.stringify(selection.flat());
@@ -133,6 +144,7 @@ function run({mode = 'xy', initial, steps, hooks = []}) {
       window.dispatchEvent(new window.MouseEvent(kind === 'up' ? 'mouseup' : 'mousemove', {view: window, bubbles: true, clientX: step[1], clientY: step[2], buttons: 1}));
     } else if (kind === 'throw') throw new Error(step[1]);
     else if (kind === 'selection') log.push(`${time} selection ${flat(brushSelection(group.node()))}`);
+    else if (kind === 'cursor') log.push(`${time} cursor ${group.select('.overlay').attr('cursor')}`);
   };
   b.on('start.ref brush.ref end.ref', (event) => {
     log.push(`${time} ${event.type} ${flat(event.selection)} ${event.mode ?? '-'}`);
@@ -169,16 +181,18 @@ output += '// The lines of a log are the texts of the traces; they stay whole.\n
 output += '// ignore_for_file: lines_longer_than_80_chars\n';
 output += "import 'package:flutter_d3_brush_port/d3_brush.dart';\n\n";
 output += '/// A step: kind (move, advance, interrupt, down, pointer, up, selection,\n';
-output += '/// `throw <message>`), its numbers (the duration of a move, the milliseconds\n';
-output += '/// of an advance, the point of a pointer input) and the selection of a move.\n';
+output += '/// cursor, `throw <message>`), its numbers (the duration of a move, the\n';
+output += '/// milliseconds of an advance, the point of a pointer input) and the\n';
+output += '/// selection of a move.\n';
 output += 'typedef TransitionStep = (String, List<double>, List<double>?);\n\n';
 output += '/// A listener runs the step at the nth event of the type.\n';
 output += 'typedef TransitionHook = (String, int, TransitionStep);\n\n';
 output += '/// A run of brush.move on a d3-transition of the pinned sources, on the\n';
 output += '/// fake clock: each line is `<time> <type> <selection> <mode>` for an\n';
-output += '/// event, `<time> > <kind>` before a step, `<time> throw <message>` and\n';
-output += '/// `<time> selection <selection>`. The `diverges` of a run names the row of\n';
-output += '/// doc/differences.md where the port differs.\n';
+output += '/// event, `<time> > <kind>` before a step, `<time> throw <message>`,\n';
+output += '/// `<time> selection <selection>` and `<time> cursor <overlay cursor>`.\n';
+output += '/// The `diverges` of a run names the row of doc/differences.md where the\n';
+output += '/// port differs.\n';
 output += 'typedef TransitionReference = ({String name, BrushMode mode, List<double>? initial, List<TransitionStep> steps, List<TransitionHook> hooks, String? diverges, List<String> log});\n\n';
 output += 'const transitionReferences = <TransitionReference>[\n';
 for (const r of runs) {

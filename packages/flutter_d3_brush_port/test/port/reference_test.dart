@@ -93,12 +93,13 @@ void main() {
       )..handleSize = reference.handleSize;
       b.move(_selection(reference.mode, reference.selection));
       // The topmost rectangle at a point, as the DOM hit test of upstream
-      // picks it. The points avoid the edges of the rectangles.
-      for (var i = 0; i < 100; i++) {
-        for (var j = 0; j < 100; j++) {
+      // picks it, also outside the extent. The points avoid the edges of the
+      // rectangles.
+      for (var i = -40; i < 140; i++) {
+        for (var j = -40; j < 140; j++) {
           final x = i + 0.5;
           final y = j + 0.5;
-          var expected = 'overlay';
+          var expected = 'none';
           for (final (type, rx, ry, width, height) in reference.rects) {
             if (x > rx && x < rx + width && y > ry && y < ry + height) {
               expected = type;

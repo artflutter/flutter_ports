@@ -26,6 +26,17 @@ BrushSelection? _value(BrushMode mode, List<double>? flat) => flat == null
     ? BrushSelection2D(flat[0], flat[1], flat[2], flat[3])
     : BrushSelection1D(flat[0], flat[1]);
 
+// The cursor of the upstream overlay for the active handle of the port, out
+// of the Space mode.
+String _cursor(BrushBehavior b) => switch (b.activeHandle) {
+  BrushHandle.none || BrushHandle.overlay => 'crosshair',
+  BrushHandle.selection => 'move',
+  BrushHandle.n || BrushHandle.s => 'ns-resize',
+  BrushHandle.e || BrushHandle.w => 'ew-resize',
+  BrushHandle.nw || BrushHandle.se => 'nwse-resize',
+  BrushHandle.ne || BrushHandle.sw => 'nesw-resize',
+};
+
 final class const _HookError(final String message) implements Exception;
 
 // One run of a reference on a new fake clock: the lines of its log, then the
@@ -72,6 +83,8 @@ final class const _HookError(final String message) implements Exception;
           log.add(
             '${_number(clock.time)} selection ${_selection(b.selection)}',
           );
+        case ['cursor']:
+          log.add('${_number(clock.time)} cursor ${_cursor(b)}');
         case ['throw', final message]:
           throw _HookError(message);
       }

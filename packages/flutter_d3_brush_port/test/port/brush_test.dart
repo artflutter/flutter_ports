@@ -92,6 +92,54 @@ void main() {
     });
   }
 
+  // An SVG rect of zero width or height gets no pointer event, so brush.js
+  // has no handle with a handleSize of 0, also on the edges themselves.
+  test('a handleSize of 0 has no handle, also on an edge', () {
+    final b = configured()
+      ..handleSize = 0
+      ..move(const BrushSelection2D(20, 20, 80, 80));
+    for (final (x, y) in [(20.0, 50.0), (80.0, 50.0), (50.0, 20.0)]) {
+      expect(b.hitTest(x, y), BrushHandle.selection, reason: '($x, $y)');
+    }
+    expect(b.hitTest(20, 20), BrushHandle.selection);
+    expect(b.hitTest(19, 50), BrushHandle.overlay);
+    b.handlePointerDown(80, 50);
+    expect(b.activeHandle, BrushHandle.selection);
+  });
+
+  test('a rect of zero size gets no hit', () {
+    final b = configured()
+      ..handleSize = 0
+      ..move(const BrushSelection2D(20, 20, 20, 80));
+    expect(b.hitTest(20, 50), BrushHandle.overlay);
+    final flat = BrushBehavior(extent: const BrushExtent(0, 0, 100, 0));
+    expect(flat.hitTest(50, 0), BrushHandle.none);
+    expect(flat.handlePointerDown(50, 0), isFalse);
+  });
+
+  test('a handle on the extent border keeps its outer half', () {
+    final b = configured()..move(const BrushSelection2D(0, 0, 100, 100));
+    expect(b.hitTest(102.9, 50), BrushHandle.e);
+    expect(b.hitTest(103.1, 50), BrushHandle.none);
+    expect(b.hitTest(-3, -3), BrushHandle.nw);
+    b.handlePointerDown(102, 50);
+    expect(b.activeHandle, BrushHandle.e);
+    b.handlePointerMove(92, 50);
+    b.handlePointerUp();
+    expect(coordinates(b.selection), [0, 0, 90, 100]);
+  });
+
+  test('a selection outside the extent is hit there', () {
+    final b = configured()..move(const BrushSelection2D(-40, 20, 50, 80));
+    expect(b.hitTest(-20, 50), BrushHandle.selection);
+    b.handlePointerDown(-20, 50);
+    b.handlePointerMove(-10, 50);
+    b.handlePointerUp();
+    // The drag clamps its step as brush.js does: the lower bound wins, and
+    // the selection jumps inside. Probe: [[0,20],[90,80]].
+    expect(coordinates(b.selection), [0, 20, 90, 80]);
+  });
+
   test('corner flips both axes repeatedly', () {
     final b = configured()..move(const BrushSelection2D(20, 20, 80, 80));
     b.handlePointerDown(20, 20);

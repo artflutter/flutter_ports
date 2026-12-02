@@ -491,39 +491,59 @@ final class BrushBehavior({
     return count;
   }
 
-  /// Hit-tests handles before the selection, then the creation overlay.
+  // DIVERGES(d3-brush): adapt-brush-native, rect geometry, not a DOM hit test.
+  /// Hit-tests the rectangles that brush.js draws, the topmost first: the
+  /// handles, the selection, then the overlay of the extent.
+  ///
+  /// A handle reaches `handleSize / 2` past its selection edge, and the
+  /// handles and the selection can lie outside the extent, as upstream. A
+  /// rectangle with no width or height is hit nowhere, as an SVG rect of zero
+  /// size: a `handleSize` of 0 has no handles.
   BrushHandle hitTest(double x, double y) {
-    if (!x.isFinite ||
-        !y.isFinite ||
-        x < extent.x0 ||
-        x > extent.x1 ||
-        y < extent.y0 ||
-        y > extent.y1) {
-      return BrushHandle.none;
-    }
+    if (!x.isFinite || !y.isFinite) return BrushHandle.none;
     if (_present) {
       final h = handleSize / 2;
-      final w = mode != BrushMode.y && (x - _x0).abs() <= h;
-      final e = mode != BrushMode.y && (x - _x1).abs() <= h;
-      final n = mode != BrushMode.x && (y - _y0).abs() <= h;
-      final s = mode != BrushMode.x && (y - _y1).abs() <= h;
-      if (s && e) return BrushHandle.se;
-      if (s && w) return BrushHandle.sw;
-      if (n && e) return BrushHandle.ne;
-      if (n && w) return BrushHandle.nw;
-      if (x >= _x0 - h && x <= _x1 + h) {
-        if (s) return BrushHandle.s;
-        if (n) return BrushHandle.n;
-      }
-      if (y >= _y0 - h && y <= _y1 + h) {
-        if (e) return BrushHandle.e;
-        if (w) return BrushHandle.w;
-      }
-      if (x >= _x0 && x <= _x1 && y >= _y0 && y <= _y1) {
+      if (h > 0) {
+        // The handles and the selection lie in the selection grown by h.
+        if (x >= _x0 - h && x <= _x1 + h && y >= _y0 - h && y <= _y1 + h) {
+          final w = mode != BrushMode.y && (x - _x0).abs() <= h;
+          final e = mode != BrushMode.y && (x - _x1).abs() <= h;
+          final n = mode != BrushMode.x && (y - _y0).abs() <= h;
+          final s = mode != BrushMode.x && (y - _y1).abs() <= h;
+          // The order of the handles of brush.js, the last on top: n, w,
+          // e, s, nw, ne, sw, se.
+          if (s) {
+            if (e) return BrushHandle.se;
+            return w ? BrushHandle.sw : BrushHandle.s;
+          }
+          if (n) {
+            if (e) return BrushHandle.ne;
+            return w ? BrushHandle.nw : BrushHandle.n;
+          }
+          if (e) return BrushHandle.e;
+          if (w) return BrushHandle.w;
+          // The handles cover a selection of zero size, so this test needs
+          // no size check.
+          if (x >= _x0 && x <= _x1 && y >= _y0 && y <= _y1) {
+            return BrushHandle.selection;
+          }
+        }
+      } else if (x >= _x0 &&
+          x <= _x1 &&
+          y >= _y0 &&
+          y <= _y1 &&
+          _x0 < _x1 &&
+          _y0 < _y1) {
         return BrushHandle.selection;
       }
     }
-    return BrushHandle.overlay;
+    final extent = _extent;
+    if (x < extent.x0 || x > extent.x1 || y < extent.y0 || y > extent.y1) {
+      return BrushHandle.none;
+    }
+    return extent.x0 < extent.x1 && extent.y0 < extent.y1
+        ? BrushHandle.overlay
+        : BrushHandle.none;
   }
 
   bool _active = false;
@@ -545,6 +565,13 @@ final class BrushBehavior({
   double _d1 = 0;
   double _dx = 0;
   double _dy = 0;
+  // The selection of started() in brush.js: the selection at the start of the
+  // last move step that found one. A move step compares with it, and the
+  // Shift lock reads it, also after a listener clears the selection.
+  double _selW = 0;
+  double _selN = 0;
+  double _selE = 0;
+  double _selS = 0;
   double _currentX = 0;
   double _currentY = 0;
   int _sx = 0;
@@ -576,7 +603,20 @@ final class BrushBehavior({
     if (_active || !filter(input)) return false;
     var hit = hitTest(x, y);
     if (hit == BrushHandle.none) return false;
+    // brush.js reads the selection before its interrupt: a listener of the
+    // interrupt that moves the selection does not move the anchors.
+    var a = _x0;
+    var b = _y0;
+    var c = _x1;
+    var d = _y1;
     interrupt();
+    if (_active) {
+      // A listener of the interrupt began a gesture. As in brush.js, where
+      // the emitter of this gesture replaces its emitter, this gesture takes
+      // the pointer and that one never ends.
+      _active = false;
+      _owners--;
+    }
     _beforestart();
     _keys = keyModifiers;
     if (_keys && input.meta) hit = BrushHandle.overlay;
@@ -612,17 +652,16 @@ final class BrushBehavior({
     _shiftKey = input.shift;
     _spaceKey = false;
     if (hit == BrushHandle.overlay) {
-      _set(
-        mode == BrushMode.y ? extent.x0 : x,
-        mode == BrushMode.x ? extent.y0 : y,
-        mode == BrushMode.y ? extent.x1 : x,
-        mode == BrushMode.x ? extent.y1 : y,
-      );
+      a = mode == BrushMode.y ? extent.x0 : x;
+      b = mode == BrushMode.x ? extent.y0 : y;
+      c = mode == BrushMode.y ? extent.x1 : x;
+      d = mode == BrushMode.x ? extent.y1 : y;
+      _set(a, b, c, d);
     }
-    _a = _a1 = _x0;
-    _b = _b1 = _y0;
-    _c = _c1 = _x1;
-    _d = _d1 = _y1;
+    _a = _a1 = _selW = a;
+    _b = _b1 = _selN = b;
+    _c = _c1 = _selE = c;
+    _d = _d1 = _selS = d;
     _dx = 0;
     _dy = 0;
     _start(input, _gesture);
@@ -645,6 +684,12 @@ final class BrushBehavior({
   // pointer path: 7.35 to 6.95 ns per move in the AOT bench.
   @pragma('vm:prefer-inline')
   void _move(BrushInput? sourceEvent) {
+    if (_present) {
+      _selW = _x0;
+      _selN = _y0;
+      _selE = _x1;
+      _selS = _y1;
+    }
     var dx = _currentX - _px;
     var dy = _currentY - _py;
     var a = _a;
@@ -727,18 +772,18 @@ final class BrushBehavior({
       };
     }
     if (_lock == 1) {
-      a = _x0;
-      c = _x1;
+      a = _selW;
+      c = _selE;
     }
     if (_lock == 2) {
-      b = _y0;
-      d = _y1;
+      b = _selN;
+      d = _selS;
     }
     _a1 = a;
     _b1 = b;
     _c1 = c;
     _d1 = d;
-    if (a == _x0 && b == _y0 && c == _x1 && d == _y1) return;
+    if (a == _selW && b == _selN && c == _selE && d == _selS) return;
     _set(a, b, c, d);
     _emit(BrushEventType.brush, sourceEvent, _gesture);
   }
@@ -884,12 +929,13 @@ final class BrushBehavior({
   void handlePointerUp({BrushInput? sourceEvent}) {
     if (!_active) return;
     _active = false;
+    _handle = BrushHandle.none;
     if (_x0 == _x1 || _y0 == _y1) {
       _present = false;
       _snapshot = null;
     }
+    // An end listener can begin the next gesture.
     _end(sourceEvent, _gesture);
-    _handle = BrushHandle.none;
   }
 
   /// Cancels input ownership, preserving the last nonempty selection.
