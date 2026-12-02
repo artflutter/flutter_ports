@@ -62,11 +62,23 @@ Future<void> _compile(Directory build, String name, String source) async {
   ]);
 }
 
+/// The `check` of each case of each target: every target and both forms
+/// must compute the same results from the same inputs.
+final Map<String, Map<String, num>> _checks = {};
+
 Future<void> _cli(Directory dir) async {
   final build = Directory('${dir.path}/build')..createSync(recursive: true);
   Future<void> save(String target, String output) async {
     File('${dir.path}/$target.jsonl').writeAsStringSync(output);
-    print('$target: ${const LineSplitter().convert(output).length} cases');
+    final lines = const LineSplitter().convert(output);
+    for (final line in lines) {
+      final data = jsonDecode(line) as Map<String, Object?>;
+      (_checks[data['case']! as String] ??= {})[target] = data['check']! as num;
+      if (data['valid'] != true) {
+        print('$target ${data['case']}: a batch below the clock floor');
+      }
+    }
+    print('$target: ${lines.length} cases');
   }
 
   await save('node', await _run('node', ['tool/bench/brush_bench.mjs']));
@@ -95,6 +107,14 @@ Future<void> _cli(Directory dir) async {
       );
     await save('wasm-$name', await _run('node', [wasmRunner.path]));
   }
+  var agree = true;
+  for (final MapEntry(key: name, value: byTarget) in _checks.entries) {
+    if (byTarget.values.toSet().length > 1) {
+      stderr.writeln('The check of $name differs: $byTarget');
+      agree = false;
+    }
+  }
+  if (!agree) exit(1);
 }
 
 const String _page = '''
@@ -197,9 +217,12 @@ Future<void> _serve(Directory dir, HttpRequest request) async {
     'wasm' => 'application/wasm',
     _ => 'application/octet-stream',
   };
+  // A browser can give a cross-origin isolated page a finer clock.
   response.headers
     ..set('Content-Type', type)
-    ..set('Cache-Control', 'no-store');
+    ..set('Cache-Control', 'no-store')
+    ..set('Cross-Origin-Opener-Policy', 'same-origin')
+    ..set('Cross-Origin-Embedder-Policy', 'require-corp');
   await response.addStream(file.openRead());
   await response.close();
 }

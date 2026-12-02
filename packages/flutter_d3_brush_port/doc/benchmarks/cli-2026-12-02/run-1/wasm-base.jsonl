@@ -1,0 +1,5 @@
+{"case":"resize.pointer","ns":9.487152099609375,"min":9.071826934814453,"max":9.656548500061035,"check":62976.0,"calls":8192,"batchMs":79.584,"clockStepUs":1.0,"steps":76100,"valid":true,"sink":1}
+{"case":"resize.pointer.controller","ns":24.87945556640625,"min":24.26433563232422,"max":25.374889373779297,"check":62976.0,"calls":2048,"batchMs":52.176,"clockStepUs":1.0,"steps":50886,"valid":true,"sink":1}
+{"case":"resize.pointer.endOnly","ns":23.923158645629883,"min":23.284435272216797,"max":24.037599563598633,"check":62976.0,"calls":4096,"batchMs":100.341,"clockStepUs":1.0,"steps":97662,"valid":true,"sink":1}
+{"case":"hitTest.grid","ns":4.2667388916015625,"min":4.238426685333252,"max":4.319608211517334,"check":1384.0,"calls":16384,"batchMs":71.584,"clockStepUs":1.0,"steps":71109,"valid":true,"sink":1}
+{"case":"filter.random.2400","ns":3.3280436197916665,"min":3.2956441243489585,"max":3.4708658854166665,"check":856.0,"calls":8192,"batchMs":65.432,"clockStepUs":1.0,"steps":64795,"valid":true,"sink":1}

@@ -1,0 +1,3 @@
+{"case":"resize.pointer","ns":25.2649188041687,"min":24.99365806579593,"max":27.470707893371614,"check":62976,"calls":2048,"batchMs":52.984375,"clockStepUs":0.29199999999995896,"steps":179505,"valid":true,"sink":1}
+{"case":"hitTest.grid","ns":2.4625000953674316,"min":2.4061575531959507,"max":2.480847120285035,"check":1384,"calls":32768,"batchMs":82.627792,"clockStepUs":0.29199999999995896,"steps":276497,"valid":true,"sink":1}
+{"case":"filter.random.2400","ns":2.0486428833007877,"min":2.0274088033040334,"max":2.0766470082600925,"check":856,"calls":16384,"batchMs":80.55591600000025,"clockStepUs":0.29199999999995896,"steps":273016,"valid":true,"sink":1}

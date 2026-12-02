@@ -1,11 +1,19 @@
 # Brush performance
 
-Measured 2026-12-01 with Flutter 3.50.0-0.4.pre / Dart 3.14.0-315.3.beta.
-Native targets: macOS 27 arm64 and Pixel 8a Android 17. Browser versions and full
-raw benchmark summaries are in `benchmarks/*.json`; Node reference engine is
-v24.22.1 darwin-arm64. iPhone target is iOS 27.3.
+Two sets of figures, with Flutter 3.50.0-0.4.pre / Dart 3.14.0-315.3.beta:
 
-## Method and baseline
+- 2026-12-02, the command-line matrix with the method below: macOS 27 arm64
+  Dart AOT, and dart2js, dart2wasm and the JavaScript kernels in Node.js
+  v24.22.1 darwin-arm64. Two runs; the raw lines are in
+  `benchmarks/cli-2026-12-02/run-1/` and `run-2/`. They measure the package at
+  commit 145a75c3, before the changes of the sections from
+  [Event gate](#event-gate) on, which have their own figures.
+- 2026-12-01, browsers and devices with the old method, not run again: see
+  the last benchmark section. The old command-line figures of that day
+  (`benchmarks/aot-*.jsonl`, `js-*.jsonl`, `wasm-*.jsonl` and `node.jsonl`)
+  are replaced by the 2026-12-02 runs.
+
+## Forms
 
 Before implementation optimization, a nested-list resize microbenchmark on
 Dart 3.13.7 ran
@@ -18,59 +26,152 @@ eager immutable snapshots and an allocating selected-index filtering pass in
 `test/support/baseline`. The optimized form keeps lazy snapshots, scalar double
 bounds and a single unboxed filtering pass. Twins exercise 200 randomized inputs.
 
-`tool/bench/run_bench.dart cli|web|native <output-directory>` builds the matrix.
-Each workload warms for 150 ms, calibrates batches to approximately 16 ms,
-and records nine batches; tables show the median, with ranges below. JS is
-dart2js `-O4`, Wasm is `-O2`, native apps use `--release`. The resize and hit-test
-workloads perform 1,024 operations per call. Filtering scans 2,400 points; its
-normalized values are nanoseconds **per point**, not per whole buffer.
+## Workloads
 
-The baseline and optimized variants receive identical coordinate sequences and
-consume checksums. No event listeners are installed in these arithmetic tests.
-Snapshot/event delivery intentionally allocates immutable values when observed.
+Each workload has its own brush with the selection (20, 20, 80, 80) in the
+extent (0, 0, 100, 100), and both forms get the same inputs.
+
 The overlay painter retains its Paint objects and draws rectangles with
 `drawRect` ([Overlay painting](#overlay-painting)).
 
-These are local measurements, not universal throughput guarantees. Some runs
-overlapped builds on this shared development machine; large min/max spreads,
-especially desktop Firefox, should not be interpreted as algorithmic changes.
-Hit testing uses the same scalar comparisons in both forms and has no claimed
-speedup. Browser compile/runtime costs are excluded from timed batches.
+| Workload | What it measures |
+|---|---|
+| `resize.pointer` | 1,024 `handlePointerMove` calls on the south-east handle of a brush with no listener. x and y step from 30 to 93, then start again at 30, so each move changes the selection. With no listener, `_emit` returns at once: no snapshot, no event, no dispatch. |
+| `resize.pointer.controller` | The same moves with the listener set that `D3BrushController` installed before it became a change listener of the behavior (`start.flutter brush.flutter end.flutter`), the path of an app with start, brush and end listeners, and a listener that counts. Each move builds the snapshot and a `BrushEvent` and dispatches it. |
+| `resize.pointer.endOnly` | The same moves with one `end` listener. At commit 145a75c3, each move still built the snapshot and the event, and the dispatch found no `brush` listener; since the [event gate](#event-gate), a move builds neither. |
+| `hitTest.grid` | 1,024 `hitTest` calls on a 32 × 32 grid from -10 to 110.125 on both axes: outside the extent, the overlay, the selection and the eight handles. |
+| `filter.random.2400` | One `filterInto` call over 2,400 points with random coordinates in [0, 100) (a 32-bit linear congruential generator, seed 42); 856 points are selected. The figures are nanoseconds per point. |
 
-## Summary
+None of the workloads has the rest of the Flutter path: `D3BrushView` also
+makes a `BrushInput` for each pointer move when the behavior has an event
+listener ([Pointer move feed of the Flutter view](#pointer-move-feed-of-the-flutter-view)),
+and the gesture arena, `notifyListeners` and the frame come on top.
 
-| Runtime | Resize baseline → optimized (ns) | Hit test baseline → optimized (ns) | Filter baseline → optimized (ns/point) |
-|---|---:|---:|---:|
-| macOS Dart AOT | 9.60 → 6.61 | 7.06 → 7.11 | 2.73 → 1.41 |
-| Node dart2js | 10.89 → 7.74 | 3.67 → 3.62 | 2.38 → 1.77 |
-| Node dart2wasm | 9.33 → 5.31 | 6.13 → 5.82 | 2.12 → 1.66 |
-| macOS Flutter release | 13.59 → 9.30 | 10.54 → 10.90 | 3.76 → 1.95 |
-| Pixel 8a Flutter release | 14.98 → 9.05 | 9.11 → 9.20 | 2.94 → 1.64 |
-| iPhone Flutter release | 6.60 → 4.78 | 4.91 → 4.89 | 1.71 → 0.94 |
-| Chrome desktop js | 11.75 → 8.20 | 3.83 → 3.70 | 2.25 → 2.27 |
-| Chrome desktop wasm | 10.65 → 6.68 | 6.63 → 6.30 | 2.71 → 1.52 |
-| Firefox desktop js | 157.51 → 43.86 | 27.90 → 27.67 | 15.67 → 7.72 |
-| Firefox desktop wasm | 260.42 → 53.99 | 51.40 → 36.54 | 8.10 → 6.54 |
-| Safari desktop js | 15.65 → 11.59 | 8.16 → 8.14 | 1.39 → 1.86 |
-| Safari desktop wasm | 6.78 → 4.85 | 5.42 → 5.31 | 2.13 → 2.03 |
-| Chrome Android js | 24.41 → 18.72 | 14.07 → 13.99 | 4.59 → 3.97 |
-| Chrome Android wasm | 13.45 → 7.47 | 9.13 → 9.04 | 3.10 → 1.89 |
-| Firefox Android js | 34.39 → 19.88 | 16.82 → 15.96 | 3.18 → 3.02 |
-| Firefox Android wasm | 14.00 → 10.45 | 13.13 → 12.46 | 3.94 → 2.54 |
+## Method
 
-## Full paired measurements
+`tool/bench/run_bench.dart cli|web|native <output-directory>` builds the
+matrix. JS is dart2js `-O4`, Wasm is `-O2`, native apps use `--release`. The
+runner (`bench_runner.dart`, and the same rules in `brush_bench.mjs`):
+
+1. measures the step of the clock: the median of five full steps of
+   `Stopwatch.elapsedTicks` (`performance.now()` in the JavaScript kernels);
+2. records the result of the first call as `check`;
+3. warms each workload for 300 ms;
+4. doubles the batch from one call until one timed batch lasts at least 50 ms
+   and 200 clock steps, so one step is at most 0.5 % of a batch;
+5. times nine batches and reports the median, min and max per operation, the
+   batch size, the clock step, `steps` (the shortest batch in clock steps) and
+   `valid`, false when a batch lasted fewer than 100 clock steps.
+
+The `cli` mode fails when a workload gives another `check` on another target
+or in the other form, so the JavaScript kernels and both Dart forms compute
+the same results. In the 2026-12-02 runs, each line is valid; the clock steps
+were 0.042 µs (AOT), 1 to 2 µs (dart2js and dart2wasm in Node.js) and
+0.25 to 0.29 µs (`performance.now()` in Node.js). The two forms run in
+separate processes, the baseline first. The `web` mode serves its pages with
+`Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy`, for a browser
+that gives a finer clock to a cross-origin isolated page; no browser run has
+used it yet. The floor of 200 clock steps holds with any clock.
+
+## Results, 2026-12-02 command line
+
+Median nanoseconds per operation (per point for the filter), run 1 / run 2.
+
+| Runtime | Workload | Baseline | Optimized | Speedup |
+|---|---|---:|---:|---:|
+| macOS Dart AOT | resize.pointer | 10.63 / 10.37 | 6.68 / 6.62 | 1.59× / 1.57× |
+| macOS Dart AOT | resize.pointer.controller | 28.50 / 28.04 | 27.30 / 27.08 | 1.04× / 1.04× |
+| macOS Dart AOT | resize.pointer.endOnly | 22.56 / 23.39 | 22.44 / 22.45 | 1.01× / 1.04× |
+| macOS Dart AOT | hitTest.grid | 5.36 / 5.65 | 5.43 / 5.47 | 0.99× / 1.03× |
+| macOS Dart AOT | filter.random.2400 | 4.50 / 4.42 | 1.84 / 1.85 | 2.44× / 2.40× |
+| Node dart2js | resize.pointer | 11.86 / 11.37 | 8.33 / 8.34 | 1.42× / 1.36× |
+| Node dart2js | resize.pointer.controller | 21.43 / 20.03 | 22.55 / 22.35 | 0.95× / 0.90× |
+| Node dart2js | resize.pointer.endOnly | 18.18 / 18.24 | 18.85 / 18.74 | 0.96× / 0.97× |
+| Node dart2js | hitTest.grid | 3.34 / 3.36 | 3.38 / 3.32 | 0.99× / 1.01× |
+| Node dart2js | filter.random.2400 | 3.63 / 3.74 | 2.45 / 2.44 | 1.48× / 1.53× |
+| Node dart2wasm | resize.pointer | 9.49 / 9.28 | 5.05 / 5.09 | 1.88× / 1.82× |
+| Node dart2wasm | resize.pointer.controller | 24.88 / 25.82 | 27.25 / 27.71 | 0.91× / 0.93× |
+| Node dart2wasm | resize.pointer.endOnly | 23.92 / 24.80 | 26.49 / 27.21 | 0.90× / 0.91× |
+| Node dart2wasm | hitTest.grid | 4.27 / 4.30 | 4.25 / 4.33 | 1.00× / 0.99× |
+| Node dart2wasm | filter.random.2400 | 3.33 / 3.37 | 2.02 / 2.01 | 1.65× / 1.68× |
+
+What the figures show:
+
+- Resize without listeners: the optimized form is 1.57× to 1.59× faster on
+  AOT, 1.36× to 1.42× on dart2js and 1.82× to 1.88× on dart2wasm. This holds
+  only for a brush with no listener.
+- Resize with start, brush and end listeners, the listeners of
+  `D3BrushController` at commit 145a75c3 (it is now a change listener of the
+  behavior and builds no event, see
+  [Pointer move feed of the Flutter view](#pointer-move-feed-of-the-flutter-view)):
+  each move makes a `BrushEvent` that holds the selection, so both forms make
+  a snapshot at each move. The optimized form is 1.04× faster on AOT and slower
+  on dart2js (0.90× to 0.95×) and dart2wasm (0.91× to 0.93×). One binary of
+  both forms in the order baseline, optimized, optimized, baseline gave on
+  dart2js 20.08 / 20.07 ns against 22.87 / 23.77 ns (16 % slower on the mean),
+  and on dart2wasm 25.57 / 24.45 ns against 25.58 / 26.08 ns (3 % slower on
+  the mean). An `end` listener alone gave the same picture before the
+  [event gate](#event-gate).
+- Hit testing: both forms run the same comparisons; no difference.
+- Filtering: the baseline collects the selected indexes in a growable list
+  and then writes the mask; the optimized form writes the mask in one pass.
+  On random points it is 2.40× to 2.44× faster on AOT, 1.48× to 1.53× on
+  dart2js and 1.65× to 1.68× on dart2wasm.
+
+## JavaScript kernels
+
+`tool/bench/brush_bench.mjs` runs three kernels with the inputs and the timing
+rules above. None is an end-to-end upstream brush.
+
+- `resize.pointer` is the `move()` arithmetic of d3-brush v3.0.0
+  `src/brush.js` (lines 432-490) for one mouse pointer on the se handle. It
+  makes a new selection array at each move, as upstream does. It leaves out
+  `redraw()` (SVG attribute writes) and the emit, which upstream runs at each
+  move with or without listeners. It compares with the Dart `resize.pointer`
+  (no listener) as arithmetic only.
+- `hitTest.grid` and `filter.random.2400` are JavaScript transcriptions of
+  `BrushBehavior.hitTest` and `BrushBehavior.filterInto` of the port at commit
+  145a75c3; on these inputs the later forms give the same `check`.
+  Upstream has neither: the browser hit-tests the SVG rects of the brush, and
+  d3-brush has no batch filter. They compare V8 with the Dart compilers on the
+  same arithmetic, not the port with upstream.
+
+Behavioral parity is a separate test: it runs the pinned modules in jsdom
+(`tool/reference/generate_reference.mjs`).
+
+| Node.js v24.22.1 kernel | Run 1 median [min, max] ns | Run 2 median [min, max] ns |
+|---|---:|---:|
+| resize.pointer | 25.26 [24.99, 27.47] | 25.72 [24.89, 27.73] |
+| hitTest.grid | 2.46 [2.41, 2.48] | 2.47 [2.44, 2.51] |
+| filter.random.2400 | 2.05 [2.03, 2.08] | 2.03 [2.01, 2.06] |
+
+The kernels of 2026-12-01 did other work (a one-axis, four-region hit test
+and two clamps for a resize); their figures are dropped. The browser files
+`benchmarks/*-upstream.json` hold those old kernels.
+
+## Browsers and devices, 2026-12-01 run (old method)
+
+These rows were not run again. They used the old suite and runner:
+
+- `resize.pointer` with no listener, with x and y from 30 to 129 on a
+  100 × 100 extent, so 29 of each 100 moves left the selection unchanged and
+  returned early;
+- `hitTest` on the diagonal x = y, 0 to 119;
+- `filter.2400` on periodic coordinates (`i * 37 % 101`), which a branch
+  predictor partly learns: with the selection of that suite (20, 20, 53, 53),
+  the optimized AOT filter cost 1.35 to 1.38 ns per point on these and 1.56
+  to 1.57 ns on random points (one binary, two rounds);
+- 150 ms of warm-up and batches sized from the warm-up average to about 16 ms,
+  with no check of the clock step, and pages without cross-origin isolation.
+
+None of the rows has a listener: the resize speedups below are the
+no-listener case, not the Flutter path (see the 2026-12-02 results). Median
+[min, max] ns per operation (per point for the filter).
+
+Native release apps and Chrome:
 
 | Runtime | Case | Baseline median [min, max] ns | Optimized median [min, max] ns | Speedup |
 |---|---|---:|---:|---:|
-| macOS Dart AOT | resize.pointer | 9.60 [9.40, 10.08] | 6.61 [6.54, 6.79] | 1.45× |
-| macOS Dart AOT | hitTest | 7.06 [6.95, 7.37] | 7.11 [6.93, 7.27] | 0.99× |
-| macOS Dart AOT | filter.2400 | 2.73 [2.68, 2.83] | 1.41 [1.37, 1.45] | 1.94× |
-| Node dart2js | resize.pointer | 10.89 [10.66, 11.08] | 7.74 [7.61, 8.11] | 1.41× |
-| Node dart2js | hitTest | 3.67 [3.66, 4.07] | 3.62 [3.57, 3.82] | 1.01× |
-| Node dart2js | filter.2400 | 2.38 [2.33, 2.58] | 1.77 [1.73, 1.84] | 1.34× |
-| Node dart2wasm | resize.pointer | 9.33 [8.81, 10.06] | 5.31 [5.21, 5.35] | 1.76× |
-| Node dart2wasm | hitTest | 6.13 [6.03, 6.25] | 5.82 [5.76, 5.92] | 1.05× |
-| Node dart2wasm | filter.2400 | 2.12 [2.00, 3.84] | 1.66 [1.63, 2.24] | 1.28× |
 | macOS Flutter release | resize.pointer | 13.59 [12.53, 15.03] | 9.30 [8.96, 9.90] | 1.46× |
 | macOS Flutter release | hitTest | 10.54 [10.02, 14.32] | 10.90 [9.63, 31.37] | 0.97× |
 | macOS Flutter release | filter.2400 | 3.76 [3.61, 3.88] | 1.95 [1.89, 2.11] | 1.93× |
@@ -86,6 +187,21 @@ speedup. Browser compile/runtime costs are excluded from timed batches.
 | Chrome desktop wasm | resize.pointer | 10.65 [10.08, 10.79] | 6.68 [6.63, 6.72] | 1.59× |
 | Chrome desktop wasm | hitTest | 6.63 [6.58, 6.91] | 6.30 [6.22, 6.39] | 1.05× |
 | Chrome desktop wasm | filter.2400 | 2.71 [2.56, 3.32] | 1.52 [1.50, 1.52] | 1.78× |
+| Chrome Android js | resize.pointer | 24.41 [24.24, 24.93] | 18.72 [18.37, 18.85] | 1.30× |
+| Chrome Android js | hitTest | 14.07 [13.96, 14.07] | 13.99 [13.90, 14.08] | 1.01× |
+| Chrome Android js | filter.2400 | 4.59 [4.56, 4.76] | 3.97 [3.92, 4.03] | 1.15× |
+| Chrome Android wasm | resize.pointer | 13.45 [13.13, 14.11] | 7.47 [7.31, 15.85] | 1.80× |
+| Chrome Android wasm | hitTest | 9.13 [8.95, 9.31] | 9.04 [8.93, 9.16] | 1.01× |
+| Chrome Android wasm | filter.2400 | 3.10 [3.08, 3.12] | 1.89 [1.88, 1.94] | 1.64× |
+
+Safari and Firefox: the clocks of these pages were coarse. In most rows the
+median, min and max fall on whole clock steps, 5 to 19 steps a batch (for
+example 7 / 7 / 8 steps in the Safari js baseline filter), so one step is 5 %
+to 20 % of a batch. Two Firefox desktop rows have a batch timed at 0
+(min 0.00). Do not read these rows as the speed of the code:
+
+| Runtime | Case | Baseline median [min, max] ns | Optimized median [min, max] ns | Speedup |
+|---|---|---:|---:|---:|
 | Firefox desktop js | resize.pointer | 157.51 [63.00, 598.54] | 43.86 [32.32, 152.37] | 3.59× |
 | Firefox desktop js | hitTest | 27.90 [21.46, 150.24] | 27.67 [24.41, 681.97] | 1.01× |
 | Firefox desktop js | filter.2400 | 15.67 [5.39, 46.02] | 7.72 [0.00, 15.43] | 2.03× |
@@ -98,18 +214,15 @@ speedup. Browser compile/runtime costs are excluded from timed batches.
 | Safari desktop wasm | resize.pointer | 6.78 [6.26, 9.39] | 4.85 [4.53, 5.17] | 1.40× |
 | Safari desktop wasm | hitTest | 5.42 [5.42, 6.50] | 5.31 [4.93, 6.06] | 1.02× |
 | Safari desktop wasm | filter.2400 | 2.13 [1.98, 2.28] | 2.03 [1.90, 2.41] | 1.05× |
-| Chrome Android js | resize.pointer | 24.41 [24.24, 24.93] | 18.72 [18.37, 18.85] | 1.30× |
-| Chrome Android js | hitTest | 14.07 [13.96, 14.07] | 13.99 [13.90, 14.08] | 1.01× |
-| Chrome Android js | filter.2400 | 4.59 [4.56, 4.76] | 3.97 [3.92, 4.03] | 1.15× |
-| Chrome Android wasm | resize.pointer | 13.45 [13.13, 14.11] | 7.47 [7.31, 15.85] | 1.80× |
-| Chrome Android wasm | hitTest | 9.13 [8.95, 9.31] | 9.04 [8.93, 9.16] | 1.01× |
-| Chrome Android wasm | filter.2400 | 3.10 [3.08, 3.12] | 1.89 [1.88, 1.94] | 1.64× |
 | Firefox Android js | resize.pointer | 34.39 [32.09, 36.68] | 19.88 [18.55, 19.88] | 1.73× |
 | Firefox Android js | hitTest | 16.82 [14.72, 17.87] | 15.96 [14.89, 17.02] | 1.05× |
 | Firefox Android js | filter.2400 | 3.18 [2.97, 3.39] | 3.02 [2.82, 3.23] | 1.05× |
 | Firefox Android wasm | resize.pointer | 14.00 [12.14, 16.81] | 10.45 [9.75, 11.14] | 1.34× |
 | Firefox Android wasm | hitTest | 13.13 [11.49, 13.13] | 12.46 [10.90, 12.46] | 1.05× |
 | Firefox Android wasm | filter.2400 | 3.94 [3.66, 4.22] | 2.54 [2.54, 2.71] | 1.55× |
+
+Browser versions and the raw lines are in `benchmarks/*.json`; the iPhone ran
+iOS 27.3, the Pixel 8a Android 17.
 
 ## Event gate
 
@@ -230,12 +343,13 @@ the count. The earlier form tested the presence and the mode at each point and
 read each coordinate twice. The masks and the counts are the same
 (`test/port/faster_forms_test.dart`).
 
-The suite case `filter.2400` scans points with a period of 101, which the
-branch predictor learns: the earlier loop took 1.46 and 1.50 ns per point on
-them with Dart AOT, and 1.71 and 1.67 ns on random points; with dart2wasm,
-2.05 and 2.00 ns against 2.18 and 2.22 ns. The case `filter.2400.random` scans
-2,400 seeded Park-Miller points in [0, 100), the same doubles in each runtime
-and in `brush_bench.mjs`.
+The suite case `filter.2400` of that time scanned points with a period of
+101, which the branch predictor learns: the earlier loop took 1.46 and 1.50 ns
+per point on them with Dart AOT, and 1.71 and 1.67 ns on random points; with
+dart2wasm, 2.05 and 2.00 ns against 2.18 and 2.22 ns. The figures below come
+from a case of 2,400 seeded Park-Miller points in [0, 100), the same doubles
+in each runtime and in `brush_bench.mjs`. The suite now has
+`filter.random.2400` in place of both cases ([Workloads](#workloads)).
 
 Measured 2026-12-03 on macOS 27 arm64 with these random points and the
 selection of the suite at its filter case, [20, 20, 53, 53] ([20, 53] for an
@@ -272,8 +386,9 @@ in both directions. A test with `&` on four 0 or 1 values in place of `&&` was
 slower with Dart AOT. In the same JavaScriptCore shell, the frozen baseline
 took 3.72 and 3.67 ns per point in xy mode: the Safari desktop row of the
 summary, where the baseline was faster, does not repeat there. Safari itself
-was not run again. The filter columns of the tables above are the earlier loop
-on the periodic points.
+was not run again. The filter rows of the tables above are the earlier loop:
+on random points in the 2026-12-02 table, on the periodic points in the
+2026-12-01 tables.
 
 ## Pointer move feed of the Flutter view
 
@@ -335,30 +450,15 @@ the Metal adapter of the GPU. Two rounds give a weak interval: read these as a
 direction. The probe source is outside the package
 (`.handover/d3-brush-review-2026-12-02/probes/fix/u3-painter-style/`).
 
-## JavaScript reference comparison
-
-The Node benchmark contains extracted brush.js resize arithmetic and equivalent
-point-containment/hit-region arithmetic. d3-brush has no batch filter API. These
-kernels exclude SVG redraw, DOM event routing and Dispatch overhead; their speed
-is not an end-to-end upstream brush comparison. Behavioral parity separately
-executes the actual pinned modules in jsdom (`tool/reference/generate_reference.mjs`).
-
-| Node.js v24.22.1 kernel | Median ns | Min ns | Max ns |
-|---|---:|---:|---:|
-| resize.pointer | 10.63 | 10.39 | 10.88 |
-| hitTest | 1.47 | 1.42 | 1.50 |
-| filter.2400 | 2.37 | 2.27 | 2.39 |
-
-Equivalent JavaScript kernels were also run in each desktop and mobile browser;
-raw results are the `*-upstream.json` files. They are labeled kernels because
-calling them complete upstream SVG brush benchmarks would be misleading.
-
 ## Demo frame timing
 
 `apps/d3_demo/tool/profile_brush.dart` drives every brush of the demo page
 through the brush state machine for 660 frames: since 2026-12-02 the scatter
 brush and the x brush of the overview, before that one brush shared by both
-plots. The first 60 frames warm caches. Both charts have 2,400 points. A frame
+plots. It calls `handlePointerMove` on the behavior of each
+`D3BrushController` of the page from a frame callback: the change listener of
+the controller runs, but no pointer event passes through `D3BrushView`. The
+first 60 frames warm caches. Both charts have 2,400 points. A frame
 is over budget when either Flutter build or raster duration exceeds the budget.
 This excludes OS compositor and input-device latency, and does not guarantee
 every possible interaction is jank-free. Captured frames vary slightly because
@@ -405,9 +505,10 @@ of a frame hides the point work, so no frame-time gain is claimed.
 
 ## Reproduction
 
-Run the benchmark driver from `packages/flutter_d3_brush_port`. The `web` mode
-serves port 8787; visit `http://localhost:8787/?label=<browser>` and the page
-runs baseline, optimized and JavaScript kernel legs. Android uses
+Run the benchmark driver from `packages/flutter_d3_brush_port`. The `cli` mode
+writes one `.jsonl` file for each target and stops when the checks differ.
+The `web` mode serves port 8787; visit `http://localhost:8787/?label=<browser>`
+and the page runs baseline, optimized and JavaScript kernel legs. Android uses
 `adb reverse tcp:8787 tcp:8787`. The `native` mode prepares a temporary Flutter
 app; run `flutter run --release -d <device>` there. For profiling, run the demo
 entry above in profile mode on a device. No shell files are required.
