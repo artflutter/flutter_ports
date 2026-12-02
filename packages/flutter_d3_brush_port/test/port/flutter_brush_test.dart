@@ -35,6 +35,30 @@ Widget _inList(D3BrushController controller, {GestureTapCallback? secondary}) {
 double _scrolled(WidgetTester tester) =>
     tester.state<ScrollableState>(find.byType(Scrollable)).position.pixels;
 
+/// A 100 x 100 view over a 100 x 100 extent.
+Widget _square(D3BrushController controller, {Key? key}) => SizedBox(
+  key: key,
+  width: 100,
+  height: 100,
+  child: D3BrushView(controller: controller, child: const SizedBox.expand()),
+);
+
+D3BrushController _controller() => D3BrushController(
+  behavior: brush()..extent = const BrushExtent(0, 0, 100, 100),
+);
+
+/// Records the key downs that reach a parent of [child].
+Widget _keysOf(List<LogicalKeyboardKey> keys, Widget child) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: Focus(
+    onKeyEvent: (_, event) {
+      if (event is KeyDownEvent) keys.add(event.logicalKey);
+      return KeyEventResult.ignored;
+    },
+    child: child,
+  ),
+);
+
 void main() {
   group('gesture arena', () {
     testWidgets('a touch outside the extent scrolls the parent list', (
@@ -526,6 +550,222 @@ void main() {
     expect(events.map((e) => e.sourceEvent), everyElement(isNotNull));
     await tester.pumpWidget(const SizedBox());
     controller.dispose();
+  });
+
+  group('views that share a controller', () {
+    testWidgets('removing an idle view keeps the gesture of another view', (
+      tester,
+    ) async {
+      final controller = _controller();
+      final ends = <BrushEvent>[];
+      controller.behavior.on('end.test', ends.add);
+      final showSecond = ValueNotifier(true);
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: ValueListenableBuilder<bool>(
+            valueListenable: showSecond,
+            builder: (_, show, _) => Row(
+              children: [
+                _square(controller, key: const ValueKey('a')),
+                if (show) _square(controller, key: const ValueKey('b')),
+              ],
+            ),
+          ),
+        ),
+      );
+      final origin = tester.getTopLeft(find.byKey(const ValueKey('a')));
+      final gesture = await tester.startGesture(origin + const Offset(10, 10));
+      await gesture.moveTo(origin + const Offset(40, 40));
+      showSecond.value = false;
+      await tester.pump();
+      expect(controller.behavior.isActive, isTrue);
+      expect(ends, isEmpty);
+      await gesture.moveTo(origin + const Offset(80, 80));
+      expect(controller.behavior.x1, 80);
+      await gesture.up();
+      expect(ends, hasLength(1));
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+      showSecond.dispose();
+    });
+
+    testWidgets('a new controller on an idle view keeps the other gesture', (
+      tester,
+    ) async {
+      final controller = _controller();
+      final other = _controller();
+      final swapped = ValueNotifier(false);
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: ValueListenableBuilder<bool>(
+            valueListenable: swapped,
+            builder: (_, swap, _) => Row(
+              children: [
+                _square(controller, key: const ValueKey('a')),
+                _square(swap ? other : controller, key: const ValueKey('b')),
+              ],
+            ),
+          ),
+        ),
+      );
+      final origin = tester.getTopLeft(find.byKey(const ValueKey('a')));
+      final gesture = await tester.startGesture(origin + const Offset(10, 10));
+      await gesture.moveTo(origin + const Offset(40, 40));
+      swapped.value = true;
+      await tester.pump();
+      expect(controller.behavior.isActive, isTrue);
+      await gesture.moveTo(origin + const Offset(70, 70));
+      expect(controller.behavior.x1, 70);
+      await gesture.up();
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+      other.dispose();
+      swapped.dispose();
+    });
+  });
+
+  testWidgets('keys during a gesture change only the modifiers', (
+    tester,
+  ) async {
+    final controller = _controller();
+    final parentKeys = <LogicalKeyboardKey>[];
+    await tester.pumpWidget(
+      _keysOf(parentKeys, Center(child: _square(controller))),
+    );
+    final origin = tester.getTopLeft(find.byType(D3BrushView));
+    final gesture = await tester.startGesture(
+      origin + const Offset(10, 10),
+      kind: PointerDeviceKind.mouse,
+    );
+    await gesture.moveTo(origin + const Offset(50, 50));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    expect(controller.behavior.isActive, isTrue);
+    expect(
+      [controller.behavior.x0, controller.behavior.x1],
+      [10, 50],
+      reason: 'no clear and no nudge during a gesture',
+    );
+    expect(parentKeys, [
+      LogicalKeyboardKey.escape,
+      LogicalKeyboardKey.arrowRight,
+      LogicalKeyboardKey.delete,
+    ]);
+    await gesture.moveTo(origin + const Offset(60, 60));
+    await gesture.up();
+    final selection = controller.value! as BrushSelection2D;
+    expect(
+      [selection.x0, selection.y0, selection.x1, selection.y1],
+      [10, 10, 60, 60],
+    );
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
+  });
+
+  testWidgets('with no selection the keys pass on; Backspace clears', (
+    tester,
+  ) async {
+    final controller = _controller();
+    final parentKeys = <LogicalKeyboardKey>[];
+    await tester.pumpWidget(
+      _keysOf(parentKeys, Center(child: _square(controller))),
+    );
+    await tester.tap(find.byType(D3BrushView));
+    await tester.pump();
+    expect(controller.value, isNull);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    expect(parentKeys, [
+      LogicalKeyboardKey.arrowDown,
+      LogicalKeyboardKey.escape,
+    ]);
+    controller.move(const BrushSelection2D(10, 10, 50, 50));
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    expect(controller.value, isNull);
+    expect(parentKeys, hasLength(2));
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
+  });
+
+  testWidgets('modifiers act during a gesture with no focus', (tester) async {
+    final controller = _controller();
+    final events = <BrushEvent>[];
+    controller.behavior.on('brush.test', events.add);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(child: ExcludeFocus(child: _square(controller))),
+      ),
+    );
+    final origin = tester.getTopLeft(find.byType(D3BrushView));
+    final gesture = await tester.startGesture(
+      origin + const Offset(10, 10),
+      kind: PointerDeviceKind.mouse,
+    );
+    await gesture.moveTo(origin + const Offset(50, 50));
+    final handled = await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
+    await gesture.moveTo(origin + const Offset(60, 60));
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+    await gesture.up();
+    expect(handled, isTrue, reason: 'as upstream noevent');
+    expect([controller.behavior.x0, controller.behavior.x1], [20, 60]);
+    expect(
+      [for (final event in events) event.gestureMode],
+      [BrushGestureMode.handle, BrushGestureMode.space],
+    );
+    expect(
+      [for (final event in events) event.sourceEvent!.space],
+      [false, true],
+    );
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
+  });
+
+  testWidgets('a touch keeps the focus of another widget, a mouse takes it', (
+    tester,
+  ) async {
+    final controller = _controller();
+    final field = FocusNode(debugLabel: 'field');
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Column(
+          children: [
+            Focus(focusNode: field, child: const SizedBox(height: 20)),
+            _square(controller),
+          ],
+        ),
+      ),
+    );
+    field.requestFocus();
+    await tester.pump();
+    final origin = tester.getTopLeft(find.byType(D3BrushView));
+    final touch = await tester.startGesture(origin + const Offset(10, 10));
+    await touch.moveTo(origin + const Offset(40, 40));
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+    await touch.moveTo(origin + const Offset(50, 50));
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+    await touch.up();
+    await tester.pump();
+    expect(field.hasFocus, isTrue);
+    expect(
+      [controller.behavior.x0, controller.behavior.x1],
+      [0, 50],
+      reason: 'Alt still resizes about the center',
+    );
+    final mouse = await tester.startGesture(
+      origin + const Offset(90, 90),
+      kind: PointerDeviceKind.mouse,
+    );
+    await mouse.up();
+    await tester.pump();
+    expect(field.hasFocus, isFalse);
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
+    field.dispose();
   });
 
   testWidgets('animated move and interruption settle', (tester) async {

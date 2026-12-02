@@ -170,6 +170,15 @@ final class D3BrushPainter({
 /// accepts. A pointer that it rejects (the [BrushBehavior.filter],
 /// [BrushBehavior.touchable], outside the extent, a second pointer) stays
 /// with the other gestures, so a parent scroll view still scrolls.
+///
+/// During a gesture, only Shift, Alt and Space act, as upstream: the view
+/// reads them from [HardwareKeyboard], so they work without focus. With
+/// focus and no gesture, the arrow keys nudge the selection and Escape,
+/// Delete and Backspace clear it; with no selection, the keys pass on. A
+/// mouse down takes focus, as a browser mousedown does; another pointer takes
+/// it only when no widget has it, so a text field keeps its focus. Removing
+/// the view or giving it another controller ends only its own gesture, so
+/// views that share a controller do not end each other's gestures.
 class const D3BrushView({
   /// Selection controller, owned by the caller.
   required final D3BrushController controller,
@@ -216,6 +225,16 @@ class _D3BrushViewState() extends State<D3BrushView> {
   bool _shift = false;
   bool _space = false;
 
+  /// The keys that change the mode of a gesture: Shift, Alt and Space, as
+  /// upstream keydowned and keyupped (brush.js:510-577).
+  static final Set<LogicalKeyboardKey> _modifierKeys = {
+    LogicalKeyboardKey.shiftLeft,
+    LogicalKeyboardKey.shiftRight,
+    LogicalKeyboardKey.altLeft,
+    LogicalKeyboardKey.altRight,
+    LogicalKeyboardKey.space,
+  };
+
   @override
   void initState() {
     super.initState();
@@ -232,9 +251,48 @@ class _D3BrushViewState() extends State<D3BrushView> {
     _space = keyboard.isLogicalKeyPressed(LogicalKeyboardKey.space);
   }
 
+  /// Reads the keys during a gesture of this view, with or without focus,
+  /// as upstream listens on the window (brush.js:403-405).
   bool _keyboard(KeyEvent event) {
-    if (_pointer != null) _readModifiers();
-    return false;
+    if (_pointer == null) return false;
+    _readModifiers();
+    final behavior = widget.controller.behavior;
+    if (!behavior.isActive ||
+        !behavior.keyModifiers ||
+        !_modifierKeys.contains(event.logicalKey)) {
+      return false;
+    }
+    behavior.handleModifiers(
+      alt: _alt,
+      shift: _shift,
+      space: _space,
+      sourceEvent: _keyInput(),
+    );
+    // Handled, as upstream noevent: the key reaches no text input.
+    return true;
+  }
+
+  /// Takes focus for the keys of the view. A mouse gesture listens to the
+  /// keys, as upstream (brush.js:403-405), and a browser mousedown moves the
+  /// focus too. Another pointer takes focus only when no widget has it: a
+  /// touch keeps a text field focused and its soft keyboard open.
+  void _takeFocus(PointerDownEvent event) {
+    if (_focus.hasPrimaryFocus) return;
+    final primary = FocusManager.instance.primaryFocus;
+    if (primary == null ||
+        primary is FocusScopeNode ||
+        event.kind == ui.PointerDeviceKind.mouse &&
+            widget.controller.behavior.keyModifiers) {
+      _focus.requestFocus();
+    }
+  }
+
+  /// Ends the gesture of this view, and only that one: views that share
+  /// [controller] do not end each other's gestures.
+  void _release(D3BrushController controller) {
+    if (_pointer == null) return;
+    _pointer = null;
+    controller.behavior.handlePointerCancel();
   }
 
   bool _accepted(int pointer) => _pointer == pointer;
@@ -273,15 +331,13 @@ class _D3BrushViewState() extends State<D3BrushView> {
     space: _space,
   );
 
-  // A key input has no position.
+  // A key input has no position: the modifiers that _readModifiers read last.
   BrushInput _keyInput() => BrushInput(
-    alt: HardwareKeyboard.instance.isAltPressed,
-    ctrl: HardwareKeyboard.instance.isControlPressed,
-    meta: HardwareKeyboard.instance.isMetaPressed,
-    shift: HardwareKeyboard.instance.isShiftPressed,
-    space: HardwareKeyboard.instance.isLogicalKeyPressed(
-      LogicalKeyboardKey.space,
-    ),
+    alt: _alt,
+    ctrl: _ctrl,
+    meta: _meta,
+    shift: _shift,
+    space: _space,
   );
 
   @override
@@ -289,40 +345,32 @@ class _D3BrushViewState() extends State<D3BrushView> {
     super.didUpdateWidget(oldWidget);
     widget.controller._binding = WidgetsBinding.instance;
     if (oldWidget.controller != widget.controller) {
-      oldWidget.controller.behavior.handlePointerCancel();
-      _pointer = null;
+      _release(oldWidget.controller);
     }
   }
 
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_keyboard);
-    widget.controller.behavior.handlePointerCancel();
+    _release(widget.controller);
     _focus.dispose();
     super.dispose();
   }
 
+  // DIVERGES(d3-brush): adapt-brush-native, added nudge and clear keys.
   KeyEventResult _key(FocusNode node, KeyEvent event) {
     final b = widget.controller.behavior;
-    final input = _keyInput();
-    // Modifier handling precedes key-specific actions.
-    b.handleModifiers(
-      alt: input.alt,
-      shift: input.shift,
-      space: input.space,
-      sourceEvent: input,
-    );
     final key = event.logicalKey;
-    if (b.isActive &&
-        b.keyModifiers &&
-        (key == LogicalKeyboardKey.space ||
-            key == LogicalKeyboardKey.shiftLeft ||
-            key == LogicalKeyboardKey.shiftRight ||
-            key == LogicalKeyboardKey.altLeft ||
-            key == LogicalKeyboardKey.altRight)) {
-      return KeyEventResult.handled;
+    if (b.isActive) {
+      // Upstream: during a gesture, only Shift, Alt and Space act (in
+      // _keyboard), and they go no further; another key passes on.
+      return b.keyModifiers && _modifierKeys.contains(key)
+          ? KeyEventResult.handled
+          : KeyEventResult.ignored;
     }
-    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    if (event is KeyUpEvent || !b.hasSelection) return KeyEventResult.ignored;
+    _readModifiers();
+    final input = _keyInput();
     final step = input.shift ? 10.0 : 1.0;
     if (key == LogicalKeyboardKey.arrowLeft) {
       b.nudge(-step, 0, sourceEvent: input);
@@ -333,7 +381,8 @@ class _D3BrushViewState() extends State<D3BrushView> {
     } else if (key == LogicalKeyboardKey.arrowDown) {
       b.nudge(0, step, sourceEvent: input);
     } else if (key == LogicalKeyboardKey.escape ||
-        key == LogicalKeyboardKey.delete) {
+        key == LogicalKeyboardKey.delete ||
+        key == LogicalKeyboardKey.backspace) {
       b.clear(sourceEvent: input);
     } else {
       return KeyEventResult.ignored;
@@ -367,7 +416,7 @@ class _D3BrushViewState() extends State<D3BrushView> {
               sourceEvent: _input(event, _button),
             )) {
               _pointer = event.pointer;
-              _focus.requestFocus();
+              _takeFocus(event);
             }
           },
           onPointerMove: (event) {
