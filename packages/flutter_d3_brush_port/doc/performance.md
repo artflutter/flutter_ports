@@ -355,22 +355,53 @@ calling them complete upstream SVG brush benchmarks would be misleading.
 
 ## Demo frame timing
 
-`apps/d3_demo/tool/profile_brush.dart` drives the actual scatter and overview
-painters, selection readout and brush overlay for 660 frames. The first 60 frames
-warm caches. Both charts have 2,400 points. A frame is over budget when either
-Flutter build or raster duration exceeds the budget. This excludes OS compositor
-and input-device latency, and does not guarantee every possible interaction is
-jank-free. Captured frames vary slightly because engine timing batches arrive
-asynchronously. The widget test separately checks drag and resize rebuild counts.
+`apps/d3_demo/tool/profile_brush.dart` drives every brush of the demo page
+through the brush state machine for 660 frames: since 2026-12-02 the scatter
+brush and the x brush of the overview, before that one brush shared by both
+plots. The first 60 frames warm caches. Both charts have 2,400 points. A frame
+is over budget when either Flutter build or raster duration exceeds the budget.
+This excludes OS compositor and input-device latency, and does not guarantee
+every possible interaction is jank-free. Captured frames vary slightly because
+engine timing batches arrive asynchronously. The rows below are the page of
+2026-12-01, with the shared brush.
 
 | Target, profile mode | Frames | Build p50 / p95 µs | Raster p50 / p95 µs | Over 16,667 µs | Over 8,333 µs |
 |---|---:|---:|---:|---:|---:|
 | macOS / Metal Impeller | 591 | 652 / 894 | 527 / 604 | 0 | 0 |
 | Pixel 8a / Vulkan Impeller | 596 | 2,655 / 3,680 | 2,651 / 3,588 | 0 | 0 |
 
-Page, mode-chip and button rebuilds during dragging and resizing: **0**.
-Readout widgets rebuild within ValueListenableBuilder; both chart layers and
-the brush overlay paint through RepaintBoundary + CustomPainter(repaint:).
+### Demo page: one filter pass per brush event (2026-12-02)
+
+The page of 2026-12-01 scanned the 2,400 points three times per frame (the
+readout and both plot painters, with `contains`), wrote each point into two
+full-length buffers with the excluded copy parked at -10000, and submitted both
+buffers. Its readout changed width with each move, so the page, the Scaffold,
+the chips and the buttons laid out and painted again. The page now runs one
+`filterInto` pass for the plot whose brush moved, compacts the selected points
+to the front of a retained `Float32List`, draws the base points once in a
+static layer, and keeps each readout behind a fixed-size repaint boundary.
+`apps/d3_demo/test/brush_page_test.dart` pins the counts of the first three
+rows. The Dart figures come from one AOT binary that runs the old and the new
+point work alternately (four legs each, 20,000 events per leg).
+
+| Measure, 30 moves of a scatter drag | Before | After |
+|---|---:|---:|
+| Render objects painted per move | 120 | 6 (2 are the cursor region of the brush view and its `IgnorePointer`, which pass the paint through) |
+| Points given to `drawRawPoints` per frame | 9,600 | 125 mean, 263 max |
+| Point scans per brush event | 3 | 1 (0 at a start or end that moves nothing) |
+| Dart point work per event, macOS AOT, 2 runs, µs | 70.4–72.9 | 7.6–8.0 |
+
+One macOS profile binary held both pages and ran the legs old, new, new, old
+with the drive above (2 runs, Metal Impeller, a shared machine with a load
+average of 4 to 8). Ranges are over the four legs of each side.
+
+| Page | Build p50 / p95 µs | Raster p50 / p95 µs |
+|---|---:|---:|
+| Shared brush, parked points | 515–574 / 966–1,012 | 439–482 / 909–937 |
+| One filter pass, retained layers | 493–584 / 880–925 | 484–525 / 906–919 |
+
+On macOS the frame times stay within the noise of these runs: the fixed cost
+of a frame hides the point work, so no frame-time gain is claimed.
 
 ## Reproduction
 

@@ -7,7 +7,28 @@ import 'dart:ui' as ui;
 import 'package:flutter_d3_brush_port/flutter_d3_brush_port.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Brushable scatter plot and a time-series overview with shared selection.
+/// The number of batch filter passes over the points of a plot. The tests
+/// read it: a brush event that moves a selection runs one pass over the
+/// points of its plot, and an event that leaves it in place runs none.
+@visibleForTesting
+int debugBrushFilterPasses = 0;
+
+/// The hit band of a brush edge for a mouse, in screen pixels (the upstream
+/// `handleSize` at scale 1).
+const double _mouseBand = 6;
+
+/// The hit band of a brush edge for a finger or a stylus, in screen pixels.
+const double _touchBand = 24;
+
+const BrushStyle _style = BrushStyle(
+  fill: Color(0x224F46E5),
+  border: Color(0xFF4F46E5),
+  // Translucent: the touch band is 24 screen pixels wide.
+  handle: Color(0x334F46E5),
+);
+
+/// Brushable scatter plot (2D, x or y brush) and a time-series overview with
+/// its own x brush.
 class const BrushDemoPage({super.key}) extends StatefulWidget {
   /// Creates the brush demonstration.
   this;
@@ -18,14 +39,24 @@ class const BrushDemoPage({super.key}) extends StatefulWidget {
 
 class _BrushDemoPageState() extends State<BrushDemoPage> {
   static const _count = 2400;
+  static const _scatterHeight = 300.0;
+  static const _overviewHeight = 140.0;
   final Float64List _points = Float64List(_count * 2);
   final Float64List _series = Float64List(_count * 2);
   late D3BrushController _controller = _makeController(BrushMode.xy);
+  final D3BrushController _overview = D3BrushController(
+    behavior: BrushBehavior(
+      mode: BrushMode.x,
+      extent: const BrushExtent(0, 0, 600, _overviewHeight),
+    ),
+  );
+  late final _BrushedPoints _scatter;
+  late final _BrushedPoints _line;
 
   D3BrushController _makeController(BrushMode mode) => D3BrushController(
     behavior: BrushBehavior(
       mode: mode,
-      extent: const BrushExtent(0, 0, 600, 300),
+      extent: const BrushExtent(0, 0, 600, _scatterHeight),
     ),
   );
 
@@ -36,65 +67,59 @@ class _BrushDemoPageState() extends State<BrushDemoPage> {
     for (var i = 0; i < _count; i++) {
       _points[i * 2] = 8 + random.nextDouble() * 584;
       _points[i * 2 + 1] = 8 + random.nextDouble() * 284;
-      _series[i * 2] = i * 600 / (_count - 1);
-      _series[i * 2 + 1] = 150 + 85 * math.sin(i / 90) + 35 * math.cos(i / 31);
+      _series[i * 2] = 8 + i * 584 / (_count - 1);
+      _series[i * 2 + 1] =
+          _overviewHeight / 2 +
+          (85 * math.sin(i / 90) + 35 * math.cos(i / 31)) *
+              _overviewHeight /
+              _scatterHeight;
     }
+    _scatter = _BrushedPoints(_points);
+    _line = _BrushedPoints(_series);
+    _controller.addListener(_scatterChanged);
+    _overview.addListener(_overviewChanged);
   }
+
+  void _scatterChanged() => _scatter.update(_controller.behavior);
+
+  void _overviewChanged() => _line.update(_overview.behavior);
 
   @override
   void dispose() {
-    _controller.dispose();
+    _controller
+      ..removeListener(_scatterChanged)
+      ..dispose();
+    _overview
+      ..removeListener(_overviewChanged)
+      ..dispose();
+    _scatter.dispose();
+    _line.dispose();
     super.dispose();
   }
 
   void _mode(BrushMode mode) {
     if (mode == _controller.behavior.mode) return;
-    final old = _controller;
+    final old = _controller..removeListener(_scatterChanged);
     setState(() => _controller = _makeController(mode));
+    _controller.addListener(_scatterChanged);
+    _scatterChanged();
     // Let existing views detach from their old controller before disposing it.
     WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
   }
 
-  void _center() => _controller.move(switch (_controller.behavior.mode) {
-    BrushMode.xy => const BrushSelection2D(150, 75, 450, 225),
-    BrushMode.x => const BrushSelection1D(150, 450),
-    BrushMode.y => const BrushSelection1D(75, 225),
-  });
+  void _clear() {
+    _controller.clear();
+    _overview.clear();
+  }
 
-  Widget _plot(
-    Float64List points,
-    String key,
-    double height, {
-    bool series = false,
-  }) => SizedBox(
-    width: 600,
-    height: height,
-    child: FittedBox(
-      fit: BoxFit.fill,
-      child: SizedBox(
-        width: 600,
-        height: 300,
-        child: D3BrushView(
-          key: ValueKey(key),
-          controller: _controller,
-          semanticLabel: series
-              ? 'Brushable time series overview'
-              : 'Brushable scatter plot',
-          style: const BrushStyle(
-            fill: Color(0x224F46E5),
-            border: Color(0xFF4F46E5),
-            handle: Color(0xFF4F46E5),
-          ),
-          child: RepaintBoundary(
-            child: CustomPaint(
-              size: const Size(600, 300),
-              painter: _PointPainter(_controller, points, series: series),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
+  void _center() {
+    _controller.move(switch (_controller.behavior.mode) {
+      BrushMode.xy => const BrushSelection2D(150, 75, 450, 225),
+      BrushMode.x => const BrushSelection1D(150, 450),
+      BrushMode.y => const BrushSelection1D(75, 225),
+    });
+    _overview.move(const BrushSelection1D(150, 450));
+  }
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
@@ -130,7 +155,7 @@ class _BrushDemoPageState() extends State<BrushDemoPage> {
               ),
             OutlinedButton(
               key: const ValueKey('brush.clear'),
-              onPressed: _controller.clear,
+              onPressed: _clear,
               child: const Text('Clear'),
             ),
             FilledButton(
@@ -142,56 +167,248 @@ class _BrushDemoPageState() extends State<BrushDemoPage> {
         ),
         const SizedBox(height: 16),
         const Text('2,400-point scatter plot'),
-        _plot(_points, 'brush.scatter', 300),
-        const Text('Time-series overview · January–December'),
-        _plot(_series, 'brush.series', 140, series: true),
-        ValueListenableBuilder<BrushSelection?>(
-          valueListenable: _controller,
-          builder: (context, selection, child) {
-            var count = 0;
-            var sum = 0.0;
-            final b = _controller.behavior;
-            for (var i = 0; i < _points.length; i += 2) {
-              if (b.contains(_points[i], _points[i + 1])) {
-                count++;
-                sum += _points[i + 1];
-              }
-            }
-            final bounds = switch (selection) {
-              BrushSelection2D() =>
-                'x ${selection.x0.toStringAsFixed(1)}–'
-                    '${selection.x1.toStringAsFixed(1)}, '
-                    'y ${selection.y0.toStringAsFixed(1)}–'
-                    '${selection.y1.toStringAsFixed(1)}',
-              BrushSelection1D() =>
-                '${selection.v0.toStringAsFixed(1)}–'
-                    '${selection.v1.toStringAsFixed(1)}',
-              null => 'No selection',
-            };
-            return Text(
-              '$count / $_count selected · mean y '
-              '${count == 0 ? '—' : (sum / count).toStringAsFixed(2)}\n$bounds',
-              key: const ValueKey('brush.readout'),
-            );
-          },
+        _BrushPlot(
+          brushKey: const ValueKey('brush.scatter'),
+          controller: _controller,
+          points: _scatter,
+          height: _scatterHeight,
+          semanticLabel: 'Brushable scatter plot',
+        ),
+        _Readout(
+          textKey: const ValueKey('brush.readout'),
+          points: _scatter,
+          noun: 'selected',
+        ),
+        const Text('Time-series overview · January–December · brushX'),
+        _BrushPlot(
+          brushKey: const ValueKey('brush.series'),
+          controller: _overview,
+          points: _line,
+          height: _overviewHeight,
+          semanticLabel: 'Brushable time series overview',
+        ),
+        _Readout(
+          textKey: const ValueKey('brush.series.readout'),
+          points: _line,
+          noun: 'samples selected',
         ),
       ],
     ),
   );
 }
 
-class _PointPainter(
-  final D3BrushController controller,
-  final Float64List points, {
-  required final bool series,
-}) extends CustomPainter {
-  this : super(repaint: controller);
-  final Float32List _selected = Float32List(points.length);
-  final Float32List _unselected = Float32List(points.length);
+/// The points of one plot and the part of them that its brush selects.
+///
+/// A brush event that moves the selection runs one batch filter
+/// ([BrushBehavior.filterInto]) into retained buffers, compacts the selected
+/// points to the front of a retained [Float32List] and notifies the selected
+/// layer and the readout. An event that leaves the selection in place (the
+/// start or the end of a gesture) runs nothing and notifies nobody.
+class _BrushedPoints(final Float64List points) extends ChangeNotifier {
+  /// Every point, for the static base layer.
+  late final Float32List all = Float32List.fromList(points);
+  late final Uint8List _mask = Uint8List(points.length ~/ 2);
+  late final Float32List _buffer = Float32List(points.length);
+
+  /// The selected points: a view of the front of the retained buffer.
+  Float32List selected = Float32List(0);
+
+  /// The number of selected points.
+  int count = 0;
+
+  /// The sum of the y coordinates of the selected points.
+  double sumY = 0;
+
+  /// The selection that [selected] was filtered with.
+  BrushSelection? selection;
+
+  BrushBehavior? _behavior;
+  bool _present = false;
+  double _x0 = 0;
+  double _y0 = 0;
+  double _x1 = 0;
+  double _y1 = 0;
+
+  void update(BrushBehavior brush) {
+    final present = brush.hasSelection;
+    if (identical(brush, _behavior) &&
+        present == _present &&
+        (!present ||
+            brush.x0 == _x0 &&
+                brush.y0 == _y0 &&
+                brush.x1 == _x1 &&
+                brush.y1 == _y1)) {
+      return;
+    }
+    _behavior = brush;
+    _present = present;
+    _x0 = brush.x0;
+    _y0 = brush.y0;
+    _x1 = brush.x1;
+    _y1 = brush.y1;
+    selection = brush.selection;
+    var n = 0;
+    var sum = 0.0;
+    if (present) {
+      debugBrushFilterPasses++;
+      n = brush.filterInto(points, _mask);
+      for (var i = 0, j = 0; j < n; i += 2) {
+        if (_mask[i >> 1] != 0) {
+          final y = points[i + 1];
+          _buffer[j * 2] = points[i];
+          _buffer[j * 2 + 1] = y;
+          sum += y;
+          j++;
+        }
+      }
+    }
+    count = n;
+    sumY = sum;
+    selected = Float32List.sublistView(_buffer, 0, n * 2);
+    notifyListeners();
+  }
+}
+
+/// Sets the hit band of the brush edges in screen pixels before the brush
+/// view hit-tests the pointer: this listener is below the view, so it gets
+/// the down event first. The band is in the local units of the brush, so it
+/// divides by the scale of the plot.
+void _fitHandles(BrushBehavior brush, PointerDownEvent event) {
+  if (brush.isActive) return;
+  final band = switch (event.kind) {
+    ui.PointerDeviceKind.touch ||
+    ui.PointerDeviceKind.stylus ||
+    ui.PointerDeviceKind.invertedStylus => _touchBand,
+    _ => _mouseBand,
+  };
+  final transform = event.transform;
+  final unitsPerPixel = transform == null
+      ? 1.0
+      : (MatrixUtils.transformPoint(transform, const Offset(1, 0)) -
+                MatrixUtils.transformPoint(transform, Offset.zero))
+            .distance;
+  brush.handleSize = band * unitsPerPixel;
+}
+
+/// One plot at a uniform scale of its brush extent (at most 1): a static
+/// base layer, the layer of the selected points and the brush overlay, each
+/// behind its own repaint boundary.
+class const _BrushPlot({
+  required final Key brushKey,
+  required final D3BrushController controller,
+  required final _BrushedPoints points,
+  required final double height,
+  required final String semanticLabel,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: 600),
+    child: AspectRatio(
+      aspectRatio: 600 / height,
+      child: ClipRect(
+        child: FittedBox(
+          child: SizedBox(
+            width: 600,
+            height: height,
+            child: D3BrushView(
+              key: brushKey,
+              controller: controller,
+              semanticLabel: semanticLabel,
+              style: _style,
+              child: Listener(
+                behavior: HitTestBehavior.opaque,
+                onPointerDown: (event) =>
+                    _fitHandles(controller.behavior, event),
+                child: Stack(
+                  fit: StackFit.passthrough,
+                  children: [
+                    RepaintBoundary(
+                      child: CustomPaint(
+                        size: Size(600, height),
+                        painter: _BasePainter(points.all),
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: RepaintBoundary(
+                        child: CustomPaint(painter: _SelectedPainter(points)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The two-line readout of a plot, behind a relayout and repaint boundary:
+/// its fixed size keeps a new text from laying out or painting the page.
+class const _Readout({
+  required final Key textKey,
+  required final _BrushedPoints points,
+  required final String noun,
+}) extends StatelessWidget {
+  static const int _total = _BrushDemoPageState._count;
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: SizedBox(
+      width: double.infinity,
+      height: 44 * MediaQuery.textScalerOf(context).scale(14) / 14,
+      child: ListenableBuilder(
+        listenable: points,
+        builder: (context, _) {
+          final count = points.count;
+          final selection = points.selection;
+          final bounds = switch (selection) {
+            BrushSelection2D() =>
+              'x ${selection.x0.toStringAsFixed(1)}–'
+                  '${selection.x1.toStringAsFixed(1)}, '
+                  'y ${selection.y0.toStringAsFixed(1)}–'
+                  '${selection.y1.toStringAsFixed(1)}',
+            BrushSelection1D() =>
+              '${selection.v0.toStringAsFixed(1)}–'
+                  '${selection.v1.toStringAsFixed(1)}',
+            null => 'No selection',
+          };
+          return Text(
+            '$count / $_total $noun · mean y '
+            '${count == 0 ? '—' : (points.sumY / count).toStringAsFixed(2)}'
+            '\n$bounds',
+            key: textKey,
+            maxLines: 2,
+          );
+        },
+      ),
+    ),
+  );
+}
+
+/// Draws every point once. It has no listenable, so a brush event never
+/// repaints it, and its repaint boundary keeps the recorded picture.
+class _BasePainter(final Float32List points) extends CustomPainter {
   final Paint _base = Paint()
     ..color = const Color(0x667B8794)
     ..strokeWidth = 3
     ..strokeCap = StrokeCap.round;
+
+  @override
+  void paint(Canvas canvas, Size size) =>
+      canvas.drawRawPoints(ui.PointMode.points, points, _base);
+
+  @override
+  bool shouldRepaint(_BasePainter oldDelegate) =>
+      !identical(oldDelegate.points, points);
+}
+
+/// Draws only the selected points, over the base layer: the opaque 4-pixel
+/// dot covers the 3-pixel base dot at the same center.
+class _SelectedPainter(final _BrushedPoints points) extends CustomPainter {
+  this : super(repaint: points);
+
   final Paint _highlight = Paint()
     ..color = const Color(0xFF4F46E5)
     ..strokeWidth = 4
@@ -199,25 +416,11 @@ class _PointPainter(
 
   @override
   void paint(Canvas canvas, Size size) {
-    final b = controller.behavior;
-    for (var i = 0; i < points.length; i += 2) {
-      final selected = b.contains(points[i], points[i + 1]);
-      // Fixed-length buffers keep drawRawPoints allocation-free. Excluded
-      // points sit outside the clip, avoiding per-frame sublist views.
-      _selected[i] = selected ? points[i] : -10000;
-      _selected[i + 1] = selected ? points[i + 1] : -10000;
-      _unselected[i] = selected ? -10000 : points[i];
-      _unselected[i + 1] = selected ? -10000 : points[i + 1];
-    }
-    canvas
-      ..save()
-      ..clipRect(const Rect.fromLTWH(0, 0, 600, 300))
-      ..drawRawPoints(ui.PointMode.points, _unselected, _base)
-      ..drawRawPoints(ui.PointMode.points, _selected, _highlight)
-      ..restore();
+    if (points.count == 0) return;
+    canvas.drawRawPoints(ui.PointMode.points, points.selected, _highlight);
   }
 
   @override
-  bool shouldRepaint(_PointPainter oldDelegate) =>
-      oldDelegate.controller != controller || oldDelegate.points != points;
+  bool shouldRepaint(_SelectedPainter oldDelegate) =>
+      !identical(oldDelegate.points, points);
 }

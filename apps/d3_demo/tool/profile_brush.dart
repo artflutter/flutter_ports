@@ -14,7 +14,7 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   final samples = <FrameTiming>[];
   var frame = 0;
-  D3BrushController? controller;
+  final controllers = <D3BrushController>[];
   void collect(List<FrameTiming> timings) {
     if (frame > 60 && frame <= 660) samples.addAll(timings);
   }
@@ -23,27 +23,39 @@ void main() {
   runApp(const MaterialApp(home: Scaffold(body: BrushDemoPage())));
   void discover(Element element) {
     final widget = element.widget;
-    if (widget is D3BrushView) controller ??= widget.controller;
+    if (widget is D3BrushView && !controllers.contains(widget.controller)) {
+      controllers.add(widget.controller);
+    }
     element.visitChildElements(discover);
   }
 
+  // Each brush of the page resizes from its lower right corner (2D) or its
+  // right edge (the x brush of the overview).
   void tick(Duration elapsed) {
-    final b = controller!.behavior;
-    if (frame % 120 == 0) {
-      b
-        ..handlePointerUp()
-        ..move(const BrushSelection2D(100, 60, 400, 240))
-        ..handlePointerDown(400, 240);
+    final x = 400 + 120 * math.sin(frame / 24);
+    final y = 200 + 70 * math.cos(frame / 19);
+    for (final controller in controllers) {
+      final b = controller.behavior;
+      final xOnly = b.mode == BrushMode.x;
+      if (frame % 120 == 0) {
+        b
+          ..handlePointerUp()
+          ..move(
+            xOnly
+                ? const BrushSelection1D(100, 400)
+                : const BrushSelection2D(100, 60, 400, 240),
+          )
+          ..handlePointerDown(400, xOnly ? b.extent.y1 / 2 : 240);
+      }
+      b.handlePointerMove(x, xOnly ? b.extent.y1 / 2 : y);
     }
-    b.handlePointerMove(
-      400 + 120 * math.sin(frame / 24),
-      200 + 70 * math.cos(frame / 19),
-    );
     frame++;
     if (frame <= 660) {
       SchedulerBinding.instance.scheduleFrameCallback(tick);
     } else {
-      b.handlePointerUp();
+      for (final controller in controllers) {
+        controller.behavior.handlePointerUp();
+      }
       Future<void>.delayed(const Duration(seconds: 1), () {
         SchedulerBinding.instance.removeTimingsCallback(collect);
         final build =
