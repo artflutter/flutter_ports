@@ -312,24 +312,35 @@ final class BrushBehavior({
     _snapshot = null;
   }
 
-  void _assign(BrushSelection? value) {
-    if (value == null) {
-      _present = false;
-      _snapshot = null;
-      return;
-    }
+  // Throws for a selection of the other dimension, or with bounds that are
+  // not finite and ordered, before any change.
+  void _check(BrushSelection? value) {
     switch (value) {
+      case null:
+        return;
       case BrushSelection2D():
         if (mode != BrushMode.xy) {
           throw ArgumentError('An axis brush needs BrushSelection1D');
         }
         _validate(value.x0, value.y0, value.x1, value.y1);
-        _set(value.x0, value.y0, value.x1, value.y1);
       case BrushSelection1D():
         if (mode == BrushMode.xy) {
           throw ArgumentError('A 2D brush needs BrushSelection2D');
         }
         _validate(value.v0, 0, value.v1, 0);
+    }
+  }
+
+  // Sets a checked selection: dim.input of upstream, an axis selection takes
+  // the extent on the other axis.
+  void _assign(BrushSelection? value) {
+    switch (value) {
+      case null:
+        _present = false;
+        _snapshot = null;
+      case BrushSelection2D():
+        _set(value.x0, value.y0, value.x1, value.y1);
+      case BrushSelection1D():
         if (mode == BrushMode.x) {
           _set(value.v0, extent.y0, value.v1, extent.y1);
         } else {
@@ -349,81 +360,100 @@ final class BrushBehavior({
     }
   }
 
-  timers.D3Timer? _timer;
-  bool _animating = false;
-  int _epoch = 0;
-  int _moveDepth = 0;
+  // The emitter of brush.js: the gesture, the moves and the animated moves
+  // share one lifecycle. _owners is Emitter.active and _starting is
+  // Emitter.starting.
+  int _owners = 0;
+  bool _starting = false;
 
-  /// Stops an animated movement, emitting its final end event.
+  // The animated moves that did not end, in creation order: the schedules of
+  // d3-transition on the brush node.
+  final List<_BrushTransition> _transitions = [];
+  int _transitionIds = 0;
+
+  // Emitter.beforestart of brush.js.
+  void _beforestart() {
+    if (++_owners == 1) _starting = true;
+  }
+
+  // Emitter.start of brush.js: start for the first owner, else brush.
+  void _start(BrushInput? input, [BrushGestureMode? gesture]) {
+    if (_starting) {
+      _starting = false;
+      _emit(BrushEventType.start, input, gesture);
+    } else {
+      _emit(BrushEventType.brush, input);
+    }
+  }
+
+  // Emitter.end of brush.js: end when the last owner ends.
+  void _end(BrushInput? input, [BrushGestureMode? gesture]) {
+    if (_owners > 0 && --_owners == 0) {
+      _emit(BrushEventType.end, input, gesture);
+    }
+  }
+
+  /// Interrupts the animated moves, as the `interrupt` of d3-transition on the
+  /// brush does: a move that started ends its lifecycle, and a move that did
+  /// not start never starts. A move that a listener starts meanwhile goes on.
   void interrupt() {
-    _epoch++;
-    _timer?.stop();
-    _timer = null;
-    if (_animating) {
-      _animating = false;
-      _emit(BrushEventType.end, null);
+    final transitions = _transitions;
+    if (transitions.isEmpty) return;
+    final last = transitions.last._id;
+    while (transitions.isNotEmpty && transitions.first._id <= last) {
+      final transition = transitions.first;
+      // DIVERGES(d3-brush): adapt-brush-transition, a move ends once it starts.
+      final started =
+          transition._state.index >= _TransitionState.starting.index;
+      transition._stop();
+      if (started) _end(null);
     }
   }
 
   /// Moves programmatically, emitting start, brush and end in order.
-  /// A positive duration interpolates non-null selections using d3-timer.
+  ///
+  /// A gesture, a move and an animated move share one lifecycle, as in
+  /// d3-brush: while a gesture runs, a move emits brush for its start and
+  /// leaves the end to the gesture.
+  ///
+  /// With a positive [duration] in milliseconds, the move is the d3-transition
+  /// `selection.transition().duration(duration).ease(ease)` of brush.move: it
+  /// starts at the next d3-timer frame with the selection of that time, and
+  /// [ease] shapes its time, by default the `easeCubic` of d3-transition. A
+  /// move to or from null sets its end selection at the start and ends after
+  /// [duration]. A later move, a pointer down and [interrupt] interrupt it.
   void move(
     BrushSelection? value, {
     BrushInput? sourceEvent,
     double duration = 0,
+    EaseFunction ease = easeCubic,
   }) {
     if (!duration.isFinite || duration < 0) {
       throw ArgumentError.value(duration, 'duration');
     }
-    final old = selection;
-    final a = _x0;
-    final b = _y0;
-    final c = _x1;
-    final d = _y1;
-    _assign(value); // Validate before interrupting an existing animation.
-    final ta = _x0;
-    final tb = _y0;
-    final tc = _x1;
-    final td = _y1;
-    _assign(old);
-    interrupt();
-    _assign(value);
-    if (duration > 0 && old != null && value != null) {
-      _assign(old);
-      final ix0 = interpolateNumber(a, ta);
-      final iy0 = interpolateNumber(b, tb);
-      final ix1 = interpolateNumber(c, tc);
-      final iy1 = interpolateNumber(d, td);
-      _animating = true;
-      final epoch = _epoch;
-      _emit(BrushEventType.start, sourceEvent);
-      if (epoch != _epoch) return;
-      _timer = timers.timer((elapsed) {
-        if (epoch != _epoch) return;
-        final t = math.min<double>(1, elapsed / duration);
-        _set(ix0(t), iy0(t), ix1(t), iy1(t));
-        _emit(BrushEventType.brush, sourceEvent);
-        if (epoch != _epoch) return;
-        if (t == 1) {
-          _timer?.stop();
-          _timer = null;
-          _animating = false;
-          _emit(BrushEventType.end, sourceEvent);
-        }
-      });
-    } else {
-      final nested = _active || _moveDepth > 0;
-      _moveDepth++;
-      try {
-        _emit(
-          nested ? BrushEventType.brush : BrushEventType.start,
+    _check(value);
+    if (duration > 0) {
+      _transitions.add(
+        _BrushTransition(
+          this,
+          ++_transitionIds,
+          value,
+          duration,
+          ease,
           sourceEvent,
-        );
-        _emit(BrushEventType.brush, sourceEvent);
-      } finally {
-        _moveDepth--;
-        if (!nested) _emit(BrushEventType.end, sourceEvent);
-      }
+        ),
+      );
+      return;
+    }
+    _beforestart();
+    // DIVERGES(d3-brush): adapt-brush-transition, a throwing listener ends it.
+    try {
+      interrupt();
+      _assign(value);
+      _start(sourceEvent);
+      _emit(BrushEventType.brush, sourceEvent);
+    } finally {
+      _end(sourceEvent);
     }
   }
 
@@ -547,6 +577,7 @@ final class BrushBehavior({
     var hit = hitTest(x, y);
     if (hit == BrushHandle.none) return false;
     interrupt();
+    _beforestart();
     _keys = keyModifiers;
     if (_keys && input.meta) hit = BrushHandle.overlay;
     _active = true;
@@ -594,7 +625,7 @@ final class BrushBehavior({
     _d = _d1 = _y1;
     _dx = 0;
     _dy = 0;
-    _emit(BrushEventType.start, input, _gesture);
+    _start(input, _gesture);
     return true;
   }
 
@@ -848,7 +879,8 @@ final class BrushBehavior({
     }
   }
 
-  /// Ends a gesture; a zero-area selection becomes null, as upstream.
+  /// Ends a gesture; a zero-area selection becomes null, as upstream. While an
+  /// animated move runs in the lifecycle of the gesture, its end emits end.
   void handlePointerUp({BrushInput? sourceEvent}) {
     if (!_active) return;
     _active = false;
@@ -856,7 +888,7 @@ final class BrushBehavior({
       _present = false;
       _snapshot = null;
     }
-    _emit(BrushEventType.end, sourceEvent, _gesture);
+    _end(sourceEvent, _gesture);
     _handle = BrushHandle.none;
   }
 
@@ -892,4 +924,163 @@ enum _BrushKey() {
   shift,
   alt,
   space,
+}
+
+// The states of a schedule, d3-transition src/transition/schedule.js:7-13.
+enum _TransitionState() {
+  created,
+  scheduled,
+  starting,
+  started,
+  running,
+  ending,
+  ended,
+}
+
+// DIVERGES(d3-brush): adapt-brush-transition, a duration is a transition.
+// An animated move: the schedule of d3-transition src/transition/schedule.js
+// with a delay of 0, and the start, interrupt, end and tween listeners of
+// brush.move (brush.js:233-255). It runs on the d3-timer queue.
+final class _BrushTransition(
+  final BrushBehavior _brush,
+  final int _id,
+  final BrushSelection? _value,
+  final double _duration,
+  final EaseFunction _ease,
+  final BrushInput? _sourceEvent,
+) {
+  this {
+    _timer.restart(_schedule, 0, _time);
+  }
+
+  // The time of selection.transition(), and the timer of the schedule.
+  final double _time = timers.now();
+  final timers.D3Timer _timer = timers.D3Timer();
+  _TransitionState _state = _TransitionState.created;
+  bool _tween = false;
+  late final double Function(double t) _ix0;
+  late final double Function(double t) _iy0;
+  late final double Function(double t) _ix1;
+  late final double Function(double t) _iy1;
+
+  // schedule.js:61-67: the first frame starts the move.
+  void _schedule(double elapsed) {
+    _state = _TransitionState.scheduled;
+    _timer.restart(_start, 0, _time);
+    _start(elapsed);
+  }
+
+  // schedule.js:69-118.
+  void _start(double elapsed) {
+    if (_state != _TransitionState.scheduled) {
+      // An error ended the frame of the start before the first tick: stop, as
+      // upstream does, and end the lifecycle that the start began.
+      final began = _state == _TransitionState.started;
+      _stop();
+      if (began) _brush._end(null);
+      return;
+    }
+    for (final other in List.of(_brush._transitions)) {
+      if (identical(other, this) || other._state == _TransitionState.ended) {
+        continue;
+      }
+      // A move that started in this frame ticks once first (d3-transition#54).
+      if (other._state == _TransitionState.started) {
+        timers.timeout(_start);
+        return;
+      }
+      if (other._state == _TransitionState.running) {
+        other._stop();
+        _brush._end(null);
+      } else if (other._id < _id) {
+        other._stop();
+      }
+      if (_state != _TransitionState.scheduled) return;
+    }
+    // The first tick comes at the end of this frame (schedule.js:97-106).
+    timers.timeout((_) {
+      if (_state == _TransitionState.started) {
+        _state = _TransitionState.running;
+        _timer.restart(_tick, 0, _time);
+        _tick(elapsed);
+      }
+    });
+    _state = _TransitionState.starting;
+    _brush._beforestart();
+    var started = false;
+    try {
+      _brush._start(_sourceEvent);
+      started = true;
+    } finally {
+      // DIVERGES(d3-brush): adapt-brush-transition, a throwing start ends it.
+      if (!started && _state == _TransitionState.starting) {
+        _stop();
+        _brush._end(null);
+      }
+    }
+    if (_state != _TransitionState.starting) return;
+    _state = _TransitionState.started;
+    // The tween reads the selection now. A move to or from null sets the end
+    // selection at once and has no tween (brush.js:254).
+    final brush = _brush;
+    final value = _value;
+    if (!brush._present || value == null) {
+      brush
+        .._assign(value)
+        .._emit(BrushEventType.brush, _sourceEvent);
+      return;
+    }
+    final (x0, y0, x1, y1) = switch (value) {
+      BrushSelection2D() => (value.x0, value.y0, value.x1, value.y1),
+      BrushSelection1D() when brush.mode == BrushMode.x => (
+        value.v0,
+        brush.extent.y0,
+        value.v1,
+        brush.extent.y1,
+      ),
+      BrushSelection1D() => (
+        brush.extent.x0,
+        value.v0,
+        brush.extent.x1,
+        value.v1,
+      ),
+    };
+    _ix0 = interpolateNumber(brush._x0, x0);
+    _iy0 = interpolateNumber(brush._y0, y0);
+    _ix1 = interpolateNumber(brush._x1, x1);
+    _iy1 = interpolateNumber(brush._y1, y1);
+    _tween = true;
+  }
+
+  // schedule.js:120-136. The move stops before its end event, so a listener
+  // of the end cannot interrupt it again.
+  void _tick(double elapsed) {
+    final double t;
+    if (elapsed < _duration) {
+      t = _ease(elapsed / _duration);
+    } else {
+      _state = _TransitionState.ending;
+      t = 1;
+    }
+    try {
+      if (_tween) {
+        _brush
+          .._set(_ix0(t), _iy0(t), _ix1(t), _iy1(t))
+          .._emit(BrushEventType.brush, _sourceEvent);
+      }
+    } finally {
+      // DIVERGES(d3-brush): adapt-brush-transition, a throw still ends it.
+      if (_state == _TransitionState.ending) {
+        _stop();
+        _brush._end(_sourceEvent);
+      }
+    }
+  }
+
+  // schedule.js:138-144.
+  void _stop() {
+    _state = _TransitionState.ended;
+    _timer.stop();
+    _brush._transitions.remove(this);
+  }
 }

@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_d3_brush_port/flutter_d3_brush_port.dart';
+import 'package:flutter_d3_ease_port/d3_ease.dart';
 import 'package:flutter_d3_timer_port/d3_timer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -248,7 +249,7 @@ void main() {
     controller.move(const BrushSelection2D(10, 10, 30, 30));
     controller.move(const BrushSelection2D(30, 30, 80, 80), duration: 100);
     clock.advance(51);
-    expect(controller.behavior.x0, closeTo(20.2, 0.001));
+    expect(controller.behavior.x0, closeTo(10 + 20 * easeCubic(0.51), 1e-12));
     controller.behavior.interrupt();
     controller.clear();
     expect(controller.value, isNull);

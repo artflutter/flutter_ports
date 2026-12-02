@@ -25,8 +25,9 @@ Use `brushX()` or `brushY()` with `BrushSelection1D`. Pointer movements clamp to
 the extent; programmatic moves accept finite ordered coordinates outside it,
 matching upstream. Resize with all eight handles, flip across opposite edges,
 move selections, or nudge with keyboard deltas. Namespaced start/brush/end
-listeners receive immutable snapshots and typed source input. Timed `move`
-uses d3-interpolate and d3-timer.
+listeners receive immutable snapshots and typed source input. A timed `move` is
+a d3-transition of the brush on d3-timer: it starts at the next frame and eases
+with `easeCubic`, the default of d3-transition, or the `ease` that it gets.
 
 For Flutter, import `flutter_d3_brush_port.dart`, create a `D3BrushController`,
 and wrap your plot in `D3BrushView(controller: controller, child: plot)`.

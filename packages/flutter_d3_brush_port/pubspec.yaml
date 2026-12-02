@@ -22,6 +22,7 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_d3_dispatch_port: ^0.1.0
+  flutter_d3_ease_port: ^0.1.0
   flutter_d3_interpolate_port: ^0.3.1
   flutter_d3_timer_port: ^0.1.0
 

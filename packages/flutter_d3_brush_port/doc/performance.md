@@ -169,6 +169,28 @@ isolation. The upstream handle formula costs about 0.4 ns. The rest appears when
 the key handlers that call the move step are live code; with the same hot path
 and no key handlers, the AOT figure is 5.9 ns.
 
+## Moves and the shared lifecycle
+
+The moves follow d3-transition and the `Emitter` of brush.js (row
+`adapt-brush-transition`): a move checks its selection once, a timed move
+waits for the next frame, and a counter shares one lifecycle between the
+gesture and the moves. The earlier form read a snapshot of the old selection
+and set the selection three times in each move. This is a parity change; the
+pointer move path has no change.
+
+Measured 2026-12-02 on macOS 27 arm64 with Dart AOT, both forms in one binary.
+The earlier form is the package at commit a131b4e6. Each figure is the median
+of 8 samples of 4,000,000 operations, 4 rounds in the order earlier, new, new,
+earlier, for each of 2 runs. A move alternates two selections with no duration;
+a gesture is a pointer down on the selection, one pointer move and a pointer up.
+
+| Operation | Listeners | Earlier form (ns) | Shared lifecycle (ns) |
+|---|---|---:|---:|
+| move | none | 24.70, 24.72 | 11.84, 11.92 |
+| move | `start`, `brush` and `end` | 97.87, 93.07 | 79.94, 83.14 |
+| gesture | none | 17.56, 17.58 | 18.60, 18.84 |
+| gesture | `start`, `brush` and `end` | 63.58, 62.92 | 69.63, 65.51 |
+
 ## JavaScript reference comparison
 
 The Node benchmark contains extracted brush.js resize arithmetic and equivalent
