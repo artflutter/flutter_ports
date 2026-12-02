@@ -111,6 +111,38 @@ speedup. Browser compile/runtime costs are excluded from timed batches.
 | Firefox Android wasm | hitTest | 13.13 [11.49, 13.13] | 12.46 [10.90, 12.46] | 1.05× |
 | Firefox Android wasm | filter.2400 | 3.94 [3.66, 4.22] | 2.54 [2.54, 2.71] | 1.55× |
 
+## Event gate
+
+`_emit` builds a selection snapshot and an event only for an event type with a
+listener. The brush keeps the listener names of each type by the typename rules
+of Dispatch, and one bit for each type with a name. The earlier form kept one
+map of typenames for all three types: an `end` listener alone made each changed
+pointer move build a `brush` event for no listener, and a removal by a namespace
+such as `.` could keep a key that Dispatch no longer held.
+
+Measured 2026-12-02 on macOS 27 arm64. The workload is `resize.pointer` of the
+suite: 1,024 moves of the south-east handle, 29 of each 100 with no change. The
+earlier form is the package at commit 145a75c3. Dart AOT runs both forms in one
+binary in the order earlier, new, new, earlier. dart2js `-O4` runs each form in
+its own Node.js v24.22.1 process, in the same order: in one process, the shared
+Dispatch code made the figures of the second form depend on the first. Each
+figure is the median of 9 batches of at least 40 ms after 300 ms of warm-up.
+
+| Runtime | Listeners | Earlier form (ns per move) | Gate per type (ns per move) |
+|---|---|---:|---:|
+| macOS Dart AOT | none | 6.42, 6.55 | 6.09, 6.08 |
+| macOS Dart AOT | `end` only | 18.06, 18.16 | 6.23, 6.15 |
+| macOS Dart AOT | `start`, `brush` and `end` (the Flutter controller) | 22.89, 23.08 | 23.25, 23.02 |
+| macOS Dart AOT | `brush`, then removed with `.` | 17.89, 17.95 | 6.10, 6.13 |
+| Node dart2js | none | 7.51, 7.15 | 7.27, 7.39 |
+| Node dart2js | `end` only | 15.26, 15.50 | 7.39, 7.15 |
+| Node dart2js | `start`, `brush` and `end` (the Flutter controller) | 19.55, 20.03 | 16.69, 16.45 |
+| Node dart2js | `brush`, then removed with `.` | 15.26, 15.97 | 7.27, 7.15 |
+
+A set of names for each type with `Set.isEmpty` as the gate cost 6.58 to
+6.67 ns with no listener in the same AOT binary, where the bit test cost 5.98
+to 6.28 ns.
+
 ## JavaScript reference comparison
 
 The Node benchmark contains extracted brush.js resize arithmetic and equivalent

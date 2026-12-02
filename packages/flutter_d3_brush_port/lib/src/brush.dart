@@ -177,22 +177,73 @@ final class BrushBehavior({
     'brush',
     'end',
   ]);
-  final Map<String, void Function(BrushEvent)> _listeners = {};
+
+  // DIVERGES(d3-brush): adapt-brush-fast, no event for a type with no listener.
+  // The listener names of each type, by BrushEventType.index. An added name
+  // follows the typename rules of Dispatch.on; after a removal, a name stays
+  // only while Dispatch holds its listener. Bit i of _observed is set while
+  // type i has a name.
+  final List<Set<String>> _names = List.generate(
+    BrushEventType.values.length,
+    (_) => <String>{},
+    growable: false,
+  );
+  int _observed = 0;
 
   /// Registers a lifecycle listener, with optional dispatch namespace.
   void on(String typename, void Function(BrushEvent)? listener) {
     _dispatch.on(typename, listener);
-    // Track whether snapshots are needed without allocating on pointer updates.
-    for (final name in typename.trim().split(RegExp(r'\s+'))) {
-      if (name.startsWith('.') && listener == null) {
-        _listeners.removeWhere((key, _) => key.endsWith(name));
-      } else if (listener == null) {
-        _listeners.remove(name);
-      } else if (name.isNotEmpty && !name.startsWith('.')) {
-        _listeners[name] = listener;
+    if (listener != null) {
+      _addNames(typename, listener);
+    } else {
+      for (final type in BrushEventType.values) {
+        _names[type.index].removeWhere(
+          (name) => _dispatch.onGet('${type.name}.$name') == null,
+        );
       }
     }
+    _observed = 0;
+    for (final type in BrushEventType.values) {
+      if (_names[type.index].isNotEmpty) _observed |= 1 << type.index;
+    }
   }
+
+  // Dispatch.on splits the typenames at its whitespace, and the name is the
+  // text after the first dot.
+  void _addNames(String typenames, void Function(BrushEvent) listener) {
+    var start = 0;
+    for (var i = 0; i <= typenames.length; i++) {
+      if (i < typenames.length && !_space(typenames.codeUnitAt(i))) continue;
+      if (i > start) {
+        final token = typenames.substring(start, i);
+        final dot = token.indexOf('.');
+        final type = dot < 0 ? token : token.substring(0, dot);
+        if (type.isNotEmpty) {
+          final name = dot < 0 ? '' : token.substring(dot + 1);
+          assert(
+            identical(_dispatch.onGet('$type.$name'), listener),
+            'The typename rules of Dispatch.on changed',
+          );
+          _names[BrushEventType.values.byName(type).index].add(name);
+        }
+      }
+      start = i + 1;
+    }
+  }
+
+  // The whitespace of Dispatch.on, the JavaScript `\s` of d3-dispatch.
+  static bool _space(int c) =>
+      c == 32 ||
+      (c >= 9 && c <= 13) ||
+      c == 160 ||
+      c == 0x1680 ||
+      (c >= 0x2000 && c <= 0x200a) ||
+      c == 0x2028 ||
+      c == 0x2029 ||
+      c == 0x202f ||
+      c == 0x205f ||
+      c == 0x3000 ||
+      c == 0xfeff;
 
   /// Returns a listener registered for a typename.
   void Function(BrushEvent)? onGet(String typename) =>
@@ -237,7 +288,7 @@ final class BrushBehavior({
     BrushInput? input, [
     BrushGestureMode? gesture,
   ]) {
-    if (_listeners.isEmpty) return;
+    if ((_observed & (1 << type.index)) == 0) return;
     _dispatch.call(
       type.name,
       BrushEvent(
