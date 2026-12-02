@@ -12,6 +12,10 @@ class const GalleryCard({
 
   /// Called when the user activates the card to open the detail page.
   required final VoidCallback onTap,
+
+  /// Whether the card only warms up the renderer, out of sight: it has no
+  /// key and takes no input.
+  final bool warmUp = false,
   super.key,
 }) extends StatefulWidget {
   /// Creates a [GalleryCard].
@@ -64,21 +68,29 @@ class _GalleryCardState()
                 ]
               : const [],
         ),
+        // No clip: an anti-aliased clip costs render time in each frame on
+        // the web. The thumbnail box rounds its own top corners, the ink
+        // rounds its splash, and the text area has no background.
         child: Material(
           color: Colors.transparent,
           borderRadius: BorderRadius.circular(13),
-          clipBehavior: Clip.antiAlias,
           child: InkWell(
-            key: ValueKey('gallery.card.${entry.slug}'),
+            borderRadius: BorderRadius.circular(13),
+            key: widget.warmUp ? null : ValueKey('gallery.card.${entry.slug}'),
             onTap: widget.onTap,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // 16:10 live miniature vector preview.
                 Expanded(
-                  child: DecoratedBox(
+                  child: Container(
                     decoration: BoxDecoration(
                       color: scheme.surfaceContainerLow.withValues(alpha: 0.5),
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(13),
+                      ),
+                    ),
+                    foregroundDecoration: BoxDecoration(
                       border: Border(
                         bottom: BorderSide(
                           color: scheme.outlineVariant.withValues(alpha: 0.7),

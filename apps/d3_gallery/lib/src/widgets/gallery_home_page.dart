@@ -1,6 +1,7 @@
 // Original code, not ported from D3: main Observable-style gallery browser.
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:d3_gallery/src/gallery_model.dart';
 import 'package:d3_gallery/src/widgets/device_pixel_scroll.dart';
@@ -187,6 +188,7 @@ class _GalleryHomePageState() extends State<GalleryHomePage> {
                 child: DevicePixelScroll(
                   child: _PremountScrollView(
                     resetKey: (_selectedCategory, _selectedModule, _query),
+                    warmUpEntries: widget.entries,
                     slivers: [
                       if (!wide)
                         SliverToBoxAdapter(
@@ -837,6 +839,7 @@ class const _EmptyResults({required final VoidCallback onClear})
 class const _PremountScrollView({
   required final List<Widget> slivers,
   required final Object resetKey,
+  required final List<GalleryChartEntry> warmUpEntries,
 }) extends StatefulWidget {
   @override
   State<_PremountScrollView> createState() => _PremountScrollViewState();
@@ -850,13 +853,25 @@ class _PremountScrollViewState() extends State<_PremountScrollView> {
   /// of cards.
   static const double _step = 300;
 
+  /// Whether the renderer warm-up ran in this app session.
+  static bool _warmedUp = false;
+
   double _extent = _baseExtent;
   Timer? _timer;
+
+  /// The index of the first card of the warm-up batch on screen, or null
+  /// when no warm-up runs.
+  int? _warmFrom;
+  int _warmBatch = 1;
+  Timer? _warmTimer;
 
   @override
   void initState() {
     super.initState();
     _schedule(const Duration(milliseconds: 600));
+    if (!_warmedUp) {
+      _warmTimer = Timer(const Duration(milliseconds: 300), _warmUpStep);
+    }
   }
 
   @override
@@ -871,7 +886,35 @@ class _PremountScrollViewState() extends State<_PremountScrollView> {
   @override
   void dispose() {
     _timer?.cancel();
+    _warmTimer?.cancel();
     super.dispose();
+  }
+
+  // The web renderer compiles a GPU program the first time it meets a new
+  // kind of draw: in a first scroll, each new thumbnail can cost a frame of
+  // 60-90 ms. While the user does not scroll, the warm-up shows each card
+  // once, a batch per frame, under an opaque box of the page color: the
+  // renderer draws the cards and compiles their programs, and the user sees
+  // nothing.
+  void _warmUpStep() {
+    if (!mounted) return;
+    final controller = PrimaryScrollController.maybeOf(context);
+    if (controller != null &&
+        controller.hasClients &&
+        controller.position.isScrollingNotifier.value) {
+      _warmTimer = Timer(const Duration(milliseconds: 250), _warmUpStep);
+      return;
+    }
+    final next = (_warmFrom ?? -_warmBatch) + _warmBatch;
+    if (next >= widget.warmUpEntries.length) {
+      _warmedUp = true;
+      setState(() => _warmFrom = null);
+      return;
+    }
+    setState(() => _warmFrom = next);
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _warmTimer = Timer(Duration.zero, _warmUpStep);
+    });
   }
 
   void _schedule(Duration delay) {
@@ -904,8 +947,79 @@ class _PremountScrollViewState() extends State<_PremountScrollView> {
   }
 
   @override
-  Widget build(BuildContext context) => CustomScrollView(
-    scrollCacheExtent: ScrollCacheExtent.pixels(_extent),
-    slivers: widget.slivers,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final warmFrom = _warmFrom;
+      Widget warmUp = const SizedBox.shrink();
+      if (warmFrom != null) {
+        // The cell of the card grids: 24 px side padding, 16 px gaps, at
+        // most 340 px wide, width / height 0.98.
+        final gridWidth = math.max<double>(1, constraints.maxWidth - 48);
+        final columns = math.max(1, (gridWidth / 356).ceil());
+        final cellWidth = (gridWidth - 16 * (columns - 1)) / columns;
+        final cellHeight = cellWidth / 0.98;
+        _warmBatch = columns;
+        final entries = widget.warmUpEntries;
+        final batch = entries.sublist(
+          warmFrom,
+          math.min(entries.length, warmFrom + columns),
+        );
+        // Each card shows twice: whole, and cut through its middle as a card
+        // at the edge of the view is. The cut joins the rounded clip of the
+        // card, and the renderer needs other programs for that.
+        Widget row(String copy) => Wrap(
+          spacing: 16,
+          children: [
+            for (final entry in batch)
+              SizedBox(
+                key: ValueKey('$copy.${entry.slug}'),
+                width: cellWidth,
+                height: cellHeight,
+                child: GalleryCard(entry: entry, onTap: () {}, warmUp: true),
+              ),
+          ],
+        );
+        warmUp = IgnorePointer(
+          child: ExcludeSemantics(
+            child: TickerMode(
+              enabled: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    row('whole'),
+                    const SizedBox(height: 16),
+                    ClipRect(
+                      child: Align(
+                        alignment: Alignment.topLeft,
+                        heightFactor: 0.5,
+                        child: row('cut'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          warmUp,
+          ColoredBox(
+            // Opaque only while the warm-up runs.
+            color: warmFrom == null
+                ? Colors.transparent
+                : Theme.of(context).scaffoldBackgroundColor,
+            child: CustomScrollView(
+              scrollCacheExtent: ScrollCacheExtent.pixels(_extent),
+              slivers: widget.slivers,
+            ),
+          ),
+        ],
+      );
+    },
   );
 }
