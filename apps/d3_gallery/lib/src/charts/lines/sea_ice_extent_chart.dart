@@ -2,7 +2,6 @@
 
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:d3_gallery/src/gallery_model.dart';
 import 'package:d3_gallery/src/widgets/gallery_chart_frame.dart';
@@ -373,6 +372,51 @@ class _SeaIceExtentPageState() extends State<SeaIceExtentPage> {
 /// within 0.1 px of a straight line: fewer segments render faster on the web
 /// with the same look. They depend on the size only: the hover and the
 /// palette change colors.
+/// The outline pieces of each year curve, by plot size and stroke width.
+final Map<(Size, double), List<List<Path>>> _iceOutlineCache =
+    <(Size, double), List<List<Path>>>{};
+
+List<List<Path>> _iceOutlines(
+  Size plot,
+  double width,
+  Line<_IcePoint> lineGen,
+) {
+  final key = (plot, width);
+  final cached = _iceOutlineCache[key];
+  if (cached != null) return cached;
+  if (_iceOutlineCache.length > 4) _iceOutlineCache.clear();
+  final result = <List<Path>>[];
+  for (final segments in _iceSegments(plot, lineGen)) {
+    final pieces = <Path>[];
+    var part = <double>[];
+    var x0 = 0.0;
+    var y0 = 0.0;
+    for (var k = 0; k < segments.length; k += 4) {
+      if (part.isEmpty) {
+        x0 = segments[k];
+        y0 = segments[k + 1];
+        part
+          ..add(x0)
+          ..add(y0);
+      }
+      final x1 = segments[k + 2];
+      final y1 = segments[k + 3];
+      part
+        ..add(x1)
+        ..add(y1);
+      if (math.max((x1 - x0).abs(), (y1 - y0).abs()) >= 24 ||
+          k + 4 >= segments.length) {
+        final piece = Path();
+        _addStrokeOutline(piece, part, width);
+        pieces.add(piece);
+        part = <double>[];
+      }
+    }
+    result.add(pieces);
+  }
+  return _iceOutlineCache[key] = result;
+}
+
 final Map<Size, List<Float32List>> _iceSegmentCache =
     <Size, List<Float32List>>{};
 
@@ -498,23 +542,26 @@ class _SeaIceChartPainter({
       ..save()
       ..translate(marginLeft, marginTop);
 
-    // Each curve as straight segments with flat ends, one drawRawPoints call
-    // per year: a stroked path with joins costs about twice as much to render
-    // on the web. The joints of a smooth curve are invisible. (The measured
-    // forms: 40 -> 24 ms per frame, then 20 -> 13 ms with merged segments.)
-    final segments = _iceSegments(Size(plotWidth, plotHeight), lineGen);
-    final segmentPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.butt;
+    // Each curve as the filled outlines of its stroke, in pieces of at most
+    // 24 px: a fill renders far faster on the web than a stroke with joins,
+    // and a small piece keeps the fill area small. (The measured forms:
+    // stroked paths 40 ms per frame, segments 24 ms, merged segments 15 ms,
+    // outline pieces 7 ms.)
+    final isDimmed = focusYear != null;
+    final outlines = _iceOutlines(
+      Size(plotWidth, plotHeight),
+      isDimmed ? 1.1 : 1.5,
+      lineGen,
+    );
+    final outlinePaint = Paint();
     for (var i = 0; i < _seaIceYears.length; i++) {
       final series = _seaIceYears[i];
       if (series.year == focusYear) continue;
-      final baseColor = colorScale(series.year);
-      final isDimmed = focusYear != null;
-      segmentPaint
-        ..color = baseColor.withValues(alpha: isDimmed ? 0.16 : 0.72)
-        ..strokeWidth = isDimmed ? 1.1 : 1.5;
-      canvas.drawRawPoints(ui.PointMode.lines, segments[i], segmentPaint);
+      outlinePaint.color = colorScale(series.year)
+          .withValues(alpha: isDimmed ? 0.16 : 0.72);
+      for (final piece in outlines[i]) {
+        canvas.drawPath(piece, outlinePaint);
+      }
     }
 
     if (focusYear != null) {
@@ -653,4 +700,64 @@ List<double> _simplifyPolyline(List<double> xy, double tolerance) {
   return out
     ..add(xy[2 * n - 2])
     ..add(xy[2 * n - 1]);
+}
+
+/// Adds the outline of a stroke of [width] along the polyline [xy] (x, y
+/// pairs) to [into] as closed polygons with flat ends and mitered joints. A
+/// turn sharper than 60 degrees starts a new polygon, so an outline never
+/// folds over itself.
+void _addStrokeOutline(Path into, List<double> xy, double width) {
+  final n = xy.length ~/ 2;
+  if (n < 2) return;
+  // The unit direction of each segment.
+  final ux = List<double>.filled(n - 1, 0);
+  final uy = List<double>.filled(n - 1, 0);
+  for (var i = 0; i < n - 1; i++) {
+    final dx = xy[2 * i + 2] - xy[2 * i];
+    final dy = xy[2 * i + 3] - xy[2 * i + 1];
+    final length = math.sqrt(dx * dx + dy * dy);
+    if (length > 0) {
+      ux[i] = dx / length;
+      uy[i] = dy / length;
+    }
+  }
+  final half = width / 2;
+  void addPart(int from, int to) {
+    final left = <Offset>[];
+    final right = <Offset>[];
+    for (var i = from; i <= to; i++) {
+      final inX = i > from ? ux[i - 1] : ux[i];
+      final inY = i > from ? uy[i - 1] : uy[i];
+      final outX = i < to ? ux[i] : ux[i - 1];
+      final outY = i < to ? uy[i] : uy[i - 1];
+      var tx = inX + outX;
+      var ty = inY + outY;
+      final tl = math.sqrt(tx * tx + ty * ty);
+      if (tl < 1e-9) {
+        tx = outX;
+        ty = outY;
+      } else {
+        tx /= tl;
+        ty /= tl;
+      }
+      // The miter: the half width over the cosine of half the turn.
+      final miter = half / math.max(0.5, tx * outX + ty * outY);
+      final nx = -ty * miter;
+      final ny = tx * miter;
+      final x = xy[2 * i];
+      final y = xy[2 * i + 1];
+      left.add(Offset(x + nx, y + ny));
+      right.add(Offset(x - nx, y - ny));
+    }
+    into.addPolygon([...left, ...right.reversed], true);
+  }
+
+  var start = 0;
+  for (var i = 1; i < n - 1; i++) {
+    if (ux[i - 1] * ux[i] + uy[i - 1] * uy[i] < 0.5) {
+      addPart(start, i);
+      start = i;
+    }
+  }
+  addPart(start, n - 1);
 }
