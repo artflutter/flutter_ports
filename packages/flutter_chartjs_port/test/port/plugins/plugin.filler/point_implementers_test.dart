@@ -154,27 +154,33 @@ final class Other with Forward implements geo.Point {}
 ''';
 
 void main() {
-  test('the scan finds an implementer', () async {
-    final temp = Directory.systemTemp.createTempSync('point_implementers_');
-    addTearDown(() => temp.deleteSync(recursive: true));
-    Directory('${temp.path}/.dart_tool').createSync();
-    File('${temp.path}/.dart_tool/package_config.json')
-        .writeAsStringSync(_absolutePackageConfig());
-    File('${temp.path}/probe.dart').writeAsStringSync(_probe);
-    final uri = Uri.file(_normalized('${temp.path}/probe.dart'));
-    final found = await pointImplementers(temp.path);
-    expect(found, [
-      ('$uri AliasPoint', 'SplinePoint'),
-      ('$uri AppPoint', 'IPointElement'),
-      ('$uri AppPoint', 'SplinePoint'),
-      ('$uri Direct', 'IPointElement'),
-      ('$uri Direct', 'RadialPointElement'),
-      ('$uri Direct', 'SplinePoint'),
-      ('$uri Indirect', 'IPointElement'),
-      ('$uri Indirect', 'RadialPointElement'),
-      ('$uri Indirect', 'SplinePoint'),
-    ]);
-  });
+  test(
+    'the scan finds an implementer',
+    () async {
+      final temp = Directory.systemTemp.createTempSync('point_implementers_');
+      addTearDown(() => temp.deleteSync(recursive: true));
+      Directory('${temp.path}/.dart_tool').createSync();
+      File('${temp.path}/.dart_tool/package_config.json')
+          .writeAsStringSync(_absolutePackageConfig());
+      File('${temp.path}/probe.dart').writeAsStringSync(_probe);
+      final uri = Uri.file(_normalized('${temp.path}/probe.dart'));
+      final found = await pointImplementers(temp.path);
+      expect(found, [
+        ('$uri AliasPoint', 'SplinePoint'),
+        ('$uri AppPoint', 'IPointElement'),
+        ('$uri AppPoint', 'SplinePoint'),
+        ('$uri Direct', 'IPointElement'),
+        ('$uri Direct', 'RadialPointElement'),
+        ('$uri Direct', 'SplinePoint'),
+        ('$uri Indirect', 'IPointElement'),
+        ('$uri Indirect', 'RadialPointElement'),
+        ('$uri Indirect', 'SplinePoint'),
+      ]);
+    },
+    // The probe imports the public library: the analyzer resolves each file
+    // of lib/, more than 30 s on the macOS runner of CI.
+    timeout: const Timeout(Duration(minutes: 3)),
+  );
 
   test(
     'PointElement is the only implementer of the point interfaces in lib/',
