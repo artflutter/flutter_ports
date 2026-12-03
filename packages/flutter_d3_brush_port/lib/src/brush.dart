@@ -375,19 +375,24 @@ final class BrushBehavior({
   /// pass no `sourceEvent` to [handlePointerMove].
   bool get hasListeners => _observed != 0;
 
+  // DIVERGES(d3-brush): adapt-brush-fast, null skips the empty listener loop.
   // Replaced, never changed in place: a call in progress keeps its List.
-  List<void Function()> _changeListeners = const [];
+  List<void Function()>? _changeListeners;
 
   /// Adds [listener], called at each start, brush and end without a
   /// [BrushEvent]. A host that repaints from the scalar bounds uses it.
   void addChangeListener(void Function() listener) =>
-      _changeListeners = [..._changeListeners, listener];
+      _changeListeners = [...?_changeListeners, listener];
 
   /// Removes the first registration of [listener].
   void removeChangeListener(void Function() listener) {
-    final index = _changeListeners.indexOf(listener);
+    final listeners = _changeListeners;
+    if (listeners == null) return;
+    final index = listeners.indexOf(listener);
     if (index < 0) return;
-    _changeListeners = [..._changeListeners]..removeAt(index);
+    _changeListeners = listeners.length == 1
+        ? null
+        : ([...listeners]..removeAt(index));
   }
 
   bool _present = false;
@@ -421,14 +426,17 @@ final class BrushBehavior({
   /// Bottom selection bound (use only when [hasSelection]).
   double get y1 => _y1;
 
+  @pragma('vm:prefer-inline')
   void _emit(
     BrushEventType type,
     BrushInput? input, [
     BrushGestureMode? gesture,
   ]) {
     final changed = _changeListeners;
-    for (var i = 0; i < changed.length; i++) {
-      changed[i]();
+    if (changed != null) {
+      for (var i = 0; i < changed.length; i++) {
+        changed[i]();
+      }
     }
     if ((_observed & (1 << type.index)) == 0) return;
     _dispatch.call(
@@ -661,11 +669,13 @@ final class BrushBehavior({
   /// handles and the selection can lie outside the extent, as upstream. A
   /// rectangle with no width or height is hit nowhere, as an SVG rect of zero
   /// size: a `handleSize` of 0 has no handles.
+  @pragma('vm:prefer-inline')
   BrushHandle hitTest(double x, double y) {
     if (!x.isFinite || !y.isFinite) return BrushHandle.none;
     if (_present) {
-      final h = handleSize / 2;
-      if (h > 0) {
+      // Double operands avoid num-to-double calls on dart2wasm.
+      final h = handleSize / 2.0;
+      if (h > 0.0) {
         // The handles and the selection lie in the selection grown by h.
         if (x >= _x0 - h && x <= _x1 + h && y >= _y0 - h && y <= _y1 + h) {
           final w = mode != BrushMode.y && (x - _x0).abs() <= h;
@@ -727,9 +737,9 @@ final class BrushBehavior({
   double _d1 = 0;
   double _dx = 0;
   double _dy = 0;
-  // The selection of started() in brush.js: the selection at the start of the
-  // last move step that found one. A move step compares with it, and the
-  // Shift lock reads it, also after a listener clears the selection.
+  // The selection of started() in brush.js: the selection read before the
+  // locks of the last move step that found one. A move step compares with it,
+  // and the Shift lock reads it, also after a listener clears the selection.
   double _selW = 0;
   double _selN = 0;
   double _selE = 0;
@@ -875,12 +885,6 @@ final class BrushBehavior({
   // pointer path: 7.35 to 6.95 ns per move in the AOT bench.
   @pragma('vm:prefer-inline')
   void _move(BrushInput? sourceEvent) {
-    if (_present) {
-      _selW = _x0;
-      _selN = _y0;
-      _selE = _x1;
-      _selS = _y1;
-    }
     var dx = _currentX - _px;
     var dy = _currentY - _py;
     var a = _a;
@@ -961,6 +965,14 @@ final class BrushBehavior({
         BrushHandle.sw => BrushHandle.nw,
         _ => _handle,
       };
+    }
+    // Refresh the selection here, as brush.js does before the locks and
+    // comparison; keep these loads and stores out of the geometry above.
+    if (_present) {
+      _selW = _x0;
+      _selN = _y0;
+      _selE = _x1;
+      _selS = _y1;
     }
     if (_lock == 1) {
       a = _selW;

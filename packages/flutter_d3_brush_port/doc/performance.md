@@ -541,6 +541,130 @@ each page per run, 2 runs) is 71.6–74.2 µs on the page of 2026-12-01,
 7.7–8.1 µs on that of 2026-12-02 and 10.1–10.5 µs now: the compaction writes
 all 2,400 points, not only the selected ones.
 
+## Core Wasm regression (2026-12-03)
+
+Compared main `145a75c3`, each core revision of the reviewed series, and its
+head `0837e6a8`, using the **same suite from `0837e6a8`** throughout. In
+particular, `resize.pointer` changes its selection on all 1,024 moves and
+`hitTest.grid` uses the full 32 by 32 grid, unlike the earlier probes above.
+Each revision's library was extracted with `git show` into an ignored directory
+of the working tree; the suite and timing runner were copied without changing
+the workloads, timings or baseline branch. Dependencies came from the resolved
+workspace. Nothing was checked out over the working files.
+
+Dart 3.14.0-315.3.beta, macOS 27.0.1 arm64, Node v24.22.1; dart2wasm `-O2`.
+The bisect ran the revisions forward, then backward, one process at a time:
+two runs per revision, with ABBA ordering for every pair. Each run reports the
+median of nine batches after 300 ms warm-up, with at least 50 ms and 200 clock
+steps per batch, as `bench_runner.dart` specifies. Cells give both runs, in
+ns per operation.
+
+| Revision | resize.pointer | resize.pointer.controller | hitTest.grid |
+|---|---:|---:|---:|
+| `145a75c3` | 5.01, 5.02 | 30.86, 27.55 | 4.28, 4.27 |
+| `a57ae3c4` | 5.34, 5.31 | 26.84, 26.23 | 4.23, 4.23 |
+| `f418f128` | 5.30, 5.28 | 26.60, 26.79 | 4.27, 4.30 |
+| `1995af70` | 5.28, 5.34 | 23.06, 23.85 | 4.29, 4.22 |
+| `71b53959` | 6.04, 5.98 | 24.47, 24.09 | 4.03, 3.96 |
+| `5ebf13be` | 5.99, 6.08 | 23.60, 23.89 | 4.03, 4.04 |
+| `6a4ccf07` | 6.49, 6.46 | 25.42, 24.97 | 3.98, 3.96 |
+| `c80129b7` | 6.56, 6.54 | 28.29, 28.65 | 4.02, 4.04 |
+| `6b8ff1b0` | 6.21, 6.30 | 27.74, 28.80 | 3.82, 3.82 |
+| `6c902765` | 6.24, 6.27 | 28.13, 28.15 | 3.83, 3.85 |
+| `0837e6a8` | 6.30, 6.19 | 28.87, 28.44 | 3.83, 3.88 |
+
+The main move increase is `71b53959`: 5.31 to 6.01 ns, from the four saved
+selection coordinates and their later reads. These preserve the selection of
+upstream `started()` after a listener clears the current selection; removing
+them would undo the listener fix. `6a4ccf07` adds the change-listener loop:
+6.04 to 6.47 ns. Even the constant empty list still has a length load and a
+loop branch in the optimized Wasm. Later changes do not add another steady
+no-listener move cost. The allocating listener case also varies with later
+revisions, although their event equality methods are not called by this suite.
+
+Node does **not** reproduce the reported Chrome hit-test regression: its series
+head is faster than main. Inspection of the generated Wasm nevertheless found
+a cost introduced by the `h > 0` guard in `71b53959`: an integer-to-double
+helper call. The existing `/ 2` also calls that helper. Using `2.0` and `0.0`
+removes both conversions without changing the rectangles or handle order.
+
+The fix keeps the upstream move structure and makes these local changes:
+
+- Refresh the saved selection immediately before the locks and comparison,
+  where brush.js:479 does, instead of before all the move geometry. The four
+  fields and the behavior after clearing a selection remain intact.
+- Represent no change listeners by null. An emission skips the loop; a
+  nonempty list still uses copy-on-write edits, so a call in progress retains
+  its listeners even if a callback removes the last one.
+- Use double operands in the hit-test arithmetic (`adapt-brush-fast`).
+- Prefer VM inlining for the emitter and hit test. The no-listener gate and
+  geometry then stay in their callers on AOT, as the move step already does.
+
+Isolated Wasm variants, two forward/reverse runs: the null listener list alone
+moves in 5.58/5.59 ns versus 6.30/6.19 ns at the series head; double operands
+alone hit-test in 2.63/2.85 ns versus 3.83/3.88 ns. Moving the saved-selection
+refresh alone gives 6.14/6.29 ns; together, the three changes give
+5.32/5.27 ns for moves and 2.67/2.62 ns for hit tests. Keeping the saved values
+in four extra locals was slower (6.82/6.79 ns) and was not retained.
+
+The first combined candidate was within 2% of the series head on AOT. A
+separate AOT forward/reverse probe of that candidate and VM inlining of the
+emitter, hit test, and both found a clear gain with both: moves
+8.05/8.10 to 7.25/7.27 ns, controller moves 30.61/30.01 to 28.89/29.31 ns,
+and hit tests 3.74/3.72 to 3.27/3.31 ns. Both hints are retained; they do not
+change the Dart semantics or request inlining on the web compilers.
+
+### Final runtime comparison
+
+Separate binaries for main, series head and fix, compiled with `dart compile
+exe`, `dart compile js -O4`, and `dart compile wasm -O2`. Each runtime ran
+main, head, fix, fix, head, main: two fresh processes per side, ABBA for every
+pair. No tests or compilers ran alongside these measurements. All five suite
+checksums agree across revisions and runtimes, and every batch passes the
+clock-floor check. Cells give the two run medians, ns per operation.
+
+The first post-inlining Wasm block had substantial drift: unchanged main's
+no-listener move went from 5.01 to 5.89 ns, and the fix's allocating listener
+case was 33.09/32.92 versus the head's 31.88/30.45 ns. That entire block is
+retained as `drift-*.jsonl`; it is not silently discarded. Wasm was repeated
+once, in the same order, and that repeat is below. The pre-inlining candidate
+and the final fix have identical Wasm instructions (`wasm-opt -S`, byte-for-byte
+text comparison), so those earlier 5.32/5.27 ns move results remain evidence
+for the same code. AOT and dart2js use the first post-inlining block.
+
+| Runtime | Workload | Main `145a75c3` | Series `0837e6a8` | Fix |
+|---|---|---:|---:|---:|
+| Dart AOT | `resize.pointer` | 6.78, 6.69 | 8.10, 8.19 | 7.24, 7.22 |
+| Dart AOT | `resize.pointer.controller` | 28.70, 28.15 | 31.31, 30.98 | 29.41, 30.02 |
+| Dart AOT | `hitTest.grid` | 5.58, 5.49 | 3.77, 3.81 | 3.23, 3.28 |
+| Node dart2js | `resize.pointer` | 8.33, 8.29 | 10.93, 10.77 | 10.66, 10.64 |
+| Node dart2js | `resize.pointer.controller` | 22.54, 22.86 | 27.22, 27.26 | 26.89, 26.81 |
+| Node dart2js | `hitTest.grid` | 3.35, 3.30 | 3.06, 3.00 | 3.00, 3.03 |
+| Node dart2wasm | `resize.pointer` | 4.99, 5.00 | 6.25, 6.19 | 5.23, 5.32 |
+| Node dart2wasm | `resize.pointer.controller` | 27.67, 27.69 | 28.07, 28.94 | 27.43, 26.98 |
+| Node dart2wasm | `hitTest.grid` | 4.28, 4.24 | 3.83, 3.85 | 2.63, 2.64 |
+
+Using the mean of the two run medians, the fix versus the series head improves
+Wasm no-listener moves by 15%, listener moves by 5%, and hit tests by 31%.
+AOT improves by 11%, 5%, and 14%, respectively. dart2js moves improve by about
+2%; its listener and hit-test differences are small, with no regression. These are Node measurements, not a claim about Chrome or Pixel.
+The retained upstream modifier/gesture semantics still cost time versus main
+on the move workloads; the fix removes most of the added Wasm no-listener
+cost after `f418f128` without reverting those semantics.
+
+The package's 281 VM tests pass, including the upstream hit-region and
+listener re-entrancy traces and the change-listener mutation tests. Formatting,
+`dart analyze --fatal-infos packages/flutter_d3_brush_port apps/d3_demo`, the
+package header check and `git diff --check` pass. The sandbox blocks CPU
+probing via `sysctl`; VM tests used `FLUTTER_HOST_ARCH=arm64` so Flutter did
+not misidentify this arm64 runtime as Intel and try to write a warning flag
+outside the workspace. Chrome tests (`flutter test --platform chrome`) cannot
+run in this sandbox; no browser timing or test result is claimed for this fix.
+Raw JSONL runs and reproduction scripts are retained in
+`.handover/d3-brush-review-2026-12-02/perf/codex-fix/` of the main repository;
+temporary revision sources and binaries are in `.dart_tool/brush_perf/` of
+the fix worktree.
+
 ## Reproduction
 
 Run the benchmark driver from `packages/flutter_d3_brush_port`. The `cli` mode
