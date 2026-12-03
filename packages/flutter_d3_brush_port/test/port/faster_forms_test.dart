@@ -107,8 +107,8 @@ void main() {
   });
 }
 
-/// The loop of `filterInto` at commit 17f9c404: one loop for all the modes,
-/// with the presence and the mode tested at each point.
+/// The loop of `filterInto` before the loop for each mode: one loop for all
+/// the modes, with the presence and the mode tested at each point.
 int _earlierFilterInto(
   BrushBehavior brush,
   Float64List points,

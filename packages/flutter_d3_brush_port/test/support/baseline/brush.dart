@@ -301,7 +301,7 @@ final class BrushBehavior({
     }
   }
 
-  timers.D3Timer? _timer;
+  D3Timer? _timer;
   bool _animating = false;
 
   /// Stops an animated movement, emitting its final end event.
@@ -343,7 +343,7 @@ final class BrushBehavior({
       final iy1 = interpolateNumber(d, td);
       _animating = true;
       _emit(BrushEventType.start, sourceEvent);
-      _timer = timers.timer((elapsed) {
+      _timer = timer((elapsed) {
         final t = math.min<double>(1, elapsed / duration);
         _set(ix0(t), iy0(t), ix1(t), iy1(t));
         _emit(BrushEventType.brush, sourceEvent);

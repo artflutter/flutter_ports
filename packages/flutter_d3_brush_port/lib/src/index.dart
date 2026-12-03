@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter_d3_dispatch_port/flutter_d3_dispatch_port.dart';
 import 'package:flutter_d3_ease_port/d3_ease.dart';
 import 'package:flutter_d3_interpolate_port/d3_interpolate.dart';
-import 'package:flutter_d3_timer_port/d3_timer.dart' as timers;
+import 'package:flutter_d3_timer_port/d3_timer.dart';
 
 part 'brush.dart';
 part 'constant.dart';

@@ -5,7 +5,7 @@
 import 'package:flutter_d3_brush_port/d3_brush.dart';
 import 'package:test/test.dart';
 
-import 'brush_test.dart' show coordinates;
+import '../support/coordinates.dart';
 import 'reference_data.dart';
 
 BrushSelection _selection(BrushMode mode, List<double> v) =>

@@ -7,18 +7,8 @@ import 'dart:typed_data';
 import 'package:flutter_d3_brush_port/d3_brush.dart';
 import 'package:test/test.dart';
 
+import '../support/coordinates.dart';
 import 'reference_data.dart';
-
-List<double>? coordinates(BrushSelection? selection) => switch (selection) {
-  BrushSelection2D() => [
-    selection.x0,
-    selection.y0,
-    selection.x1,
-    selection.y1,
-  ],
-  BrushSelection1D() => [selection.v0, selection.v1],
-  null => null,
-};
 
 BrushBehavior configured([BrushMode mode = BrushMode.xy]) =>
     BrushBehavior(mode: mode, extent: const BrushExtent(0, 0, 100, 100));

@@ -1,7 +1,5 @@
 // Original code, not ported from d3-brush: Flutter integration.
 
-import 'dart:ui' as ui;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -236,7 +234,8 @@ final class D3BrushPainter({
 ///
 /// The view claims the gesture arena only for a pointer that the brush
 /// accepts. A pointer that it rejects (the [BrushBehavior.filter],
-/// [BrushBehavior.touchable], outside the extent, a second pointer) stays
+/// [BrushBehavior.touchable], outside the rects of the brush, a second
+/// pointer) stays
 /// with the other gestures, so a parent scroll view still scrolls.
 ///
 /// During a gesture, only Shift, Alt and Space act, as upstream: the view
@@ -382,8 +381,8 @@ class _D3BrushViewState() extends State<D3BrushView> {
 
   /// Records the position of a pointer that shows a cursor, and its cursor.
   void _cursorAt(PointerEvent event) {
-    if (event.kind != ui.PointerDeviceKind.mouse &&
-        event.kind != ui.PointerDeviceKind.stylus) {
+    if (event.kind != PointerDeviceKind.mouse &&
+        event.kind != PointerDeviceKind.stylus) {
       return;
     }
     _mouseX = event.localPosition.dx;
@@ -458,7 +457,7 @@ class _D3BrushViewState() extends State<D3BrushView> {
     final primary = FocusManager.instance.primaryFocus;
     if (primary == null ||
         primary is FocusScopeNode ||
-        event.kind == ui.PointerDeviceKind.mouse &&
+        event.kind == PointerDeviceKind.mouse &&
             widget.controller.behavior.keyModifiers) {
       _focus.requestFocus();
     }
@@ -487,13 +486,13 @@ class _D3BrushViewState() extends State<D3BrushView> {
       ? 4
       : 0;
 
-  static BrushPointerKind _kindOf(ui.PointerDeviceKind kind) => switch (kind) {
-    ui.PointerDeviceKind.mouse => BrushPointerKind.mouse,
-    ui.PointerDeviceKind.touch => BrushPointerKind.touch,
-    ui.PointerDeviceKind.stylus => BrushPointerKind.stylus,
-    ui.PointerDeviceKind.invertedStylus => BrushPointerKind.invertedStylus,
-    ui.PointerDeviceKind.trackpad => BrushPointerKind.trackpad,
-    ui.PointerDeviceKind.unknown => BrushPointerKind.unknown,
+  static BrushPointerKind _kindOf(PointerDeviceKind kind) => switch (kind) {
+    PointerDeviceKind.mouse => BrushPointerKind.mouse,
+    PointerDeviceKind.touch => BrushPointerKind.touch,
+    PointerDeviceKind.stylus => BrushPointerKind.stylus,
+    PointerDeviceKind.invertedStylus => BrushPointerKind.invertedStylus,
+    PointerDeviceKind.trackpad => BrushPointerKind.trackpad,
+    PointerDeviceKind.unknown => BrushPointerKind.unknown,
   };
 
   BrushInput _input(PointerEvent e, int button) => BrushInput(

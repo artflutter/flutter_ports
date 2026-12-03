@@ -180,6 +180,7 @@ BrushBehavior brushX() => BrushBehavior(mode: BrushMode.x);
 /// Creates a vertical brush.
 BrushBehavior brushY() => BrushBehavior(mode: BrushMode.y);
 
+// DIVERGES(d3-brush): adapt-brush-typed-api, a behavior, not an SVG node.
 /// Returns the current immutable selection of [controller].
 BrushSelection? brushSelection(BrushController controller) =>
     controller.selection;
@@ -272,6 +273,7 @@ final class BrushBehavior({
   /// at its start, as upstream adds its key listeners then.
   bool keyModifiers = true;
 
+  // DIVERGES(d3-brush): adapt-brush-typed-api, typed fields, no accessors.
   /// Typed input filter; the default rejects Control and non-primary buttons.
   bool Function(BrushInput) filter = _defaultFilter;
   static bool _defaultFilter(BrushInput event) =>
@@ -304,6 +306,7 @@ final class BrushBehavior({
   );
   int _observed = 0;
 
+  // DIVERGES(d3-brush): adapt-brush-typed-api, on returns nothing.
   /// Registers a lifecycle listener, with optional dispatch namespace.
   void on(String typename, void Function(BrushEvent)? listener) {
     _dispatch.on(typename, listener);
@@ -764,6 +767,7 @@ final class BrushBehavior({
   /// Begins a gesture, returning whether the input was accepted.
   bool handlePointerDown(double x, double y, {BrushInput? sourceEvent}) {
     final input = sourceEvent ?? BrushInput(x: x, y: y);
+    // DIVERGES(d3-brush): adapt-brush-native, one gesture for each behavior.
     if (_active ||
         (!touchable && input.kind == BrushPointerKind.touch) ||
         !filter(input)) {
@@ -1168,8 +1172,8 @@ final class _BrushTransition(
   }
 
   // The time of selection.transition(), and the timer of the schedule.
-  final double _time = timers.now();
-  final timers.D3Timer _timer = timers.D3Timer();
+  final double _time = now();
+  final D3Timer _timer = D3Timer();
   _TransitionState _state = _TransitionState.created;
   bool _tween = false;
   late final double Function(double t) _ix0;
@@ -1200,7 +1204,7 @@ final class _BrushTransition(
       }
       // A move that started in this frame ticks once first (d3-transition#54).
       if (other._state == _TransitionState.started) {
-        timers.timeout(_start);
+        timeout(_start);
         return;
       }
       if (other._state == _TransitionState.running) {
@@ -1212,7 +1216,7 @@ final class _BrushTransition(
       if (_state != _TransitionState.scheduled) return;
     }
     // The first tick comes at the end of this frame (schedule.js:97-106).
-    timers.timeout((_) {
+    timeout((_) {
       if (_state == _TransitionState.started) {
         _state = _TransitionState.running;
         _timer.restart(_tick, 0, _time);
@@ -1278,6 +1282,7 @@ final class _BrushTransition(
     }
     try {
       if (_tween) {
+        // DIVERGES(d3-brush): adapt-brush-transition, the sourceEvent of move.
         _brush
           .._set(_ix0(t), _iy0(t), _ix1(t), _iy1(t))
           .._emit(BrushEventType.brush, _sourceEvent);

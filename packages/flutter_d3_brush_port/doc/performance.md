@@ -234,7 +234,7 @@ pointer move build a `brush` event for no listener, and a removal by a namespace
 such as `.` could keep a key that Dispatch no longer held.
 
 Measured 2026-12-02 on macOS 27 arm64. The workload is `resize.pointer` of the
-suite: 1,024 moves of the south-east handle, 29 of each 100 with no change. The
+suite of that time: 1,024 moves of the south-east handle, 29 of each 100 with no change. The
 earlier form is the package at commit 145a75c3. Dart AOT runs both forms in one
 binary in the order earlier, new, new, earlier. dart2js `-O4` runs each form in
 its own Node.js v24.22.1 process, in the same order: in one process, the shared
@@ -263,8 +263,8 @@ adds it, and the step keeps `dx`, `dy` and `w1`, `n1`, `e1` and `s1` for the
 Alt and Space keys. This is a parity change, and it costs time on the VM.
 
 Measured 2026-12-02 on macOS 27 arm64 with no listener: 1,024 moves of the
-south-east handle, as `resize.pointer`. The earlier form is the package at
-commit 1f3c48e5. Dart AOT runs both forms in one binary, 4 rounds in the order
+south-east handle, as `resize.pointer`. The earlier form is the package with
+the [event gate](#event-gate). Dart AOT runs both forms in one binary, 4 rounds in the order
 earlier, new, new, earlier, each sample 20,480,000 moves; the figure is the
 median of 8 samples, for each of 2 runs. dart2js `-O4` and dart2wasm `-O2` run
 each form in its own Node.js v24.22.1 process, the median of 8 samples of
@@ -292,7 +292,7 @@ and set the selection three times in each move. This is a parity change; the
 pointer move path has no change.
 
 Measured 2026-12-02 on macOS 27 arm64 with Dart AOT, both forms in one binary.
-The earlier form is the package at commit a131b4e6. Each figure is the median
+The earlier form is the package with the [modifier keys](#modifier-keys). Each figure is the median
 of 8 samples of 4,000,000 operations, 4 rounds in the order earlier, new, new,
 earlier, for each of 2 runs. A move alternates two selections with no duration;
 a gesture is a pointer down on the selection, one pointer move and a pointer up.
@@ -319,7 +319,7 @@ change, and it costs time on the web.
 Measured 2026-12-03 on macOS 27 arm64 with no listener: `resize.pointer`
 (1,024 moves of the south-east handle) and `hitTest` (1,024 points of the
 diagonal from 0 to 119 on the selection [20, 20, 80, 80]). The earlier form is
-the package at commit 791a1fcf. Dart AOT runs both forms in one binary, 4
+the package with the [shared lifecycle](#moves-and-the-shared-lifecycle). Dart AOT runs both forms in one binary, 4
 rounds in the order earlier, new, new, earlier, each sample 20,480,000
 operations; the figure is the median of 8 samples, for each of 2 runs.
 dart2js `-O4` and dart2wasm `-O2` run each form in its own Node.js v24.22.1
@@ -353,7 +353,8 @@ in each runtime and in `brush_bench.mjs`. The suite now has
 
 Measured 2026-12-03 on macOS 27 arm64 with these random points and the
 selection of the suite at its filter case, [20, 20, 53, 53] ([20, 53] for an
-axis brush). The earlier form is the package at commit 17f9c404. Dart AOT runs
+axis brush). The earlier form is the package with the
+[hit test of this section](#hit-test-and-the-selection-of-a-gesture). Dart AOT runs
 both forms in one binary, 4 rounds in the order earlier, new, new, earlier,
 each sample 9,600,000 points; the figure is the median of 8 samples, for each
 of 2 runs. dart2js `-O4` and dart2wasm `-O2` run each form in its own Node.js

@@ -44,7 +44,7 @@ touch pointer. During a gesture, Shift, Alt and Space act as upstream, with or
 without focus. With focus and no gesture, the arrow keys nudge the selection and
 Escape, Delete or Backspace clear it. A mouse down takes focus; a touch takes it
 only when no widget has it, so a text field keeps its focus. A pointer that the
-brush rejects (its `filter`, `touchable = false`, outside the extent) stays with
+brush rejects (its `filter`, `touchable = false`, outside its rects) stays with
 the parent gestures, so a parent scroll view still scrolls. `BrushInput.kind`
 lets a filter select devices. A mouse shows the cursors of upstream: a
 crosshair over the empty extent, a move cursor over the selection and a resize
