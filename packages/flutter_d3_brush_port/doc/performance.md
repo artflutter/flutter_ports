@@ -541,6 +541,46 @@ each page per run, 2 runs) is 71.6–74.2 µs on the page of 2026-12-01,
 7.7–8.1 µs on that of 2026-12-02 and 10.1–10.5 µs now: the compaction writes
 all 2,400 points, not only the selected ones.
 
+### Demo page: lazy per-frame filter pass (2026-12-03)
+
+In the 2026-12-03 page above, `_BrushedPoints.update` ran `filterInto` and
+compacted all 2,400 points synchronously inside the `D3BrushController`
+listener, so it executed inside `GestureBinding.handlePointerEvent` on every
+pointer move. When an input device delivers multiple moves before a frame
+pumps, the page repeated the full 2,400-point filter and compaction for each
+move.
+
+`_BrushedPoints` now marks the plot dirty and notifies its point layer and
+readout once (`markDirty`); additional moves before the frame only record the
+latest `BrushBehavior`. The first reader in the frame (readout build or point
+painter) runs a single lazy `_sync` pass (`filterInto` + compaction) only if
+the selection bounds changed since the last pass. `apps/d3_demo/test/brush_page_test.dart`
+pins that five moves before one pump run exactly one filter pass and moving
+away and back to the same bounds before a pump runs none, while keeping the
+existing 6-render-object repaint isolation unchanged.
+
+Measured 2026-12-03 on Pixel 8a (`akita`, Android 17, 120 Hz, Vulkan Impeller,
+Flutter `3.50.0-0.4.pre` profile mode), 2 runs per side in symmetric 3-way
+ABCCBA order (`BASE` `145a75c3`, `SERIES` `5a136927`/`0837e6a8`, `FIX`):
+
+| Driver & metric (Pixel 8a, 120 Hz, 2 runs) | BASE | SERIES | FIX | FIX / SERIES | FIX / BASE |
+|---|---:|---:|---:|---:|---:|
+| Demo profile (600 frames): `build_p50_us` | 2910 / 2952 | 2866 / 3061 | 2986 / 3008 | 1.01× | 1.02× |
+| Demo profile (600 frames): `build_p95_us` | 4788 / 4924 | 4658 / 4873 | 4776 / 4707 | 1.00× | 0.98× |
+| Demo profile (600 frames): `raster_p50_us` | 2939 / 2888 | 2589 / 2816 | 2753 / 2577 | 0.99× | 0.91× |
+| Demo profile (600 frames): `raster_p95_us` | 4067 / 4069 | 3614 / 3704 | 3676 / 3628 | 1.00× | 0.90× |
+| Pointer driver (600 frames): `build_p50_us` | 2870 / 2855 | 2421 / 1734 | 2479 / 2507 | 1.20× | 0.87× |
+| Pointer driver (600 frames): `build_p95_us` | 5090 / 4547 | 3577 / 2539 | 3830 / 3556 | 1.21× | 0.77× |
+| Pointer driver (1 move/frame): `single_dispatch_p50_us` | 44 / 44 | 271 / 186 | 54 / 53 | 0.23× | 1.22× |
+| Pointer driver (128 moves × 200): `batch_dispatch_p50_ns` | 1426.4 / 1415.3 | 24900.1 / 25805.8 | 1248.0 / 1253.1 | 0.049× | 0.88× |
+| Pointer driver (128 moves × 200): `batch_dispatch_mean_ns` | 1590.8 / 1634.6 | 25232.3 / 26652.9 | 1444.1 / 1408.4 | 0.055× | 0.88× |
+
+Multi-move pointer dispatch drops from 24.9–25.8 µs/move (`SERIES`) to
+1.25 µs/move (`FIX`, 20.3× faster than `SERIES` and 12 % faster than `BASE`),
+live single-move dispatch drops from 186–271 µs to 53–54 µs, and full-page
+demo frame times stay unchanged vs `SERIES` (0 frames over 120 Hz, preserving
+the ~10 % Vulkan Impeller raster gain over `BASE`).
+
 ## Core Wasm regression (2026-12-03)
 
 Compared main `145a75c3`, each core revision of the reviewed series, and its

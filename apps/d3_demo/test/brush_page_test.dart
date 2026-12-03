@@ -216,4 +216,37 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('several pointer moves before one pump '
+      'run a single filter pass', (tester) async {
+    await _page(tester, const Size(1000, 1000));
+    final origin = tester.getTopLeft(find.byKey(_scatter));
+    final gesture = await tester.startGesture(origin + const Offset(100, 80));
+    await tester.pump();
+
+    final passes = debugBrushFilterPasses;
+    const movesBeforePump = 5;
+    for (var i = 1; i <= movesBeforePump; i++) {
+      await gesture.moveTo(origin + Offset(140 + i * 30, 110 + i * 20));
+    }
+    await tester.pump();
+
+    // All moves within one frame coalesce into one lazy filter pass.
+    expect(debugBrushFilterPasses - passes, 1);
+    expect(_selected(tester, 'brush.readout'), greaterThan(0));
+    expect(_readout(tester, 'brush.readout'), contains('x 100.0–290.0'));
+    expect(_readout(tester, 'brush.readout'), contains('y 80.0–210.0'));
+
+    // Moving away and back to the same bounds before pump runs no filter pass.
+    await gesture.moveTo(origin + const Offset(350, 240));
+    await gesture.moveTo(origin + const Offset(290, 210));
+    await tester.pump();
+    expect(debugBrushFilterPasses - passes, 1);
+
+    await gesture.up();
+    await tester.pump();
+    expect(debugBrushFilterPasses - passes, 1);
+    await tester.pumpWidget(const SizedBox());
+    expect(tester.takeException(), isNull);
+  });
 }

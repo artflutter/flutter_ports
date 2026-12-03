@@ -8,8 +8,9 @@ import 'package:flutter_d3_brush_port/flutter_d3_brush_port.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The number of batch filter passes over the points of a plot. The tests
-/// read it: a brush event that moves a selection runs one pass over the
-/// points of its plot, and an event that leaves it in place runs none.
+/// read it: brush events that move a selection run at most one pass per frame
+/// over the points of that plot, and an event that leaves it in place runs
+/// none.
 @visibleForTesting
 int debugBrushFilterPasses = 0;
 
@@ -80,9 +81,9 @@ class _BrushDemoPageState() extends State<BrushDemoPage> {
     _overview.addListener(_overviewChanged);
   }
 
-  void _scatterChanged() => _scatter.update(_controller.behavior);
+  void _scatterChanged() => _scatter.markDirty(_controller.behavior);
 
-  void _overviewChanged() => _line.update(_overview.behavior);
+  void _overviewChanged() => _line.markDirty(_overview.behavior);
 
   @override
   void dispose() {
@@ -200,32 +201,25 @@ class _BrushDemoPageState() extends State<BrushDemoPage> {
 /// The points of one plot, split by its brush into the unselected and the
 /// selected points.
 ///
-/// A brush event that moves the selection runs one batch filter
-/// ([BrushBehavior.filterInto]) into a retained mask, then one loop that
-/// compacts the unselected and the selected points to the front of two
-/// retained [Float32List]s, and notifies the point layer and the readout. An
-/// event that leaves the selection in place (the start or the end of a
-/// gesture) runs nothing and notifies nobody.
+/// A brush event that moves the selection marks the plot dirty and notifies
+/// its point layer and readout once; additional moves before the frame builds
+/// only record the latest behavior. The first reader in the frame (readout or
+/// painter) runs one batch filter ([BrushBehavior.filterInto]) into a retained
+/// mask and one loop that compacts the unselected and selected points into two
+/// retained [Float32List]s. An event that leaves the selection in place (the
+/// start or the end of a gesture, or a selection that returns to its last
+/// filtered bounds before the frame) runs no filter pass.
 class _BrushedPoints(final Float64List points) extends ChangeNotifier {
   late final Float32List _all = Float32List.fromList(points);
   late final Uint8List _mask = Uint8List(points.length ~/ 2);
   late final Float32List _selectedBuffer = Float32List(points.length);
   late final Float32List _unselectedBuffer = Float32List(points.length);
 
-  /// The points outside the selection: every point while there is none.
-  late Float32List unselected = _all;
-
-  /// The selected points: a view of the front of a retained buffer.
-  Float32List selected = Float32List(0);
-
-  /// The number of selected points.
-  int count = 0;
-
-  /// The sum of the y coordinates of the selected points.
-  double sumY = 0;
-
-  /// The selection that [selected] was filtered with.
-  BrushSelection? selection;
+  late Float32List _unselected = _all;
+  Float32List _selected = Float32List(0);
+  int _count = 0;
+  double _sumY = 0;
+  BrushSelection? _selection;
 
   BrushBehavior? _behavior;
   bool _present = false;
@@ -234,24 +228,73 @@ class _BrushedPoints(final Float64List points) extends ChangeNotifier {
   double _x1 = 0;
   double _y1 = 0;
 
-  void update(BrushBehavior brush) {
+  BrushBehavior? _pending;
+  bool _dirty = false;
+
+  /// The points outside the selection: every point while there is none.
+  Float32List get unselected {
+    if (_dirty) _sync();
+    return _unselected;
+  }
+
+  /// The selected points: a view of the front of a retained buffer.
+  Float32List get selected {
+    if (_dirty) _sync();
+    return _selected;
+  }
+
+  /// The number of selected points.
+  int get count {
+    if (_dirty) _sync();
+    return _count;
+  }
+
+  /// The sum of the y coordinates of the selected points.
+  double get sumY {
+    if (_dirty) _sync();
+    return _sumY;
+  }
+
+  /// The selection that [selected] was filtered with.
+  BrushSelection? get selection {
+    if (_dirty) _sync();
+    return _selection;
+  }
+
+  bool _matchesSynced(BrushBehavior brush) {
     final present = brush.hasSelection;
-    if (identical(brush, _behavior) &&
+    return identical(brush, _behavior) &&
         present == _present &&
         (!present ||
             brush.x0 == _x0 &&
                 brush.y0 == _y0 &&
                 brush.x1 == _x1 &&
-                brush.y1 == _y1)) {
+                brush.y1 == _y1);
+  }
+
+  void markDirty(BrushBehavior brush) {
+    if (_dirty) {
+      _pending = brush;
       return;
     }
+    if (_matchesSynced(brush)) return;
+    _pending = brush;
+    _dirty = true;
+    notifyListeners();
+  }
+
+  void _sync() {
+    _dirty = false;
+    final brush = _pending;
+    if (brush == null || _matchesSynced(brush)) return;
+    final present = brush.hasSelection;
     _behavior = brush;
     _present = present;
     _x0 = brush.x0;
     _y0 = brush.y0;
     _x1 = brush.x1;
     _y1 = brush.y1;
-    selection = brush.selection;
+    _selection = brush.selection;
     var n = 0;
     var sum = 0.0;
     if (present) {
@@ -271,15 +314,14 @@ class _BrushedPoints(final Float64List points) extends ChangeNotifier {
           _unselectedBuffer[k++] = y;
         }
       }
-      selected = Float32List.sublistView(_selectedBuffer, 0, j);
-      unselected = Float32List.sublistView(_unselectedBuffer, 0, k);
+      _selected = Float32List.sublistView(_selectedBuffer, 0, j);
+      _unselected = Float32List.sublistView(_unselectedBuffer, 0, k);
     } else {
-      selected = Float32List(0);
-      unselected = _all;
+      _selected = Float32List(0);
+      _unselected = _all;
     }
-    count = n;
-    sumY = sum;
-    notifyListeners();
+    _count = n;
+    _sumY = sum;
   }
 }
 
