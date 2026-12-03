@@ -2,7 +2,7 @@ name: flutter_d3_brush_port
 description: >-
   A fully typed native Dart and Flutter port of d3-brush 3.0.0, with
   one and two dimensional selection, resize handles, events and Canvas painting.
-version: 0.1.0
+version: 0.2.0
 repository: https://github.com/artflutter/flutter_ports/tree/main/packages/flutter_d3_brush_port
 issue_tracker: https://github.com/artflutter/flutter_ports/issues
 topics:
