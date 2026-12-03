@@ -66,6 +66,10 @@ Behavior changes:
   `D3BrushView` takes the keys of a gesture by the `keyModifiers` of its start
   (the new `BrushBehavior.gestureKeyModifiers`) and lets its pointer go when
   the app ends its gesture (the new `BrushBehavior.gestureId`).
+- `D3BrushView` hit-tests its child and its cursor region with no offset
+  transform and adds the accepted pointer to the gesture arena from its own
+  listener, with no `RawGestureDetector`: a mouse move through the view costs
+  no more than before the cursors.
 
 ## 0.1.0
 

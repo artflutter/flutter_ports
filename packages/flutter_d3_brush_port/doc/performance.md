@@ -416,6 +416,89 @@ key held, the cheapest case of the old form; both sides count a notification in
 place of `notifyListeners`. The `flutter test` figures include the hit-test
 path, the gesture arena and the controller notification.
 
+### Cursor region in the pointer path (2026-12-03)
+
+The mouse cursors of `D3BrushView` made each mouse move slower. For each mouse
+move, Flutter hit-tests the whole tree again (`MouseTracker`, for the cursors
+and the enter and exit events). The cursor region is a `MouseRegion` in the
+overlay `Stack` child, and a `RenderStack` pushes the offset of each child, so
+the region and the child of the view each built a new `Matrix4` at each move;
+the region also put one annotation into the map that `MouseTracker` builds
+for each move.
+
+A bisect on the VM found the step (`flutter test`, JIT with asserts, 400
+batches of 1,024 moves through `GestureBinding.handlePointerEvent` into a
+600 x 300 view, 2 runs per tree, a shared machine with a load average of 8):
+
+| Tree | Mean ns per move, 2 runs |
+|---|---|
+| 145a75c3, before the changes of this file | 4,810 / 4,908 |
+| The input path, the view lifecycle and the painter, without the core changes (76ccf7fe) | 4,559 / 5,128 |
+| The same on the core changes (c80129b7) | 4,511 / 4,703 |
+| With the cursors and the extent from the view size (6b8ff1b0) | 5,433 / 5,404 |
+| 5a136927 | 5,109 / 5,122 |
+| 0837e6a8, before this change | 5,109 / 6,376 |
+
+A second round on 0837e6a8 took one part out at a time (measurement only):
+5,161 / 5,096 as it is, 4,790 / 4,734 without the `MouseRegion`. Without the
+per-move `_cursorAt`, the `_selectionChanged` listener or the size render
+object in the hit-test path, the time did not move. A CPU
+profile of the Chrome JavaScript build (one run per side, 100 µs sampling,
+about 676,000 moves) put the extra time of the series in the hit test of
+`MouseTracker`: `Matrix4` copies for the stack offsets (+254 ms), the walk
+into the overlay (+127 ms), garbage collection (+91 ms) and the annotation
+map (about +150 ms).
+
+The view now hit-tests the child and the overlay of its stack with no offset
+push (both sit at the origin of the stack), and the stack adds no hit-test
+entry of its own. The view adds the accepted pointer to the gesture arena from
+its own `Listener`, with no `RawGestureDetector` (two hit-test entries fewer),
+and sets the cursor only when the region under the mouse changes. The cursor
+region stays: its annotation map is the cost of the cursors.
+
+Chrome 158 on an Apple M3 Max, profile `--wasm` builds of the pointer driver
+`.handover/d3-brush-review-2026-12-02/perf/codex/scripts/profile_pointer_codex.dart`
+(one `D3BrushView` of 600 x 300 with the default style, 1,024 moves through
+`GestureBinding.handlePointerEvent` per frame, 60 warm-up frames and 600
+measured frames), a new browser profile for each run, the runs in the order
+before, top, after, after, top, before. "Before" is 145a75c3, "top" the series
+before this change. Dispatch is the time of the 1,024 moves of a frame, per
+move: the mean of all moves, and the p95 of the frames. Means of 2 runs:
+
+| Renderer | Measure | Before | Top | After |
+|---|---|---:|---:|---:|
+| CanvasKit (dart2js) | dispatch mean, µs per move | 10.09 | 11.28 | 10.07 |
+| CanvasKit (dart2js) | dispatch p95, µs per move | 15.04 | 17.42 | 15.04 |
+| CanvasKit (dart2js) | build p50 / p95, ms | 8.93 / 15.76 | 10.07 / 18.20 | 9.01 / 15.82 |
+| CanvasKit (dart2js) | frame rate, fps | 90.6 | 81.5 | 90.4 |
+| skwasm | dispatch mean, µs per move | 2.55 | 2.79 | 2.24 |
+| skwasm | dispatch p95, µs per move | 4.15 | 4.41 | 2.52 |
+| skwasm | build p50 / p95, ms | 2.63 / 4.46 | 2.67 / 4.74 | 2.47 / 2.79 |
+| web Impeller | dispatch mean, µs per move | 2.77 | 3.02 | 2.36 |
+| web Impeller | dispatch p95, µs per move | 4.67 | 4.81 | 2.62 |
+| web Impeller | build p50 / p95, ms | 2.86 / 5.01 | 2.89 / 5.13 | 2.62 / 2.90 |
+
+On CanvasKit the view is back at the time of 145a75c3 (0.998 times the mean,
+the same p95); with dart2wasm it is faster than at 145a75c3 (0.88 and 0.85
+times the mean, 0.61 and 0.56 times the p95). The frame rate of skwasm and
+web Impeller is 120 fps on all sides. The raster p95 of web Impeller
+(2.11 ms before, 2.58 ms at the top and after) comes from the series before
+this change, not from the pointer path.
+
+The demo page of [Demo frame timing](#demo-frame-timing) does not move the
+mouse, so this change does not run in its frames. The same builds of it, in
+the same order, gave these means of 2 runs, ms (CanvasKit: 4 runs of the top
+and after, two rounds):
+
+| Renderer | Build p50, top / after | Build p95, top / after | Raster p50, top / after | Raster p95, top / after |
+|---|---:|---:|---:|---:|
+| CanvasKit | 0.90 / 0.92 | 1.14 / 1.17 | 2.36 / 2.39 | 2.60 / 2.63 |
+| skwasm | 0.69 / 0.68 | 0.84 / 0.85 | 2.34 / 2.47 | 2.74 / 2.76 |
+| web Impeller | 1.14 / 1.06 | 1.51 / 1.52 | 0.96 / 0.87 | 2.03 / 1.97 |
+
+The runs of a side spread by up to 7 % on these pages, so the two sides do
+not differ. The raw files are in `.handover/d3-brush-review-2026-12-02/perf/claude-ptr/`.
+
 ## Overlay painting
 
 Measured 2026-12-02 on macOS 27 arm64 (Apple M3 Max) with Flutter

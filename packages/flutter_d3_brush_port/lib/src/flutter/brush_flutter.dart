@@ -278,47 +278,87 @@ class const D3BrushView({
   State<D3BrushView> createState() => _D3BrushViewState();
 }
 
-// DIVERGES(d3-brush): adapt-brush-arena, rejected pointers stay with the host.
-/// Claims the gesture arena only for the pointer that the brush accepted.
-///
-/// The [Listener] of the view is deeper in the hit-test path than the
-/// listener of [RawGestureDetector], so it handles a pointer down first and
-/// records the accepted pointer before this recognizer sees the event.
-final class _AcceptedPointerRecognizer(
-  final bool Function(int pointer) _accepted,
-) extends EagerGestureRecognizer {
-  @override
-  bool isPointerAllowed(PointerDownEvent event) =>
-      _accepted(event.pointer) && super.isPointerAllowed(event);
-}
-
 // DIVERGES(d3-brush): adapt-brush-native, the view size as the default extent.
-/// Gives the laid-out size of the view to [onSize] at each layout.
-final class const _HostSize({
+/// The stack of the child and the overlay. It gives its laid-out size to
+/// [onSize] at each layout.
+final class const _HostStack({
   required final void Function(Size size) onSize,
-  required super.child,
-}) extends SingleChildRenderObjectWidget {
-  @override
-  RenderObject createRenderObject(BuildContext context) =>
-      _RenderHostSize(onSize);
+  super.children,
+}) extends Stack {
+  this : super(fit: StackFit.passthrough);
 
   @override
-  void updateRenderObject(BuildContext context, _RenderHostSize renderObject) {
-    renderObject.onSize = onSize;
+  RenderStack createRenderObject(BuildContext context) => _RenderHostStack(
+    onSize,
+    alignment: alignment,
+    textDirection: textDirection ?? Directionality.maybeOf(context),
+    fit: fit,
+    clipBehavior: clipBehavior,
+  );
+
+  @override
+  void updateRenderObject(BuildContext context, RenderStack renderObject) {
+    super.updateRenderObject(context, renderObject);
+    (renderObject as _RenderHostStack).onSize = onSize;
   }
 }
 
-final class _RenderHostSize(var void Function(Size size) onSize)
-    extends RenderProxyBox {
+/// A [RenderStack] that hit-tests a child at its origin with no offset.
+///
+/// Each mouse move hit-tests the whole tree again for the cursors
+/// ([MouseTracker]). A [RenderStack] pushes the offset of each child, so the
+/// cursor region and the child each built a new [Matrix4] at each move; here
+/// both children are at the origin. The stack handles no event, so it adds no
+/// hit-test entry of its own.
+final class _RenderHostStack(
+  var void Function(Size size) onSize, {
+  super.alignment,
+  super.textDirection,
+  super.fit,
+  super.clipBehavior,
+}) extends RenderStack {
   @override
   void performLayout() {
     super.performLayout();
     onSize(size);
   }
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) =>
+      size.contains(position) && hitTestChildren(result, position: position);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    var child = lastChild;
+    while (child != null) {
+      final current = child;
+      final data = current.parentData! as StackParentData;
+      final offset = data.offset;
+      final hit = offset.dx == 0 && offset.dy == 0
+          ? current.hitTest(result, position: position)
+          : result.addWithPaintOffset(
+              offset: offset,
+              position: position,
+              hitTest: (result, transformed) =>
+                  current.hitTest(result, position: transformed),
+            );
+      if (hit) return true;
+      child = data.previousSibling;
+    }
+    return false;
+  }
 }
 
 class _D3BrushViewState() extends State<D3BrushView> {
   final FocusNode _focus = FocusNode();
+
+  // DIVERGES(d3-brush): adapt-brush-arena, rejected pointers stay with a host.
+  /// Claims the gesture arena for the pointer of each gesture that the view
+  /// begins, and for no other pointer: the [Listener] of the view adds the
+  /// pointer at its down, once the brush accepted it. A [RawGestureDetector]
+  /// would add two entries to the hit-test path of each pointer event.
+  final EagerGestureRecognizer _arena = EagerGestureRecognizer();
+
   // The pointer of the gesture that this view began, and its gestureId.
   int? _pointer;
   int _gesture = 0;
@@ -356,6 +396,8 @@ class _D3BrushViewState() extends State<D3BrushView> {
   };
 
   final ValueNotifier<MouseCursor> _cursor = ValueNotifier(MouseCursor.defer);
+  // The region of the cursor of _cursor; null before the first one.
+  BrushHandle? _region;
   // The last position of a mouse over the view; NaN when none is over it.
   double _mouseX = double.nan;
   double _mouseY = double.nan;
@@ -388,7 +430,10 @@ class _D3BrushViewState() extends State<D3BrushView> {
                 : b.activeHandle
           : BrushHandle.none;
     }
-    // A ValueNotifier notifies only a new cursor: no rebuild at each move.
+    // The same region sets nothing: a move in it compares no cursors, and
+    // a new cursor rebuilds only the cursor region, not the view.
+    if (region == _region) return;
+    _region = region;
     _cursor.value = _cursorOf(region);
   }
 
@@ -498,8 +543,6 @@ class _D3BrushViewState() extends State<D3BrushView> {
     controller.behavior.handlePointerCancel();
   }
 
-  bool _accepted(int pointer) => _pointer == pointer;
-
   /// The DOM `event.button` of the button that went down.
   static int _buttonOf(int buttons) => buttons & kPrimaryButton != 0
       ? 0
@@ -563,6 +606,7 @@ class _D3BrushViewState() extends State<D3BrushView> {
     HardwareKeyboard.instance.removeHandler(_keyboard);
     widget.controller.removeListener(_selectionChanged);
     _release(widget.controller);
+    _arena.dispose();
     _cursor.dispose();
     _focus.dispose();
     super.dispose();
@@ -607,98 +651,87 @@ class _D3BrushViewState() extends State<D3BrushView> {
     child: Focus(
       focusNode: _focus,
       onKeyEvent: _key,
-      child: RawGestureDetector(
-        gestures: {
-          _AcceptedPointerRecognizer:
-              GestureRecognizerFactoryWithHandlers<_AcceptedPointerRecognizer>(
-                () => _AcceptedPointerRecognizer(_accepted),
-                (_) {},
-              ),
+      child: Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerHover: _cursorAt,
+        onPointerDown: (event) {
+          final behavior = widget.controller.behavior;
+          if (_ownedPointer(behavior) == null) {
+            _readModifiers();
+            _button = _buttonOf(event.buttons);
+            if (behavior.handlePointerDown(
+              event.localPosition.dx,
+              event.localPosition.dy,
+              sourceEvent: _input(event, _button),
+            )) {
+              _pointer = event.pointer;
+              _gesture = behavior.gestureId;
+              _arena.addPointer(event);
+              _takeFocus(event);
+            }
+          }
+          _cursorAt(event);
         },
-        child: Listener(
-          behavior: HitTestBehavior.opaque,
-          onPointerHover: _cursorAt,
-          onPointerDown: (event) {
-            final behavior = widget.controller.behavior;
-            if (_ownedPointer(behavior) == null) {
-              _readModifiers();
-              _button = _buttonOf(event.buttons);
-              if (behavior.handlePointerDown(
-                event.localPosition.dx,
-                event.localPosition.dy,
-                sourceEvent: _input(event, _button),
-              )) {
-                _pointer = event.pointer;
-                _gesture = behavior.gestureId;
-                _takeFocus(event);
-              }
-            }
-            _cursorAt(event);
-          },
-          onPointerMove: (event) {
-            final behavior = widget.controller.behavior;
-            if (_ownedPointer(behavior) == event.pointer) {
-              // The move reads no input metadata; only listeners see it.
-              behavior.handlePointerMove(
-                event.localPosition.dx,
-                event.localPosition.dy,
-                sourceEvent: behavior.hasListeners ? _input(event, 0) : null,
-              );
-            }
-            _cursorAt(event);
-          },
-          onPointerUp: (event) {
-            final behavior = widget.controller.behavior;
-            if (_ownedPointer(behavior) == event.pointer) {
-              _pointer = null;
-              behavior.handlePointerUp(sourceEvent: _input(event, _button));
-            }
-            _cursorAt(event);
-          },
-          onPointerCancel: (event) {
-            final behavior = widget.controller.behavior;
-            if (_ownedPointer(behavior) == event.pointer) {
-              _pointer = null;
-              behavior.handlePointerCancel(sourceEvent: _input(event, _button));
-            }
-            _cursorAt(event);
-          },
-          child: _HostSize(
-            onSize: _resized,
-            child: Stack(
-              fit: StackFit.passthrough,
-              children: [
-                widget.child,
-                Positioned.fill(
-                  child: RepaintBoundary(
-                    // Over the child, as the brush rects are over the plot:
-                    // its cursor wins, and outside the extent the cursor of
-                    // the child shows. A new cursor rebuilds this region
-                    // only and repaints only the overlay.
-                    child: ValueListenableBuilder<MouseCursor>(
-                      valueListenable: _cursor,
-                      builder: (context, cursor, child) => MouseRegion(
-                        cursor: cursor,
-                        // A mouse at rest over a new view gets a cursor.
-                        onEnter: _cursorAt,
-                        onExit: _mouseExit,
-                        opaque: false,
-                        child: child,
-                      ),
-                      child: IgnorePointer(
-                        child: CustomPaint(
-                          painter: D3BrushPainter(
-                            controller: widget.controller,
-                            style: widget.style,
-                          ),
-                        ),
+        onPointerMove: (event) {
+          final behavior = widget.controller.behavior;
+          if (_ownedPointer(behavior) == event.pointer) {
+            // The move reads no input metadata; only listeners see it.
+            behavior.handlePointerMove(
+              event.localPosition.dx,
+              event.localPosition.dy,
+              sourceEvent: behavior.hasListeners ? _input(event, 0) : null,
+            );
+          }
+          _cursorAt(event);
+        },
+        onPointerUp: (event) {
+          final behavior = widget.controller.behavior;
+          if (_ownedPointer(behavior) == event.pointer) {
+            _pointer = null;
+            behavior.handlePointerUp(sourceEvent: _input(event, _button));
+          }
+          _cursorAt(event);
+        },
+        onPointerCancel: (event) {
+          final behavior = widget.controller.behavior;
+          if (_ownedPointer(behavior) == event.pointer) {
+            _pointer = null;
+            behavior.handlePointerCancel(sourceEvent: _input(event, _button));
+          }
+          _cursorAt(event);
+        },
+        child: _HostStack(
+          onSize: _resized,
+          children: [
+            widget.child,
+            Positioned.fill(
+              child: RepaintBoundary(
+                // Over the child, as the brush rects are over the plot:
+                // its cursor wins, and outside the extent the cursor of
+                // the child shows. A new cursor rebuilds this region
+                // only and repaints only the overlay.
+                child: ValueListenableBuilder<MouseCursor>(
+                  valueListenable: _cursor,
+                  builder: (context, cursor, child) => MouseRegion(
+                    cursor: cursor,
+                    // A mouse at rest over a new view gets a cursor.
+                    onEnter: _cursorAt,
+                    onExit: _mouseExit,
+                    opaque: false,
+                    child: child,
+                  ),
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      painter: D3BrushPainter(
+                        controller: widget.controller,
+                        style: widget.style,
                       ),
                     ),
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     ),
