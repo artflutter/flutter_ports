@@ -62,6 +62,10 @@ Behavior changes:
   the union of the handle rects under the outline. `borderWidth: 0` draws no
   outline, and a selection of zero width or height draws nothing.
 - `filterInto` runs one loop for each brush mode, with the same results.
+- `D3BrushController.move` takes `ease` as `BrushBehavior.move` does;
+  `D3BrushView` takes the keys of a gesture by the `keyModifiers` of its start
+  (the new `BrushBehavior.gestureKeyModifiers`) and lets its pointer go when
+  the app ends its gesture (the new `BrushBehavior.gestureId`).
 
 ## 0.1.0
 

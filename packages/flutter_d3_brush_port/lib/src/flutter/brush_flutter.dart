@@ -7,6 +7,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_d3_brush_port/d3_brush.dart';
+import 'package:flutter_d3_ease_port/d3_ease.dart';
 
 /// Owns a pure brush and exposes immutable selection values to Flutter.
 ///
@@ -48,9 +49,14 @@ final class D3BrushController({BrushBehavior? behavior})
     notifyListeners();
   }
 
-  /// Moves the brush programmatically.
-  void move(BrushSelection? selection, {double duration = 0}) =>
-      behavior.move(selection, duration: duration);
+  /// Moves the brush programmatically, as [BrushBehavior.move]: with a
+  /// positive [duration] in milliseconds, [ease] shapes the time of the move,
+  /// by default the `easeCubic` of d3-transition.
+  void move(
+    BrushSelection? selection, {
+    double duration = 0,
+    EaseFunction ease = easeCubic,
+  }) => behavior.move(selection, duration: duration, ease: ease);
 
   /// Clears the brush.
   void clear() => behavior.clear();
@@ -238,14 +244,19 @@ final class D3BrushPainter({
 /// pointer) stays
 /// with the other gestures, so a parent scroll view still scrolls.
 ///
-/// During a gesture, only Shift, Alt and Space act, as upstream: the view
+/// During a gesture, only Shift, Alt and Space act, and only when
+/// [BrushBehavior.keyModifiers] was true at its start, as upstream: the view
 /// reads them from [HardwareKeyboard], so they work without focus. With
 /// focus and no gesture, the arrow keys nudge the selection and Escape,
 /// Delete and Backspace clear it; with no selection, the keys pass on. A
 /// mouse down takes focus, as a browser mousedown does; another pointer takes
 /// it only when no widget has it, so a text field keeps its focus. Removing
 /// the view or giving it another controller ends only its own gesture, so
-/// views that share a controller do not end each other's gestures.
+/// views that share a controller do not end each other's gestures. When the
+/// app ends the gesture of the view (for example by
+/// [BrushBehavior.handlePointerCancel]) while its pointer is down, the view
+/// lets that pointer go: it takes the next pointer, and the old pointer drives
+/// no other gesture.
 class const D3BrushView({
   /// Selection controller, owned by the caller.
   required final D3BrushController controller,
@@ -308,7 +319,9 @@ final class _RenderHostSize(var void Function(Size size) onSize)
 
 class _D3BrushViewState() extends State<D3BrushView> {
   final FocusNode _focus = FocusNode();
+  // The pointer of the gesture that this view began, and its gestureId.
   int? _pointer;
+  int _gesture = 0;
   int _button = 0;
   // Read at pointer down and at key events, not at each move.
   bool _alt = false;
@@ -427,13 +440,13 @@ class _D3BrushViewState() extends State<D3BrushView> {
   }
 
   /// Reads the keys during a gesture of this view, with or without focus,
-  /// as upstream listens on the window (brush.js:403-405).
+  /// as upstream listens on the window (brush.js:403-405), when
+  /// keyModifiers was true at the start of the gesture.
   bool _keyboard(KeyEvent event) {
-    if (_pointer == null) return false;
-    _readModifiers();
     final behavior = widget.controller.behavior;
-    if (!behavior.isActive ||
-        !behavior.keyModifiers ||
+    if (_ownedPointer(behavior) == null) return false;
+    _readModifiers();
+    if (!behavior.gestureKeyModifiers ||
         !_modifierKeys.contains(event.logicalKey)) {
       return false;
     }
@@ -458,15 +471,29 @@ class _D3BrushViewState() extends State<D3BrushView> {
     if (primary == null ||
         primary is FocusScopeNode ||
         event.kind == PointerDeviceKind.mouse &&
-            widget.controller.behavior.keyModifiers) {
+            widget.controller.behavior.gestureKeyModifiers) {
       _focus.requestFocus();
     }
+  }
+
+  /// The pointer of the gesture that this view began, while that gesture is
+  /// active. A gesture can end by another path, such as a cancel of the app
+  /// or the end of the behavior; then the view lets its pointer go, so that
+  /// it takes the next pointer and the old one drives no other gesture.
+  int? _ownedPointer(BrushBehavior behavior) {
+    final pointer = _pointer;
+    if (pointer != null &&
+        (!behavior.isActive || behavior.gestureId != _gesture)) {
+      _pointer = null;
+      return null;
+    }
+    return pointer;
   }
 
   /// Ends the gesture of this view, and only that one: views that share
   /// [controller] do not end each other's gestures.
   void _release(D3BrushController controller) {
-    if (_pointer == null) return;
+    if (_ownedPointer(controller.behavior) == null) return;
     _pointer = null;
     controller.behavior.handlePointerCancel();
   }
@@ -548,7 +575,7 @@ class _D3BrushViewState() extends State<D3BrushView> {
     if (b.isActive) {
       // Upstream: during a gesture, only Shift, Alt and Space act (in
       // _keyboard), and they go no further; another key passes on.
-      return b.keyModifiers && _modifierKeys.contains(key)
+      return b.gestureKeyModifiers && _modifierKeys.contains(key)
           ? KeyEventResult.handled
           : KeyEventResult.ignored;
     }
@@ -592,23 +619,25 @@ class _D3BrushViewState() extends State<D3BrushView> {
           behavior: HitTestBehavior.opaque,
           onPointerHover: _cursorAt,
           onPointerDown: (event) {
-            if (_pointer == null) {
+            final behavior = widget.controller.behavior;
+            if (_ownedPointer(behavior) == null) {
               _readModifiers();
               _button = _buttonOf(event.buttons);
-              if (widget.controller.behavior.handlePointerDown(
+              if (behavior.handlePointerDown(
                 event.localPosition.dx,
                 event.localPosition.dy,
                 sourceEvent: _input(event, _button),
               )) {
                 _pointer = event.pointer;
+                _gesture = behavior.gestureId;
                 _takeFocus(event);
               }
             }
             _cursorAt(event);
           },
           onPointerMove: (event) {
-            if (_pointer == event.pointer) {
-              final behavior = widget.controller.behavior;
+            final behavior = widget.controller.behavior;
+            if (_ownedPointer(behavior) == event.pointer) {
               // The move reads no input metadata; only listeners see it.
               behavior.handlePointerMove(
                 event.localPosition.dx,
@@ -619,20 +648,18 @@ class _D3BrushViewState() extends State<D3BrushView> {
             _cursorAt(event);
           },
           onPointerUp: (event) {
-            if (_pointer == event.pointer) {
+            final behavior = widget.controller.behavior;
+            if (_ownedPointer(behavior) == event.pointer) {
               _pointer = null;
-              widget.controller.behavior.handlePointerUp(
-                sourceEvent: _input(event, _button),
-              );
+              behavior.handlePointerUp(sourceEvent: _input(event, _button));
             }
             _cursorAt(event);
           },
           onPointerCancel: (event) {
-            if (_pointer == event.pointer) {
+            final behavior = widget.controller.behavior;
+            if (_ownedPointer(behavior) == event.pointer) {
               _pointer = null;
-              widget.controller.behavior.handlePointerCancel(
-                sourceEvent: _input(event, _button),
-              );
+              behavior.handlePointerCancel(sourceEvent: _input(event, _button));
             }
             _cursorAt(event);
           },

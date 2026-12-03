@@ -742,6 +742,8 @@ final class BrushBehavior({
   bool _shift = false;
   // keyModifiers at the gesture start, and the modifier keys reported last.
   bool _keys = false;
+  // The number of the last gesture that handlePointerDown began.
+  int _gestureId = 0;
   bool _altKey = false;
   bool _shiftKey = false;
   bool _spaceKey = false;
@@ -756,6 +758,22 @@ final class BrushBehavior({
   /// it follows Alt and Space (brush.js:340, 520, 529, 553, 563, 567). Read
   /// it while [isActive].
   BrushGestureMode get gestureMode => _gesture;
+
+  /// [keyModifiers] as the active gesture read it at its start, the `keys` of
+  /// upstream `started`: the gesture takes the modifier keys only when it is
+  /// true, as upstream adds its key listeners at the start of a gesture
+  /// (brush.js:403-405). A host reads it in place of [keyModifiers] while
+  /// [isActive].
+  bool get gestureKeyModifiers => _keys;
+
+  // DIVERGES(d3-brush): adapt-brush-native, a number for each gesture.
+  /// The number of the last gesture that [handlePointerDown] began; each
+  /// accepted pointer down takes the next number. A host that begins a
+  /// gesture reads it then, and owns that gesture while [isActive] and the
+  /// number stays: an app that ends the gesture by [handlePointerCancel],
+  /// [handlePointerUp] or [dispose] ends it for the host too, as upstream
+  /// binds the listeners of each gesture to that gesture (brush.js:396-405).
+  int get gestureId => _gestureId;
 
   // max(lo, min(hi, v)) of upstream: lo wins when lo > hi, as for a selection
   // larger than the extent.
@@ -793,6 +811,7 @@ final class BrushBehavior({
     _keys = keyModifiers;
     if (_keys && input.meta) hit = BrushHandle.overlay;
     _active = true;
+    _gestureId++;
     _handle = hit;
     _px = x;
     _py = y;

@@ -213,6 +213,22 @@ void main() {
     b.handlePointerUp();
   });
 
+  test('gestureKeyModifiers and gestureId follow each gesture', () {
+    final b = configured();
+    expect(b.gestureId, 0);
+    expect(b.handlePointerDown(10, 10), isTrue);
+    b.keyModifiers = false;
+    expect(b.gestureKeyModifiers, isTrue, reason: 'read at the start');
+    expect(b.gestureId, 1);
+    expect(b.handlePointerDown(20, 20), isFalse);
+    expect(b.gestureId, 1, reason: 'a refused pointer down takes no number');
+    b.handlePointerCancel();
+    expect(b.handlePointerDown(30, 30), isTrue);
+    expect(b.gestureKeyModifiers, isFalse);
+    expect(b.gestureId, 2);
+    b.handlePointerUp();
+  });
+
   test('null gesture and repeated movement emit only start/end', () {
     final b = configured();
     final events = <BrushEventType>[];

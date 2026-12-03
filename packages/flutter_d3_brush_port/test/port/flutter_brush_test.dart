@@ -1025,6 +1025,169 @@ void main() {
       other.dispose();
       swapped.dispose();
     });
+
+    testWidgets('a view whose gesture the app ends drives no other gesture', (
+      tester,
+    ) async {
+      final controller = _controller();
+      final ends = <BrushEvent>[];
+      controller.behavior.on('end.test', ends.add);
+      final showFirst = ValueNotifier(true);
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: ValueListenableBuilder<bool>(
+            valueListenable: showFirst,
+            builder: (_, show, _) => Row(
+              children: [
+                if (show) _square(controller, key: const ValueKey('a')),
+                _square(controller, key: const ValueKey('b')),
+              ],
+            ),
+          ),
+        ),
+      );
+      final a = tester.getTopLeft(find.byKey(const ValueKey('a')));
+      final b = tester.getTopLeft(find.byKey(const ValueKey('b')));
+      final first = await tester.startGesture(
+        a + const Offset(10, 10),
+        pointer: 7,
+      );
+      await first.moveTo(a + const Offset(40, 40));
+      controller.behavior.handlePointerCancel();
+      expect(ends, hasLength(1));
+      final second = await tester.startGesture(
+        b + const Offset(60, 60),
+        pointer: 8,
+      );
+      await second.moveTo(b + const Offset(70, 80));
+      await first.moveTo(a + const Offset(90, 10));
+      await first.up();
+      showFirst.value = false;
+      await tester.pump();
+      expect(controller.behavior.isActive, isTrue);
+      expect(ends, hasLength(1), reason: 'the first pointer ends nothing');
+      final selection = controller.value! as BrushSelection2D;
+      expect(
+        [selection.x0, selection.y0, selection.x1, selection.y1],
+        [60, 60, 70, 80],
+      );
+      await second.up();
+      expect(ends, hasLength(2));
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+      showFirst.dispose();
+    });
+  });
+
+  for (final animated in [false, true]) {
+    testWidgets('a gesture that the app ends frees the pointer of the view'
+        '${animated ? ' during an animated move' : ''}', (tester) async {
+      final clock = FakeClock();
+      final previous = setTimerClock(clock);
+      addTearDown(() => setTimerClock(previous));
+      final controller = _controller();
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Center(child: _square(controller)),
+        ),
+      );
+      final origin = tester.getTopLeft(find.byType(D3BrushView));
+      final first = await tester.startGesture(
+        origin + const Offset(10, 10),
+        pointer: 7,
+      );
+      await first.moveTo(origin + const Offset(40, 40));
+      if (animated) {
+        // The move starts in the lifecycle of the gesture, so the cancel
+        // below ends the gesture with no end event.
+        controller.move(const BrushSelection2D(5, 5, 30, 30), duration: 1000);
+        clock.advance(17);
+      }
+      controller.behavior.handlePointerCancel();
+      expect(controller.behavior.isActive, isFalse);
+      final second = await tester.startGesture(
+        origin + const Offset(60, 60),
+        pointer: 8,
+      );
+      expect(
+        controller.behavior.isActive,
+        isTrue,
+        reason: 'the view takes the next pointer',
+      );
+      await first.moveTo(origin + const Offset(90, 10));
+      await second.moveTo(origin + const Offset(70, 80));
+      await first.up();
+      expect(controller.behavior.isActive, isTrue);
+      final selection = controller.value! as BrushSelection2D;
+      expect(
+        [selection.x0, selection.y0, selection.x1, selection.y1],
+        [60, 60, 70, 80],
+      );
+      await second.up();
+      expect(controller.behavior.isActive, isFalse);
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+    });
+  }
+
+  group('keyModifiers of a gesture', () {
+    // brush.js:403-405 adds the key listeners at the start of a gesture when
+    // keyModifiers is true then: a later change does not reach the gesture.
+    testWidgets('keys act when the app turns keyModifiers off', (tester) async {
+      final controller = _controller()
+        ..move(const BrushSelection2D(20, 20, 80, 80));
+      final parentKeys = <LogicalKeyboardKey>[];
+      await tester.pumpWidget(
+        _keysOf(parentKeys, Center(child: _square(controller))),
+      );
+      final origin = tester.getTopLeft(find.byType(D3BrushView));
+      final gesture = await tester.startGesture(
+        origin + const Offset(80, 50),
+        kind: PointerDeviceKind.mouse,
+      );
+      await gesture.moveTo(origin + const Offset(90, 50));
+      controller.behavior.keyModifiers = false;
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
+      expect(controller.behavior.gestureMode, BrushGestureMode.space);
+      await gesture.moveTo(origin + const Offset(95, 50));
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+      await gesture.up();
+      expect([controller.behavior.x0, controller.behavior.x1], [25, 95]);
+      expect(parentKeys, isEmpty);
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+    });
+
+    testWidgets('keys pass on when the app turns keyModifiers on', (
+      tester,
+    ) async {
+      final controller = _controller()
+        ..move(const BrushSelection2D(20, 20, 80, 80))
+        ..behavior.keyModifiers = false;
+      final parentKeys = <LogicalKeyboardKey>[];
+      await tester.pumpWidget(
+        _keysOf(parentKeys, Center(child: _square(controller))),
+      );
+      final origin = tester.getTopLeft(find.byType(D3BrushView));
+      final gesture = await tester.startGesture(
+        origin + const Offset(80, 50),
+        kind: PointerDeviceKind.mouse,
+      );
+      await gesture.moveTo(origin + const Offset(90, 50));
+      controller.behavior.keyModifiers = true;
+      final handled = await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
+      expect(controller.behavior.gestureMode, BrushGestureMode.handle);
+      await gesture.moveTo(origin + const Offset(95, 50));
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+      await gesture.up();
+      expect(handled, isFalse);
+      expect([controller.behavior.x0, controller.behavior.x1], [20, 95]);
+      expect(parentKeys, [LogicalKeyboardKey.space]);
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+    });
   });
 
   testWidgets('keys during a gesture change only the modifiers', (
@@ -1183,6 +1346,22 @@ void main() {
     controller.behavior.interrupt();
     controller.clear();
     expect(controller.value, isNull);
+    controller.dispose();
+  });
+
+  test('an animated controller move takes the ease of the behavior move', () {
+    final clock = FakeClock();
+    final previous = setTimerClock(clock);
+    addTearDown(() => setTimerClock(previous));
+    final controller = _controller()
+      ..move(const BrushSelection2D(10, 10, 30, 30))
+      ..move(
+        const BrushSelection2D(30, 30, 80, 80),
+        duration: 100,
+        ease: easeLinear,
+      );
+    clock.advance(51);
+    expect(controller.behavior.x0, closeTo(10 + 20 * 0.51, 1e-12));
     controller.dispose();
   });
 }
